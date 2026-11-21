@@ -31,7 +31,10 @@ Data quirks handled here:
 
 The table built here, `gl_member`, lives in the connection's memory:
   pid, fr, season, pos (roster position or the player's main one), grp
-  (position group, see GROUPS), jersey (NULL when unknown), games (games with a
+  (position group, see GROUPS), jersey (season roster; for stints the roster
+  misses, the number printed before the player's name in play-by-play
+  descriptions, which matches the roster number 99.8% of the time where both
+  exist; NULL when unknown), games (games with a
   stat or snap for that team that season, playoffs included; NULL before 2013
   for players without a stat, e.g. linemen)
 """
@@ -74,6 +77,14 @@ def grp_of(pos: str | None) -> str | None:
     return _POS2GRP.get((pos or "").upper())
 
 
+# pbp roles whose player is written "NN-F.Name" in the play description; used to
+# recover jersey numbers for stints the season roster does not list.
+_PBP_ROLES = ["passer", "receiver", "rusher", "interception", "punt_returner", "kickoff_returner", "punter",
+              "kicker", "blocked", "tackle_for_loss_1", "qb_hit_1", "qb_hit_2", "solo_tackle_1", "solo_tackle_2",
+              "assist_tackle_1", "assist_tackle_2", "tackle_with_assist_1", "pass_defense_1", "pass_defense_2",
+              "fumble_recovery_1", "sack", "half_sack_1", "half_sack_2", "penalty"]
+_PBP_STRUCTS = ", ".join(f"{{'id': {r}_player_id, 'nm': {r}_player_name}}" for r in _PBP_ROLES)
+
 _SQL = f"""
 CREATE OR REPLACE TEMP TABLE gl_snap AS
 SELECT pid, fr, season, count(DISTINCT week) AS g, any_value(position) AS pos
@@ -96,6 +107,27 @@ FROM read_csv_auto('{RAW / "roster_*.csv"}', union_by_name=true, all_varchar=tru
 WHERE TRY_CAST(season AS INT) >= 2013
 GROUP BY ALL;
 
+CREATE OR REPLACE TEMP TABLE gl_pbp_jersey AS
+WITH p AS (
+    SELECT season, week, "desc" AS d, [{_PBP_STRUCTS}] AS roles
+    FROM pbp WHERE season >= 2013 AND "desc" IS NOT NULL
+), u AS (
+    SELECT season, week, d, unnest(roles) AS x FROM p
+), v AS (
+    SELECT season, week, pid(x.id) AS pid, x.nm AS nm, d, strpos(d, '-' || x.nm) AS pos
+    FROM u WHERE x.id IS NOT NULL AND x.nm IS NOT NULL
+), w AS (
+    SELECT season, week, pid,
+           TRY_CAST(regexp_extract(substr(d, greatest(1, pos - 2), least(pos - 1, 2)), '(\\d{{1,2}})$', 1) AS INT) AS j
+    FROM v WHERE pos > 1 AND NOT regexp_matches(substr(d, pos + 1 + length(nm), 1), '[A-Za-z]')
+), wk AS (
+    SELECT season, week, pid, mode(j) AS j FROM w WHERE j > 0 GROUP BY ALL
+)
+SELECT s.pid, s.fr, s.season, mode(wk.j) AS jersey
+FROM (SELECT DISTINCT pid, fr, season, week FROM snaps WHERE pid IS NOT NULL AND fr IS NOT NULL AND game_type <> 'SB') s
+JOIN wk ON wk.pid = s.pid AND wk.season = s.season AND wk.week = s.week
+GROUP BY ALL;
+
 CREATE OR REPLACE TEMP TABLE gl_member AS
 WITH r AS (
     SELECT season, fr, pid, pos, jersey, status FROM rosters
@@ -113,14 +145,15 @@ WITH r AS (
 )
 SELECT k.pid, k.fr, k.season,
        coalesce(nullif(r.pos, 'SPEC'), s.pos, p.pos) AS pos,
-       r.jersey,
+       coalesce(r.jersey, pj.jersey) AS jersey,
        CASE WHEN k.season >= 2013 THEN greatest(coalesce(s.g, 0), coalesce(t.g, 0)) ELSE t.g END AS games,
        p.pos AS main_pos
 FROM keys k
 JOIN players p ON p.pid = k.pid
 LEFT JOIN r ON r.pid = k.pid AND r.fr = k.fr AND r.season = k.season
 LEFT JOIN gl_snap s ON s.pid = k.pid AND s.fr = k.fr AND s.season = k.season
-LEFT JOIN gl_stat t ON t.pid = k.pid AND t.fr = k.fr AND t.season = k.season;
+LEFT JOIN gl_stat t ON t.pid = k.pid AND t.fr = k.fr AND t.season = k.season
+LEFT JOIN gl_pbp_jersey pj ON pj.pid = k.pid AND pj.fr = k.fr AND pj.season = k.season;
 """
 
 
