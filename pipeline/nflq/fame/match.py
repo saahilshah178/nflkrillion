@@ -83,6 +83,26 @@ def match_players(df: pd.DataFrame, offline: bool = False) -> tuple[pd.DataFrame
             dropped.append({"pid": r.pid, "name": r.name, "qid": ",".join(hits), "title": "",
                             "why": "several Wikidata people share name and birth date"})
 
+    # last resort: English titles "<Name> (American football)" etc. for football people born within a year
+    rest = df[~df.pid.isin(out)]
+    taken = {v["qid"] for v in out.values()}
+    suffixes = ["", " (American football)", " (gridiron football)", " (American football player)", " (football player)"]
+    cands = {r.pid: [f"{r.name}{s}" for s in suffixes] for r in rest.itertuples()}
+    found = football_titles(sorted({t for ts in cands.values() for t in ts}), offline)
+    for r in rest.itertuples():
+        hits = {}
+        for t in cands[r.pid]:
+            it = found.get(t)
+            if not it or it["qid"] in taken:
+                continue
+            gap = _dob_gap(r.birth_date, it["dobs"])
+            if gap is not None and gap <= 400:
+                hits[it["qid"]] = {**it, "dob_gap": gap}
+        if len(hits) == 1:
+            it = next(iter(hits.values()))
+            out[r.pid] = {**it, "how": "title_dob"}
+            taken.add(it["qid"])
+
     # an item claimed by several pids
     claims: dict[str, list[str]] = {}
     for pid, v in out.items():
@@ -104,6 +124,24 @@ def match_players(df: pd.DataFrame, offline: bool = False) -> tuple[pd.DataFrame
         for pid, v in out.items()
     ]
     return pd.DataFrame(rows), dropped
+
+
+def football_titles(titles: list[str], offline: bool = False) -> dict[str, dict[str, Any]]:
+    """English title -> item record, only for people with a football occupation and a birth date."""
+    out: dict[str, dict[str, Any]] = {}
+    for i in range(0, len(titles), 200):
+        chunk = titles[i : i + 200]
+        vals = " ".join('"' + t.replace("\\", "\\\\").replace('"', '\\"') + '"@en' for t in chunk)
+        q = f"""SELECT ?title ?item ?sl ?st ?dob WHERE {{
+  VALUES ?title {{ {vals} }}
+  ?a schema:name ?title; schema:isPartOf <https://en.wikipedia.org/>; schema:about ?item.
+  ?item wdt:P106 wd:Q19204627; wdt:P569 ?dob; wikibase:sitelinks ?sl; wikibase:statements ?st.
+}}"""
+        for r in sparql(q, cache_key=f"ftitles_{i}_{wd._h(vals)}", offline=offline):
+            rec = out.setdefault(r["title"], {"qid": _qid(r["item"]), "sitelinks": int(r["sl"]),
+                                              "statements": int(r["st"]), "title": r["title"], "dobs": set()})
+            rec["dobs"].add(r["dob"][:10])
+    return out
 
 
 # ---------------------------------------------------------------------------
