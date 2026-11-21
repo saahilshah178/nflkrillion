@@ -1,11 +1,11 @@
 {
  "id": "ap-mvp",
  "prompt": "Name a player who has won the AP NFL Most Valuable Player award.",
- "note": "Associated Press MVP, 1957-2025 seasons, as listed by the AP today (co-winners 1997 and 2003 count)",
+ "note": "Associated Press MVP, 1957-2025 seasons (co-winners 1997 and 2003 count). Published lists disagree for 1958-1960: the AP's current table (Jim Brown 1958, Johnny Unitas 1959, Norm Van Brocklin 1960) and the older NFL listings (Gino Marchetti 1958, Charlie Conerly 1959, Van Brocklin and Joe Schmidt 1960) are both accepted",
  "category": "awards",
  "base_quality": 95,
  "as_of": "2025 season",
- "verification": "Written season by season from knowledge; count check 69 seasons + 2 shared years = 71 awards. 1957-1962 confirmed by web search: the AP's current table gives 1958 to Jim Brown and 1959 to Johnny Unitas (a 2009 AP listing had Gino Marchetti, Charlie Conerly and a Van Brocklin/Joe Schmidt split; this list follows the current table). 2024 Josh Allen and 2025 Matthew Stafford confirmed by web search.",
+ "verification": "First pass: written season by season from knowledge; count check 69 seasons + 2 shared years = 71 awards. Second, independent pass: re-derived blind and diffed. One error found and fixed: 1963 was credited to Johnny Unitas, but the 1963 AP MVP was Y.A. Tittle (web search: Pro-Football-Reference 1963 awards page and contemporary AP coverage; Unitas won the 1964 AP award), so Unitas now has 1959, 1964, 1967 and Tittle is added. 1958-1960: web search shows the AP's current table (and Pro-Football-Reference) gives Brown/Unitas/Van Brocklin, while older NFL Record and Fact Book, NFL.com and Wikipedia listings named Marchetti (actually the AP lineman of the year), Conerly (the NEA MVP) and a Van Brocklin/Schmidt split; Sports-Reference also notes doubt that the AP gave a 1960 award at all. Because reputable sources published both versions, the older-listing names are accepted at low salience with details explaining the dispute (they are not counted in the 71). 2023 Lamar Jackson, 2024 Josh Allen and 2025 Matthew Stafford confirmed by web search.",
  "answers": [
   {
    "name": "Jim Brown",
@@ -18,14 +18,21 @@
    "name": "Johnny Unitas",
    "pos": "QB",
    "year": 1967,
-   "detail": "1959, 1963, 1964, 1967 (Colts)",
+   "detail": "1959, 1964, 1967 (Colts)",
    "salience": 2.5
+  },
+  {
+   "name": "Y.A. Tittle",
+   "pos": "QB",
+   "year": 1963,
+   "detail": "1963 (Giants)",
+   "salience": 1.0
   },
   {
    "name": "Norm Van Brocklin",
    "pos": "QB",
    "year": 1960,
-   "detail": "1960 (Eagles)",
+   "detail": "1960 (Eagles); some older listings show it shared with Joe Schmidt",
    "salience": 1.0
   },
   {
@@ -357,6 +364,27 @@
    "year": 2025,
    "detail": "2025 (Rams)",
    "salience": 1.25
+  },
+  {
+   "name": "Gino Marchetti",
+   "pos": "DE",
+   "year": 1958,
+   "detail": "Older listings: 1958 (Colts); the AP's current table credits Jim Brown, and Marchetti won the AP's 1958 lineman of the year award",
+   "salience": 0.5
+  },
+  {
+   "name": "Charlie Conerly",
+   "pos": "QB",
+   "year": 1959,
+   "detail": "Older listings: 1959 (Giants); the AP's current table credits Johnny Unitas, and Conerly won the 1959 NEA MVP",
+   "salience": 0.5
+  },
+  {
+   "name": "Joe Schmidt",
+   "pos": "LB",
+   "year": 1960,
+   "detail": "Older listings: 1960 (Lions), shared with Norm Van Brocklin; the AP's current table names Van Brocklin alone",
+   "salience": 0.5
   }
  ]
 }

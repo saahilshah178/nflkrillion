@@ -5,7 +5,7 @@
  "category": "stats",
  "base_quality": 92,
  "as_of": "2025 season",
- "verification": "Written from knowledge (official totals). 1999-2025 cross-checked against stats_season: exactly Jamal Lewis 2003, Chris Johnson 2009, Adrian Peterson 2012, Derrick Henry 2020, Saquon Barkley 2024 reach 2,000 (database shows Lewis at 2,063 vs the official 2,066). Pre-1999: Simpson 1973, Dickerson 1984, Sanders 1997, Davis 1998.",
+ "verification": "Written from knowledge (official totals). 1999-2025 cross-checked against stats_season: exactly Jamal Lewis 2003, Chris Johnson 2009, Adrian Peterson 2012, Derrick Henry 2020, Saquon Barkley 2024 reach 2,000 (database shows Lewis at 2,063 vs the official 2,066). Pre-1999: Simpson 1973, Dickerson 1984, Sanders 1997, Davis 1998. Second, independent pass: re-derived blind and diffed; no differences. stats_season 1999-2025 re-queried (closest misses: Henry 1,921 in 2024, Ahman Green 1,883 in 2003). 2025 by web search: league leader James Cook 1,621, nobody near 2,000. No AFL season reached 2,000.",
  "answers": [
   {
    "name": "O.J. Simpson",

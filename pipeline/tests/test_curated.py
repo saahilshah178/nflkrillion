@@ -81,6 +81,7 @@ def _main(detail: str) -> str:
 
 YEAR = r"\b(?:19|20)\d\d\b"
 ROMAN = r"\b(?:[IVXLC]+|50)\b"
+OLDER = "Older listings:"
 
 
 @pytest.mark.parametrize("lid,awards,first,last", [
@@ -93,7 +94,9 @@ ROMAN = r"\b(?:[IVXLC]+|50)\b"
 ])
 def test_award_counts(drafts, lid, awards, first, last):
     spec = _spec(drafts, lid)
-    years = [int(y) for e in spec["answers"] for y in re.findall(YEAR, _main(e["detail"]))]
+    # "Older listings:" entries are accepted alternates for disputed seasons (AP MVP 1958-60), not extra awards.
+    years = [int(y) for e in spec["answers"] if not e["detail"].startswith(OLDER)
+             for y in re.findall(YEAR, _main(e["detail"]))]
     assert len(years) == awards
     assert set(years) == set(range(first, last + 1)), "every season covered"
 
@@ -116,6 +119,14 @@ def test_known_facts_mvp(drafts):
     assert "2025" in names["Matthew Stafford"]["detail"] and "2024" in names["Josh Allen"]["detail"]
     assert len(re.findall(YEAR, _main(names["Peyton Manning"]["detail"]))) == 5
     assert len(re.findall(YEAR, _main(names["Aaron Rodgers"]["detail"]))) == 4
+    # 1963 went to Y.A. Tittle, not Unitas (Unitas: 1959, 1964, 1967).
+    assert names["Y.A. Tittle"]["detail"].startswith("1963")
+    assert re.findall(YEAR, _main(names["Johnny Unitas"]["detail"])) == ["1959", "1964", "1967"]
+    # 1958-60: the AP's current winners and the older NFL listings are both accepted.
+    assert "1958" in names["Jim Brown"]["detail"] and "1960" in names["Norm Van Brocklin"]["detail"]
+    for alt, year in (("Gino Marchetti", "1958"), ("Charlie Conerly", "1959"), ("Joe Schmidt", "1960")):
+        assert names[alt]["detail"].startswith(f"{OLDER} {year}") and names[alt]["salience"] <= 0.5
+    assert sum(not e["detail"].startswith(OLDER) for e in names.values()) == 51
 
 
 def test_known_facts_super_bowl(drafts):
@@ -154,6 +165,10 @@ def test_known_facts_seasons(drafts):
     assert _seasons(drafts, "rec-1700-season") == 16
     assert "23 sacks in 2025" in _names(drafts, "sacks-20-season")["Myles Garrett"]["detail"]
     assert "Torry Holt" not in _names(drafts, "rec-1700-season")  # 1,696 in 2003
+    assert "1,725 rec yds in 2019" in _names(drafts, "rec-1700-season")["Michael Thomas"]["detail"]
+    td40 = _names(drafts, "pass-40td-season")
+    assert "40 TD passes in 2020" in td40["Tom Brady"]["detail"] and "43 TD passes in 2021" in td40["Tom Brady"]["detail"]
+    assert "41 TD passes in 2021" in td40["Matthew Stafford"]["detail"]
 
 
 def test_known_facts_careers(drafts):
@@ -165,6 +180,11 @@ def test_known_facts_careers(drafts):
     assert "Hines Ward" in _names(drafts, "career-1000-receptions")  # exactly 1,000
     assert {"Steve Largent", "Tim Brown"} <= set(_names(drafts, "career-100-rec-tds"))  # exactly 100
     assert "Philip Rivers" in _names(drafts, "career-400-td-passes")
+    assert "Matthew Stafford" in _names(drafts, "career-400-td-passes")  # 400th on 9 Nov 2025
+    assert {"Davante Adams", "DeAndre Hopkins"} <= set(_names(drafts, "career-1000-receptions"))  # 17th, 18th in 2025
+    assert {"Mike Evans", "Davante Adams"} <= set(_names(drafts, "career-100-rec-tds"))
+    assert len(_names(drafts, "career-100-rec-tds")) == 12 and len(_names(drafts, "career-400-td-passes")) == 9
+    assert len(_names(drafts, "career-50000-pass-yds")) == 12
 
 
 @pytest.mark.parametrize("lid,col,threshold,since", [

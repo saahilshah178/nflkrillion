@@ -1,13 +1,17 @@
 [
  {"id": "x-bart-starr", "name": "Bart Starr", "pos": "QB", "from": 1956, "to": 1971},
  {"id": "x-charley-hennigan", "name": "Charley Hennigan", "pos": "WR", "from": 1960, "to": 1966},
+ {"id": "x-charlie-conerly", "name": "Charlie Conerly", "pos": "QB", "from": 1948, "to": 1961},
  {"id": "x-chuck-howley", "name": "Chuck Howley", "pos": "LB", "from": 1958, "to": 1973},
+ {"id": "x-gino-marchetti", "name": "Gino Marchetti", "pos": "DE", "from": 1952, "to": 1966},
  {"id": "x-jim-brown", "name": "Jim Brown", "pos": "RB", "from": 1957, "to": 1965},
  {"id": "x-jim-taylor", "name": "Jim Taylor", "pos": "RB", "from": 1958, "to": 1967},
  {"id": "x-joe-kapp", "name": "Joe Kapp", "pos": "QB", "from": 1967, "to": 1970},
+ {"id": "x-joe-schmidt", "name": "Joe Schmidt", "pos": "LB", "from": 1953, "to": 1965},
  {"id": "x-john-brodie", "name": "John Brodie", "pos": "QB", "from": 1957, "to": 1973},
  {"id": "x-johnny-unitas", "name": "Johnny Unitas", "pos": "QB", "from": 1956, "to": 1973},
  {"id": "x-mel-farr", "name": "Mel Farr", "pos": "RB", "from": 1967, "to": 1973},
  {"id": "x-norm-van-brocklin", "name": "Norm Van Brocklin", "pos": "QB", "from": 1949, "to": 1960},
- {"id": "x-paul-hornung", "name": "Paul Hornung", "pos": "RB", "from": 1957, "to": 1966}
+ {"id": "x-paul-hornung", "name": "Paul Hornung", "pos": "RB", "from": 1957, "to": 1966},
+ {"id": "x-y-a-tittle", "name": "Y.A. Tittle", "pos": "QB", "from": 1948, "to": 1964, "alt": ["Y. A. Tittle", "YA Tittle"]}
 ]

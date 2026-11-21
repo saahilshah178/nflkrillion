@@ -5,7 +5,7 @@
  "category": "stats",
  "base_quality": 84,
  "as_of": "2025 season",
- "verification": "Written from knowledge. 1999-2025 cross-checked against stats_season (every 20+ season matches; closest misses at 19.5: Ware 2011, Aldon Smith 2012, Mathis 2013, Barrett 2019). Myles Garrett's record 23 in 2025 confirmed by web search. Count check: web sources describe Garrett as the 19th player with a 20-sack season including six pre-1982 unofficial players, i.e. 13 official players, matching this list (14 seasons; J.J. Watt the only official repeat). Gastineau 1983 (19) confirmed below the line by web search.",
+ "verification": "Written from knowledge. 1999-2025 cross-checked against stats_season (every 20+ season matches; closest misses at 19.5: Ware 2011, Aldon Smith 2012, Mathis 2013, Barrett 2019). Myles Garrett's record 23 in 2025 confirmed by web search. Count check: web sources describe Garrett as the 19th player with a 20-sack season including six pre-1982 unofficial players, i.e. 13 official players, matching this list (14 seasons; J.J. Watt the only official repeat). Gastineau 1983 (19) confirmed below the line by web search. Second, independent pass: re-derived blind and diffed; no differences. stats_season 1999-2025 re-queried; its only other 20+ row (2002, 20.0) is a team-total row named 'Team', not a player (the 2002 leader was Jason Taylor, 18.5). Garrett's 23 (2025 record, passing Strahan and T.J. Watt at 22.5) confirmed by web search.",
  "answers": [
   {
    "name": "Mark Gastineau",

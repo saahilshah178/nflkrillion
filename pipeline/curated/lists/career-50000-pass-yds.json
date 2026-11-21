@@ -5,7 +5,7 @@
  "category": "stats",
  "base_quality": 84,
  "as_of": "2025 season",
- "verification": "Career totals through the 2025 season from the draft table's career columns minus 2026 stats_season rows, matched against sums of stats_season (1999-2025) for players who debuted in 1999 or later; players outside the draft table (pre-1980 draftees, supplemental and undrafted players) from knowledge, with undrafted 1999+ players summed from stats_season. Closest below: Warren Moon 49,325 (from knowledge), Joe Flacco 48,176 and Russell Wilson 46,966 (database). Philip Rivers' 2025 return (Colts, 544 yds) included.",
+ "verification": "Career totals through the 2025 season from the draft table's career columns minus 2026 stats_season rows, matched against sums of stats_season (1999-2025) for players who debuted in 1999 or later; players outside the draft table (pre-1980 draftees, supplemental and undrafted players) from knowledge, with undrafted 1999+ players summed from stats_season. Closest below: Warren Moon 49,325 (from knowledge), Joe Flacco 48,176 and Russell Wilson 46,966 (database). Philip Rivers' 2025 return (Colts, 544 yds) included. Second, independent pass: membership re-derived blind (12 names, identical) and totals re-queried from the draft table minus 2026 and from stats_season sums. Web search confirms Matt Ryan as the 10th member (2019) with Rodgers and Stafford after him; nobody else within 1,000 yards (Flacco 48,176, Wilson 46,966).",
  "answers": [
   {
    "name": "Tom Brady",

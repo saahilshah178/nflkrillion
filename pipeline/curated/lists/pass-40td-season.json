@@ -5,7 +5,7 @@
  "category": "stats",
  "base_quality": 86,
  "as_of": "2025 season",
- "verification": "Written from knowledge. 2000-2025 cross-checked against stats_season (every 40+ season matches; closest misses at 39: Culpepper 2004, Brady 2011, Rodgers 2012, Brees 2013, Manning 2014, Luck 2018). The database undercounts 1999 (Kurt Warner 38 vs the official 41), so 1999 is from knowledge. Pre-1999: only Dan Marino 1984 and 1986. 2025 Matthew Stafford 46 from the database.",
+ "verification": "Written from knowledge. 2000-2025 cross-checked against stats_season (every 40+ season matches; closest misses at 39: Culpepper 2004, Brady 2011, Rodgers 2012, Brees 2013, Manning 2014, Luck 2018). The database undercounts 1999 (Kurt Warner 38 vs the official 41), so 1999 is from knowledge. Pre-1999: only Dan Marino 1984 and 1986. 2025 Matthew Stafford 46 from the database. Second, independent pass: re-derived blind and diffed. The blind pass missed Tom Brady 2020 (40) and Matthew Stafford 2021 (41) and had Brady 2021 at 40; stats_season confirms this list (Brady 40 in 2020 and 43 in 2021, Stafford 41 in 2021). No AFL season reached 40 (high: Blanda 36 in 1961).",
  "answers": [
   {
    "name": "Dan Marino",

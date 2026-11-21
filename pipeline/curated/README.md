@@ -17,8 +17,9 @@ The 2026 season is ignored.
   the players table spells the name differently: Mike Vick, Pat Surtain II, Shaquille Leonard),
   `detail` (proof shown after answering), `salience` (multi-time winners and bigger totals higher).
 - `legends.json`: players who are not in the players table (retired before 1974). Ids are
-  `x-<slug>`. Current entries: Bart Starr, Charley Hennigan, Chuck Howley, Jim Brown, Jim Taylor,
-  Joe Kapp, John Brodie, Johnny Unitas, Mel Farr, Norm Van Brocklin, Paul Hornung.
+  `x-<slug>`. Current entries: Bart Starr, Charley Hennigan, Charlie Conerly, Chuck Howley, Gino Marchetti,
+  Jim Brown, Jim Taylor, Joe Kapp, Joe Schmidt, John Brodie, Johnny Unitas, Mel Farr, Norm Van Brocklin,
+  Paul Hornung, Y.A. Tittle. Optional `alt` lists extra spellings for search.
 
 The loader raises on any unresolved, ambiguous or duplicated person, and on a match whose career
 does not include the `year` hint (so a pre-1974 legend never silently resolves to a modern player
@@ -28,7 +29,7 @@ with the same name, e.g. Mel Farr 1967 vs the 1989 Mel Farr).
 
 | id | answers | scope | verification |
 |---|---|---|---|
-| `ap-mvp` | 50 people, 71 awards | AP MVP 1957-2025 (shared 1997, 2003) | season by season from knowledge; count check; 1957-62 and 2024-25 by web search. Follows the AP's current table (1958 Jim Brown, 1959 Unitas, 1960 Van Brocklin); an older 2009 AP listing named Marchetti, Conerly and a Van Brocklin/Joe Schmidt split, which are not accepted |
+| `ap-mvp` | 51 people, 71 awards, plus 3 accepted alternates | AP MVP 1957-2025 (shared 1997, 2003) | season by season from knowledge; count check; second blind pass fixed 1963 (Y.A. Tittle, not Unitas). 1958-60: the AP's current table (Brown, Unitas, Van Brocklin) and the older NFL listings (Marchetti, Conerly, Van Brocklin/Schmidt split) are both accepted; the older names have `Older listings:` details and are not counted |
 | `ap-opoy` | 44 / 54 awards | AP Offensive POY 1972-2025 | count check; 1972-76, 1982, 1988, 1996, 2023-25 by web search |
 | `ap-dpoy` | 43 / 55 | AP Defensive POY 1971-2025 | count check; 1971, 73, 75, 76, 78, 83, 89, 2024-25 by web search |
 | `ap-oroy` | 59 / 59 | AP Offensive ROY 1967-2025 | count check; 1967, 68, 70, 74-76, 87, 88, 2024-25 by web search |
@@ -49,7 +50,8 @@ with the same name, e.g. Mel Farr 1967 vs the 1989 Mel Farr).
 | `career-1000-receptions` | 18 | through 2025 | as above; Hopkins reached 1,000 in 2025 (web search); Hines Ward exactly 1,000 |
 | `career-100-rec-tds` | 12 | through 2025 | as above; Gates (undrafted) summed from stats_season; Largent and Brown exactly 100 |
 
-Every list's `verification` field records the specifics (closest misses, database discrepancies).
+Every list's `verification` field records the specifics (closest misses, database discrepancies) and the
+second, independent blind pass (re-derived without looking, diffed, differences resolved by web search and the database).
 
 ### Database quirks found while cross-checking
 

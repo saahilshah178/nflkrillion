@@ -5,7 +5,7 @@
  "category": "games",
  "base_quality": 90,
  "as_of": "Super Bowl LX (February 2026)",
- "verification": "Written game by game from knowledge (number, season, teams, score, starting QBs, MVP). Count check: Super Bowls I-LX = 60 games. 1999-2025 starting QBs and results cross-checked against the games table (game_type SB, home_qb/away_qb). Super Bowl LIX (Eagles 40-22 Chiefs, MVP Jalen Hurts) and LX (Seahawks 29-13 Patriots, Sam Darnold vs Drake Maye, MVP Kenneth Walker III) confirmed by web search. Count check: 60 wins across the listed starters. Super Bowl V counts Johnny Unitas (the starter; Earl Morrall finished).",
+ "verification": "Written game by game from knowledge (number, season, teams, score, starting QBs, MVP). Count check: Super Bowls I-LX = 60 games. 1999-2025 starting QBs and results cross-checked against the games table (game_type SB, home_qb/away_qb). Super Bowl LIX (Eagles 40-22 Chiefs, MVP Jalen Hurts) and LX (Seahawks 29-13 Patriots, Sam Darnold vs Drake Maye, MVP Kenneth Walker III) confirmed by web search. Count check: 60 wins across the listed starters. Super Bowl V counts Johnny Unitas (the starter; Earl Morrall finished). Second, independent pass: re-derived blind game by game and diffed; no differences (36 people). 1999-2025 winners and starters re-checked against the games table; LVIII-LX confirmed by web search. Starters, not finishers: Unitas (V), Staubach (XII), Plunkett (XV, XVIII).",
  "answers": [
   {
    "name": "Bart Starr",
