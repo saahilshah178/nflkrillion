@@ -10,7 +10,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "daily:freeze": "tsx scripts/freeze-daily.ts"
   },
   "dependencies": {
     "@upstash/redis": "^1.41.0",

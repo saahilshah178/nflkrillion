@@ -1,0 +1,350 @@
+/**
+ * Route-level tests: the real route handlers, called with Request objects,
+ * against the fixture bank and an in-memory store.
+ */
+import { mkdtempSync, readFileSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as postAnswer } from "@/app/api/answer/route";
+import { GET as getDaily } from "@/app/api/daily/route";
+import { GET as getPractice } from "@/app/api/practice/route";
+import { GET as getStats } from "@/app/api/stats/route";
+import { clearPromptCache } from "@/lib/api/daily-game";
+import { resetBankCache } from "@/lib/bank";
+import { MemoryStore, setStoreForTesting } from "@/lib/store";
+import type {
+  AnswerRequest,
+  AnswerResponse,
+  ApiError,
+  BankManifestFile,
+  BankQuestion,
+  BankShardFile,
+  DailyResponse,
+  DayStatsResponse,
+  PracticeResponse,
+} from "@/lib/types";
+
+const FIXTURES = path.join(process.cwd(), "data", "fixtures");
+const TODAY = "2026-11-23"; // game number 3
+const NOW = new Date("2026-11-23T17:00:00Z"); // noon in New York
+const BASE = "http://localhost";
+
+function loadFixtureQuestions(dir = FIXTURES): Map<string, BankQuestion> {
+  const manifest = JSON.parse(readFileSync(path.join(dir, "bank", "manifest.json"), "utf8")) as BankManifestFile;
+  const out = new Map<string, BankQuestion>();
+  for (let i = 0; i < manifest.shardCount; i++) {
+    const shard = JSON.parse(readFileSync(path.join(dir, "bank", "shards", `${i}.json`), "utf8")) as BankShardFile;
+    for (const q of shard.questions) out.set(q.id, q);
+  }
+  return out;
+}
+const QUESTIONS = loadFixtureQuestions();
+
+let playerSeq = 0;
+function newPlayer(): string {
+  playerSeq++;
+  return `00000000-0000-4000-8000-${String(playerSeq).padStart(12, "0")}`;
+}
+
+async function call<T>(res: Promise<Response> | Response): Promise<{ status: number; body: T; raw: string }> {
+  const r = await res;
+  const raw = await r.text();
+  return { status: r.status, body: JSON.parse(raw) as T, raw };
+}
+
+const daily = (query = "") => call<DailyResponse>(getDaily(new Request(`${BASE}/api/daily${query}`)));
+const practice = (query = "") => call<PracticeResponse>(getPractice(new Request(`${BASE}/api/practice${query}`)));
+const stats = (query = "") => call<DayStatsResponse>(getStats(new Request(`${BASE}/api/stats${query}`)));
+const answer = (body: Partial<AnswerRequest> | string, headers: Record<string, string> = {}) =>
+  call<AnswerResponse & ApiError>(
+    postAnswer(
+      new Request(`${BASE}/api/answer`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: typeof body === "string" ? body : JSON.stringify(body),
+      }),
+    ),
+  );
+
+/** The most common (by prior) accepted answer, and the rarest one. */
+const commonAnswer = (id: string) => QUESTIONS.get(id)!.answers[0][0];
+const rareAnswer = (id: string) => QUESTIONS.get(id)!.answers.at(-1)![0];
+
+function useDataDir(dir: string) {
+  process.env.GO_LONG_DATA_DIR = dir;
+  resetBankCache();
+  clearPromptCache();
+}
+
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+  useDataDir(FIXTURES);
+});
+afterAll(() => {
+  vi.useRealTimers();
+  delete process.env.GO_LONG_DATA_DIR;
+  resetBankCache();
+  setStoreForTesting(undefined);
+});
+beforeEach(() => {
+  setStoreForTesting(new MemoryStore());
+});
+
+describe("GET /api/daily", () => {
+  it("serves today's five prompts without answers", async () => {
+    const { status, body, raw } = await daily();
+    expect(status).toBe(200);
+    expect(body.date).toBe(TODAY);
+    expect(body.number).toBe(3);
+    expect(body.clockSeconds).toBe(40);
+    expect(body.plays).toHaveLength(5);
+    expect(body.progress).toEqual([]);
+    expect(body.summary).toBeNull();
+    for (const play of body.plays) {
+      expect(Object.keys(play).sort()).toEqual(["category", "difficulty", "entityType", "id", "note", "prompt"]);
+      expect(QUESTIONS.has(play.id)).toBe(true);
+    }
+    // Nothing from any answer set, no priors, no details.
+    expect(raw).not.toMatch(/answers|prior|quality|family/);
+    for (const play of body.plays) {
+      for (const [id, , detail] of QUESTIONS.get(play.id)!.answers) {
+        expect(raw).not.toContain(`"${id}"`);
+        if (detail.length > 6) expect(raw).not.toContain(detail);
+      }
+    }
+  });
+
+  it("is the same for every player and request", async () => {
+    const a = await daily(`?playerId=${newPlayer()}`);
+    const b = await daily(`?date=${TODAY}`);
+    expect(a.body.plays).toEqual(b.body.plays);
+    expect(a.body.progress).toEqual([null, null, null, null, null]);
+  });
+
+  it("serves past games and rejects future dates, pre-launch dates and bad input", async () => {
+    expect((await daily("?date=2026-11-21")).body.number).toBe(1);
+    expect((await daily("?date=2026-11-24")).status).toBe(403);
+    expect((await daily("?date=2026-11-20")).status).toBe(404);
+    expect((await daily("?date=2026-02-31")).status).toBe(400);
+    expect((await daily("?date=yesterday")).status).toBe(400);
+    const bad = await daily("?playerId=not%20valid");
+    expect(bad.status).toBe(400);
+    expect(bad.body).toEqual({ error: expect.any(String) });
+  });
+});
+
+describe("POST /api/answer (daily)", () => {
+  it("plays a full drive in order and summarises it", async () => {
+    const playerId = newPlayer();
+    const { plays } = (await daily()).body;
+    let total = 0;
+    for (let i = 0; i < 5; i++) {
+      const res = await answer({ questionId: plays[i].id, entityId: rareAnswer(plays[i].id), mode: "daily", date: TODAY, playerId });
+      expect(res.status).toBe(200);
+      const { result, daily: d } = res.body;
+      expect(result.valid).toBe(true);
+      expect(result.outcome).toBe("answered");
+      expect(result.yards).toBeGreaterThanOrEqual(1);
+      expect(result.answer!.name).not.toBe(result.answer!.id); // name from the universe
+      expect(result.reveal.totalAnswers).toBe(QUESTIONS.get(plays[i].id)!.answers.length);
+      expect(result.reveal.top.length).toBeLessThanOrEqual(5);
+      expect(result.reveal.deepCuts.length).toBeLessThanOrEqual(3);
+      total += result.yards;
+      expect(d).toMatchObject({ playIndex: i, totalYards: total, done: i === 4 });
+      if (i < 4) expect(d!.summary).toBeNull();
+      else {
+        expect(d!.summary).toMatchObject({ date: TODAY, number: 3, totalYards: total, players: 1, beatPct: null, averageYards: null });
+      }
+    }
+    // Rarest answers on prior-only questions are worth a lot.
+    expect(total).toBeGreaterThan(60);
+
+    // Resume after finishing.
+    const resumed = (await daily(`?playerId=${playerId}`)).body;
+    expect(resumed.progress.map((r) => r!.questionId)).toEqual(plays.map((p) => p.id));
+    expect(resumed.summary).toMatchObject({ totalYards: total, players: 1 });
+  });
+
+  it("resumes mid-drive and returns the original result for a repeat submission", async () => {
+    const playerId = newPlayer();
+    const { plays } = (await daily()).body;
+    const first = await answer({ questionId: plays[0].id, entityId: commonAnswer(plays[0].id), mode: "daily", date: TODAY, playerId });
+    await answer({ questionId: plays[1].id, entityId: null, outcome: "timeout", mode: "daily", date: TODAY, playerId });
+
+    const resumed = (await daily(`?playerId=${playerId}`)).body;
+    expect(resumed.progress[0]).toEqual(first.body.result);
+    expect(resumed.progress[1]).toMatchObject({ outcome: "timeout", yards: 0, valid: false, answer: null });
+    expect(resumed.progress.slice(2)).toEqual([null, null, null]);
+    expect(resumed.summary).toBeNull();
+
+    const again = await answer({ questionId: plays[0].id, entityId: rareAnswer(plays[0].id), mode: "daily", date: TODAY, playerId });
+    expect(again.status).toBe(200);
+    expect(again.body.result).toEqual(first.body.result);
+    expect(again.body.daily).toEqual({ playIndex: 0, totalYards: first.body.result.yards, done: false, summary: null });
+  });
+
+  it("grades wrong answers, passes and timeouts as 0 yards", async () => {
+    const playerId = newPlayer();
+    const { plays } = (await daily()).body;
+    const wrong = await answer({ questionId: plays[0].id, entityId: "NE", mode: "daily", date: TODAY, playerId });
+    expect(wrong.body.result).toMatchObject({ valid: false, outcome: "answered", yards: 0, tier: "incomplete", share: 0 });
+    expect(wrong.body.result.answer).toEqual({ id: "NE", name: "New England Patriots", detail: "" });
+    // The reveal still shows the real answers after committing.
+    expect(wrong.body.result.reveal.top.length).toBeGreaterThan(0);
+
+    const pass = await answer({ questionId: plays[1].id, entityId: null, mode: "daily", date: TODAY, playerId });
+    expect(pass.body.result).toMatchObject({ outcome: "pass", yards: 0, answer: null });
+    const timeout = await answer({ questionId: plays[2].id, entityId: null, outcome: "timeout", mode: "daily", date: TODAY, playerId });
+    expect(timeout.body.result).toMatchObject({ outcome: "timeout", yards: 0 });
+    expect(timeout.body.daily!.totalYards).toBe(0);
+  });
+
+  it("rejects skipping ahead, questions from another day and future dates", async () => {
+    const playerId = newPlayer();
+    const { plays } = (await daily()).body;
+    const skip = await answer({ questionId: plays[2].id, entityId: commonAnswer(plays[2].id), mode: "daily", date: TODAY, playerId });
+    expect(skip.status).toBe(409);
+    expect(skip.body.error).toMatch(/play 1/i);
+
+    const other = [...QUESTIONS.keys()].find((id) => !plays.some((p) => p.id === id))!;
+    expect((await answer({ questionId: other, entityId: null, mode: "daily", date: TODAY, playerId })).status).toBe(400);
+
+    const future = await answer({ questionId: plays[0].id, entityId: null, mode: "daily", date: "2026-11-24", playerId });
+    expect(future.status).toBe(403);
+    expect((await answer({ questionId: plays[0].id, entityId: null, mode: "daily", playerId })).status).toBe(400);
+  });
+
+  it("validates the body", async () => {
+    const { plays } = (await daily()).body;
+    const ok = { questionId: plays[0].id, entityId: null, mode: "daily" as const, date: TODAY, playerId: newPlayer() };
+    expect((await answer({ ...ok, playerId: "x" })).status).toBe(400);
+    expect((await answer({ ...ok, playerId: undefined })).status).toBe(400);
+    expect((await answer({ ...ok, mode: "ranked" as never })).status).toBe(400);
+    expect((await answer({ ...ok, entityId: 42 as never })).status).toBe(400);
+    expect((await answer({ ...ok, entityId: "a b" })).status).toBe(400);
+    expect((await answer({ ...ok, outcome: "forfeit" as never })).status).toBe(400);
+    expect((await answer({ ...ok, questionId: "../../etc" })).status).toBe(400);
+    expect((await answer("not json")).status).toBe(400);
+    expect((await answer("[]")).status).toBe(400);
+    const big = await answer({ ...ok, padding: "x".repeat(5000) } as never);
+    expect(big.status).toBe(413);
+    expect(big.body).toEqual({ error: "Request body too large." });
+  });
+
+  it("grades each player against the players before them and counts each player once", async () => {
+    const { plays } = (await daily()).body;
+    const q = plays[0].id;
+    const rare = rareAnswer(q);
+    const a = newPlayer();
+    const first = await answer({ questionId: q, entityId: rare, mode: "daily", date: TODAY, playerId: a });
+    await answer({ questionId: q, entityId: rare, mode: "daily", date: TODAY, playerId: a }); // repeat: no recount
+    expect((await answer({ questionId: q, entityId: rare, mode: "practice", playerId: a })).status).toBe(200); // same player, same question: no recount
+    const second = await answer({ questionId: q, entityId: rare, mode: "daily", date: TODAY, playerId: newPlayer() });
+    expect(first.body.result.sampleSize).toBe(0);
+    expect(second.body.result.sampleSize).toBe(1);
+    expect(second.body.result.share).toBeGreaterThan(first.body.result.share);
+    expect(second.body.result.rarity).toBeLessThan(first.body.result.rarity);
+  });
+});
+
+describe("day stats", () => {
+  it("fills in beatPct, averages and the histogram once five players have finished", async () => {
+    const { plays } = (await daily()).body;
+    const totals: number[] = [];
+    let last: AnswerResponse | null = null;
+    for (let p = 0; p < 5; p++) {
+      const playerId = newPlayer();
+      let total = 0;
+      for (let i = 0; i < 5; i++) {
+        // Player p answers the first p plays with a correct answer and passes the rest.
+        const entityId = i < p ? commonAnswer(plays[i].id) : null;
+        last = (await answer({ questionId: plays[i].id, entityId, mode: "daily", date: TODAY, playerId })).body;
+        total += last.result.yards;
+      }
+      totals.push(total);
+      if (p < 4) expect(last!.daily!.summary!.beatPct).toBeNull();
+    }
+    const summary = last!.daily!.summary!;
+    expect(summary.players).toBe(5);
+    expect(summary.averageYards).toBeCloseTo(totals.reduce((a, b) => a + b) / 5, 1);
+    expect(summary.beatPct).toBe(1); // the last player answered the most
+
+    const s = await stats();
+    expect(s.status).toBe(200);
+    expect(s.body).toMatchObject({ date: TODAY, number: 3, players: 5 });
+    expect(s.body.histogram).toHaveLength(21);
+    expect(s.body.histogram.reduce((a, b) => a + b)).toBe(5);
+    expect(s.body.histogram[0]).toBe(5); // common answers gain about a yard each: every total is 0-4
+
+    expect((await stats("?date=2026-11-24")).status).toBe(403);
+    expect((await stats("?date=2026-11-21")).body).toMatchObject({ players: 0, averageYards: null });
+  });
+});
+
+describe("practice", () => {
+  it("serves prompts honouring category and exclude", async () => {
+    const { status, body, raw } = await practice();
+    expect(status).toBe(200);
+    expect(body.clockSeconds).toBe(40);
+    expect(Object.keys(body.play).sort()).toEqual(["category", "difficulty", "entityType", "id", "note", "prompt"]);
+    expect(raw).not.toMatch(/answers|prior/);
+
+    for (let i = 0; i < 10; i++) expect((await practice("?category=coaches")).body.play.id).toBe("head-coaches:CLE");
+    const all = [...QUESTIONS.keys()];
+    const keep = all[3];
+    const exclude = all.filter((id) => id !== keep).join(",");
+    for (let i = 0; i < 10; i++) expect((await practice(`?exclude=${encodeURIComponent(exclude)}`)).body.play.id).toBe(keep);
+    // Everything excluded: start over instead of failing.
+    expect((await practice(`?exclude=${encodeURIComponent(all.join(","))}`)).status).toBe(200);
+
+    expect((await practice("?category=baseball")).status).toBe(400);
+    expect((await practice("?exclude=a%20b")).status).toBe(400);
+  });
+
+  it("grades practice answers without daily state", async () => {
+    const id = "head-coaches:CLE";
+    const res = await answer({ questionId: id, entityId: commonAnswer(id), mode: "practice", playerId: newPlayer() });
+    expect(res.status).toBe(200);
+    expect(res.body.result.valid).toBe(true);
+    expect(res.body.daily).toBeUndefined();
+    expect((await answer({ questionId: "no-such:question", entityId: null, mode: "practice", playerId: newPlayer() })).status).toBe(404);
+  });
+});
+
+describe("practice on a larger bank", () => {
+  let dir: string;
+  beforeAll(() => {
+    // 48 questions: the 8 fixtures cloned 6 times under new ids.
+    dir = mkdtempSync(path.join(tmpdir(), "go-long-bank-"));
+    cpSync(path.join(FIXTURES, "universe"), path.join(dir, "universe"), { recursive: true });
+    mkdirSync(path.join(dir, "bank", "shards"), { recursive: true });
+    const manifest = JSON.parse(readFileSync(path.join(FIXTURES, "bank", "manifest.json"), "utf8")) as BankManifestFile;
+    const questions: BankQuestion[] = [];
+    for (let k = 0; k < 6; k++) {
+      for (const q of QUESTIONS.values()) questions.push({ ...q, id: `${q.id}--${k}`, family: `${q.family}--${k}` });
+    }
+    writeFileSync(path.join(dir, "bank", "shards", "0.json"), JSON.stringify({ questions }));
+    const byId = new Map(manifest.questions.map((m) => [m.id, m]));
+    writeFileSync(
+      path.join(dir, "bank", "manifest.json"),
+      JSON.stringify({
+        ...manifest,
+        shardCount: 1,
+        questions: questions.map((q) => ({ ...byId.get(q.id.split("--")[0])!, id: q.id, family: q.family, shard: 0 })),
+      }),
+    );
+    useDataDir(dir);
+  });
+  afterAll(() => useDataDir(FIXTURES));
+
+  it("never serves or grades a question from a live daily game", async () => {
+    const live = new Set<string>();
+    for (const date of ["2026-11-22", TODAY]) for (const p of (await daily(`?date=${date}`)).body.plays) live.add(p.id);
+    for (let i = 0; i < 60; i++) expect(live.has((await practice()).body.play.id)).toBe(false);
+    const id = [...live][0];
+    const res = await answer({ questionId: id, entityId: null, mode: "practice", playerId: newPlayer() });
+    expect(res.status).toBe(403);
+  });
+});
