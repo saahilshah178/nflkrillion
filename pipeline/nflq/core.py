@@ -457,6 +457,9 @@ class QuestionDraft:
     note: str = ""  # scope shown under the prompt: "Regular season, 1999-2026"
     entity_type: str = "player"  # one of ENTITY_TYPES
     base_quality: int = 60  # 0..100: how good this question is as a daily-game question, before shape adjustments
+    # Player the question is about, when there is one ("caught a TD pass from <anchor>", "was sacked by <anchor>"):
+    # his pid. The build rates a question lower, and harder, when its anchor is not well known.
+    anchor: str | None = None
 
     def __post_init__(self) -> None:
         assert self.category in CATEGORIES, self.category
