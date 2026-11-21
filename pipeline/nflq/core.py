@@ -396,6 +396,12 @@ def connect() -> duckdb.DuckDBPyConnection:
     )
     con.execute(PID_MACRO_SQL)
     con.execute(FR_MACRO_SQL)
+    # A database built before fix_draft_pids existed still has played picks without a pid:
+    # apply the same fix to an in-memory copy of the draft table (a rebuilt database skips this).
+    if con.execute("SELECT count(*) FROM draft WHERE pid IS NULL AND coalesce(games, 0) > 0").fetchone()[0]:
+        con.execute("DROP VIEW draft")
+        con.execute("CREATE TABLE draft AS SELECT * FROM nfl.main.draft")
+        fix_draft_pids(con)
     return con
 
 

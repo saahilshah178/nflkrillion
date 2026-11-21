@@ -11,6 +11,7 @@ import re
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -112,7 +113,8 @@ def raw_player_names() -> dict[str, dict[str, str]]:
 # ---------------------------------------------------------------------------
 
 
-def load_legends(path: Path = LEGENDS_PATH) -> list[dict[str, Any]]:
+def load_legends(path: Path | None = None) -> list[dict[str, Any]]:
+    path = path or LEGENDS_PATH
     if not path.exists():
         return []
     try:
@@ -154,9 +156,9 @@ class Universe:
     fame: fm.FameTable
     names: dict[str, str] = field(default_factory=dict)
 
-    @property
-    def ids(self) -> set[str]:
-        return {r[0] for r in self.rows}
+    @cached_property
+    def ids(self) -> frozenset[str]:
+        return frozenset(r[0] for r in self.rows)
 
 
 def _sort_rows(rows: list[list[Any]], fame_col: int) -> list[list[Any]]:
