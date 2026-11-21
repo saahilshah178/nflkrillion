@@ -97,7 +97,7 @@ export const GROUP_COOLDOWN_DAYS: Readonly<Record<string, number>> = { "qb-defen
 /** Groups that never open a drive. */
 export const OPENER_EXCLUDED_GROUPS: ReadonlySet<string> = new Set(["qb-defense"]);
 /** Allowed difficulties per play, easiest first. */
-export const SLOT_DIFFICULTIES: readonly (readonly number[])[] = [[1, 2], [2], [3], [3, 4], [4]];
+export const SLOT_DIFFICULTIES: readonly (readonly number[])[] = [[1, 2], [1, 2], [2, 3], [3], [3, 4, 5]];
 
 // Penalty tiers. Each tier dominates the sum of every tier below it.
 const P_REPEAT = 1e13;
