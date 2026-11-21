@@ -1,4 +1,4 @@
-"""Games: starting quarterbacks, playoff runs, Thanksgiving, and franchise results (1999-2026).
+"""Games: starting quarterbacks, playoff runs, Thanksgiving, and franchise results (1999 to date).
 
 Starting quarterbacks come from x_qb_start (games.home_qb_id / away_qb_id checked
 against the play-by-play; for the three games missing from the play-by-play,
@@ -12,10 +12,10 @@ from __future__ import annotations
 from collections import defaultdict
 
 from ..core import Answer, Ctx, QuestionDraft, family
-from ..teams import team_nick
-from ._common import FRANCHISES, LAST_FULL_SEASON, ensure, full_career, known, plural, sal, sb_name, short, span
+from ..core import FIRST_STATS_SEASON
+from ._common import (FRANCHISES, LAST_FULL_SEASON, anchor_name, ensure, full_career, known, plural, sal, sb_name,
+                      seasons_text, short, team_prompt, team_then, to_now)
 
-ALL_NOTE = "Regular season and playoffs, 1999-2026"
 PO_NOTE = f"Playoffs after the 1999-{LAST_FULL_SEASON} seasons"
 
 
@@ -31,9 +31,12 @@ def _by(rows: list[dict], key: str = "qb") -> dict[str, list[dict]]:
     return out
 
 
+def all_note(ctx: Ctx) -> str:
+    return f"Regular season and playoffs, {to_now(ctx, FIRST_STATS_SEASON)}"
+
+
 def _starts_detail(rs: list[dict]) -> str:
-    seasons = [r["season"] for r in rs]
-    return f"{plural(len(rs), 'start')}, {span(min(seasons), max(seasons))}"
+    return f"{plural(len(rs), 'start')}, {seasons_text(r['season'] for r in rs)}"
 
 
 @family("qb-started-for")
@@ -46,8 +49,8 @@ def qb_started_for(ctx: Ctx):
         by = _by(by_team[fr])
         yield QuestionDraft(
             id=f"qb-started-for:{fr.lower()}",
-            prompt=f"Name a quarterback who started a game for the {team_nick(fr)} since 1999.",
-            note=ALL_NOTE,
+            prompt=f"Name a quarterback who started a game for {team_prompt(fr, FIRST_STATS_SEASON)} since 1999.",
+            note=all_note(ctx),
             family="qb-started-for",
             category="games",
             answers=[Answer(q, _starts_detail(rs), sal(len(rs), 16, lo=0.4)) for q, rs in by.items()],
@@ -65,7 +68,7 @@ def qb_playoff_start_for(ctx: Ctx):
         by = _by(by_team[fr])
         yield QuestionDraft(
             id=f"qb-playoff-start-for:{fr.lower()}",
-            prompt=f"Name a quarterback who started a playoff game for the {team_nick(fr)} since the 1999 season.",
+            prompt=f"Name a quarterback who started a playoff game for {team_prompt(fr, FIRST_STATS_SEASON)} since the 1999 season.",
             note=PO_NOTE,
             family="qb-playoff-start-for",
             category="games",
@@ -97,7 +100,7 @@ def qb_franchises(ctx: Ctx):
         yield QuestionDraft(
             id=f"qb-franchises:{thr}",
             prompt=f"Name a quarterback who has started games for {thr} or more franchises since 1999.",
-            note=ALL_NOTE + "; starts before 1999 do not count",
+            note=all_note(ctx) + "; starts before 1999 do not count",
             family="qb-franchises",
             category="games",
             answers=answers,
@@ -124,9 +127,9 @@ def qb_playoffs(ctx: Ctx):
         answers = []
         for qb, rs in by.items():
             if word:
-                d = f"{plural(len(rs), word)}, {span(min(r['season'] for r in rs), max(r['season'] for r in rs))}"
+                d = f"{plural(len(rs), word)}, {seasons_text(r['season'] for r in rs)}"
             else:
-                d = ", ".join(f"{sb_name(r['season'])} ({team_nick(r['fr'])})" for r in rs[:3]) + (
+                d = ", ".join(f"{sb_name(r['season'])} ({team_then(r['fr'], r['season'])})" for r in rs[:3]) + (
                     f" +{len(rs) - 3}" if len(rs) > 3 else "")
             answers.append(Answer(qb, d, sal(len(rs), 1 if not word else 2)))
         yield QuestionDraft(
@@ -140,7 +143,7 @@ def qb_playoffs(ctx: Ctx):
         prompt="Name a quarterback who started a playoff game as a rookie since the 1999 season.",
         note=PO_NOTE + "; rookie season as listed in league data",
         family="qb-playoffs", category="games",
-        answers=[Answer(qb, f"{rs[0]['season']} {team_nick(rs[0]['fr'])}" + (f", {len(rs)} starts" if len(rs) > 1 else ""),
+        answers=[Answer(qb, f"{rs[0]['season']} {team_then(rs[0]['fr'], rs[0]['season'])}" + (f", {len(rs)} starts" if len(rs) > 1 else ""),
                         sal(len(rs), 1)) for qb, rs in by.items()],
         base_quality=80,
     )
@@ -171,9 +174,10 @@ def qb_beat_qb_playoffs(ctx: Ctx):
                 answers.append(Answer(qb, d + (f" +{len(gs) - 3}" if len(gs) > 3 else ""), sal(len(gs), 1)))
             yield QuestionDraft(
                 id=f"qb-beat-qb-playoffs:{kind}:{victim}",
-                prompt=f"Name a quarterback who {verb} {ctx.name(victim)} in a playoff game{' since the 1999 season' if not full_career(ctx, victim) else ''}.",
+                prompt=f"Name a quarterback who {verb} {anchor_name(ctx, victim)} in a playoff game{' since the 1999 season' if not full_career(ctx, victim) else ''}.",
                 note=PO_NOTE + "; starting quarterbacks",
                 family="qb-beat-qb-playoffs",
+                anchor=victim,
                 category="games",
                 answers=answers,
                 base_quality=q if len(rs) >= 8 else q - 6,
@@ -187,9 +191,9 @@ def qb_thanksgiving(ctx: Ctx):
     yield QuestionDraft(
         id="qb-thanksgiving:started",
         prompt="Name a quarterback who started a Thanksgiving Day game since 1999.",
-        note="Regular season, 1999-2026",
+        note=f"Regular season, {to_now(ctx, FIRST_STATS_SEASON)}",
         family="qb-thanksgiving", category="games",
-        answers=[Answer(q, f"{plural(len(rs), 'start')}, {span(rs[0]['season'], rs[-1]['season'])}", sal(len(rs), 1))
+        answers=[Answer(q, f"{plural(len(rs), 'start')}, {seasons_text(r['season'] for r in rs)}", sal(len(rs), 1))
                  for q, rs in by.items()],
         base_quality=76,
     )
@@ -197,8 +201,8 @@ def qb_thanksgiving(ctx: Ctx):
         by = _by([r for r in rows if r["fr"] == fr])
         yield QuestionDraft(
             id=f"qb-thanksgiving:started:{fr.lower()}",
-            prompt=f"Name a quarterback who started a Thanksgiving Day game for the {team_nick(fr)} since 1999.",
-            note="Regular season, 1999-2026",
+            prompt=f"Name a quarterback who started a Thanksgiving Day game for {team_prompt(fr, FIRST_STATS_SEASON)} since 1999.",
+            note=f"Regular season, {to_now(ctx, FIRST_STATS_SEASON)}",
             family="qb-thanksgiving", category="games",
             answers=[Answer(q, ", ".join(f"{r['season']} {r['res']}" for r in rs[:4]) + (f" +{len(rs) - 4}" if len(rs) > 4 else ""),
                             sal(len(rs), 1)) for q, rs in by.items()],

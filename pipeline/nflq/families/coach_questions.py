@@ -1,8 +1,9 @@
-"""Head coach questions (entity type "coach"), 1999-2026.
+"""Head coach questions (entity type "coach"), 1999 to date.
 
 Coach attribution per game comes from nflq.coaches (games.csv home_coach /
 away_coach with spelling fixes, the two Jim Moras split, and missing interim
-coaches patched in). Interim head coaches count as head coaches.
+and acting coaches patched in). The head coach of a game is whoever ran the
+team that day: interim and acting head coaches count, for the games they coached.
 """
 from __future__ import annotations
 
@@ -10,23 +11,31 @@ from collections import defaultdict
 
 from ..coaches import coach_names
 from ..core import Answer, Ctx, QuestionDraft, family
-from ..teams import team_nick
-from ._common import FRANCHISES, LAST_FULL_SEASON, ensure, plural, sal, sb_name, span
+from ..core import FIRST_STATS_SEASON
+from ._common import FRANCHISES, LAST_FULL_SEASON, ensure, plural, sal, sb_name, seasons_text, team_prompt, team_then, to_now
 
-ALL_NOTE = "Regular season and playoffs, 1999-2026; interim head coaches count"
-PO_NOTE = f"Playoffs after the 1999-{LAST_FULL_SEASON} seasons; interim head coaches count"
+COUNTS = "interim and acting head coaches count"
+PO_NOTE = f"Playoffs after the 1999-{LAST_FULL_SEASON} seasons; {COUNTS}"
+
+
+def all_note(ctx: Ctx) -> str:
+    return f"Regular season and playoffs, {to_now(ctx, FIRST_STATS_SEASON)}; {COUNTS}"
 
 
 def _rows(ctx: Ctx, where: str = "TRUE") -> list[dict]:
     ensure(ctx, "x_starts")
-    return ctx.q(f"SELECT fr, opp, season, game_type, playoff, res, coach, opp_coach FROM x_starts WHERE {where} ORDER BY gameday")
+    return ctx.q(f"SELECT fr, opp, season, game_type, playoff, res, coach, opp_coach, coach2, opp_coach2 "
+                 f"FROM x_starts WHERE {where} ORDER BY gameday")
 
 
 def _by(rows: list[dict], key: str = "coach") -> dict[str, list[dict]]:
+    """Games per coach. A game an acting coach ran counts for him and for the absent head
+    coach the league credits (coach2), so either is an accepted answer."""
     out: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
-        if r[key]:
-            out[r[key]].append(r)
+        for k in (key, key + "2"):
+            if r.get(k):
+                out[r[k]].append(r)
     return out
 
 
@@ -47,12 +56,12 @@ def coach_of(ctx: Ctx):
         by = _by(by_team[fr])
         yield QuestionDraft(
             id=f"coach-of:{fr.lower()}",
-            prompt=f"Name a head coach of the {team_nick(fr)} since 1999.",
-            note=ALL_NOTE,
+            prompt=f"Name a head coach of {team_prompt(fr, FIRST_STATS_SEASON)} since 1999.",
+            note=all_note(ctx),
             family="coach-of",
             category="coaches",
             entity_type="coach",
-            answers=[Answer(c, f"{span(rs[0]['season'], rs[-1]['season'])}, {_wl(rs)}", sal(len(rs), 48, lo=0.35))
+            answers=[Answer(c, f"{seasons_text(r['season'] for r in rs)}; {_wl(rs)}", sal(len(rs), 48, lo=0.35))
                      for c, rs in by.items()],
             base_quality=86,
         )
@@ -77,7 +86,7 @@ def coach_playoffs(ctx: Ctx):
         answers = []
         for c, rs in by.items():
             if key in ("sb", "won-sb", "lost-sb"):
-                d = ", ".join(f"{sb_name(r['season'])} ({team_nick(r['fr'])})" for r in rs[:3]) + (
+                d = ", ".join(f"{sb_name(r['season'])} ({team_then(r['fr'], r['season'])})" for r in rs[:3]) + (
                     f" +{len(rs) - 3}" if len(rs) > 3 else "")
             elif key == "ccg":
                 d = f"{plural(len(rs), 'title game')}, {_wl(rs)}"
@@ -106,7 +115,7 @@ def coach_career(ctx: Ctx):
         yield QuestionDraft(
             id=f"coach-career:franchises:{thr}",
             prompt=f"Name a head coach who has led {'two' if thr == 2 else 'three'} or more franchises since 1999.",
-            note=ALL_NOTE,
+            note=all_note(ctx),
             family="coach-career", category="coaches", entity_type="coach",
             answers=answers, base_quality=q,
         )
@@ -121,7 +130,7 @@ def coach_career(ctx: Ctx):
         yield QuestionDraft(
             id=f"coach-career:reg-wins:{thr}",
             prompt=f"Name a head coach with {thr} or more regular-season wins since 1999.",
-            note="Regular season, 1999-2026; wins before 1999 do not count",
+            note=f"Regular season, {to_now(ctx, FIRST_STATS_SEASON)}; wins before 1999 do not count; {COUNTS}",
             family="coach-career", category="coaches", entity_type="coach",
             answers=answers, base_quality=q,
         )
@@ -134,12 +143,12 @@ def coach_career(ctx: Ctx):
         best = max(seasons, key=lambda t: len(seasons[t]))
         if len(seasons[best]) >= 10:
             ss = seasons[best]
-            answers.append(Answer(c, f"{len(ss)} seasons with the {team_nick(best)}, {span(min(ss), max(ss))}",
+            answers.append(Answer(c, f"{len(ss)} seasons with {team_prompt(best, min(ss), max(ss))}, {seasons_text(ss)}",
                                   sal(len(ss), 10)))
     yield QuestionDraft(
         id="coach-career:one-team-seasons:10",
         prompt="Name a head coach who coached 10 or more seasons for one franchise since 1999.",
-        note=ALL_NOTE + "; a season counts if he coached at least one game in it",
+        note=all_note(ctx) + "; a season counts if he coached at least one game in it",
         family="coach-career", category="coaches", entity_type="coach",
         answers=answers, base_quality=80,
     )
@@ -151,8 +160,10 @@ def coach_beat_coach_playoffs(ctx: Ctx):
     names = coach_names(ctx)
     beat: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
-        if r["res"] == "W" and r["opp_coach"]:
-            beat[r["opp_coach"]].append(r)
+        if r["res"] != "W":
+            continue
+        for victim in {r["opp_coach"], r["opp_coach2"]} - {None}:
+            beat[victim].append(r)
     for victim, rs in beat.items():
         by = _by(rs)
         if len(by) < 5:

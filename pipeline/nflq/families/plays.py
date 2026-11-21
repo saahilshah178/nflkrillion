@@ -1,4 +1,4 @@
-"""Exactly defined play feats from play-by-play (2001-2026, regular season and playoffs).
+"""Exactly defined play feats from play-by-play (2001 to date, regular season and playoffs).
 
 Long touchdowns, return and defensive touchdowns, trick-play passes, long field
 goals, and touchdowns in Super Bowls and conference championship games.
@@ -13,13 +13,15 @@ from __future__ import annotations
 from collections import defaultdict
 
 from ..core import FIRST_COMPLETE_STATS_SEASON, FIRST_STATS_SEASON, Answer, Ctx, QuestionDraft, family
-from ..teams import team_nick
-from ._common import LAST_FULL_SEASON, SINCE, STATS_SPAN, ensure, known, plural, sal, sb_name, span, years_list
+from ._common import LAST_FULL_SEASON, SINCE, ensure, known, plural, sal, sb_name, span, stats_span
 
 FIRST = FIRST_COMPLETE_STATS_SEASON
-NOTE = f"Regular season and playoffs, {STATS_SPAN}"
 
 _DL = {"DE", "DT", "NT", "DL"}
+
+
+def _note(ctx: Ctx) -> str:
+    return f"Regular season and playoffs, {stats_span(ctx)}"
 _OL = {"T", "G", "C", "OT", "OG", "OL"}
 _LB = {"LB", "OLB", "ILB", "MLB"}
 
@@ -60,7 +62,7 @@ def td_feats(ctx: Ctx):
         rows = ctx.q(f"SELECT scorer AS pid, season, yds FROM x_td WHERE season >= {FIRST} AND {cond} ORDER BY yds DESC")
         by = _group(ctx, rows)
         yield QuestionDraft(
-            id=qid, prompt=prompt, note=NOTE, family="td-feats", category="stats",
+            id=qid, prompt=prompt, note=_note(ctx), family="td-feats", category="stats",
             answers=[
                 Answer(p, (f"{int(rs[0]['yds'])} {word}, {rs[0]['season']}" if word else _count_detail(rs, "TD"))
                        + (f" (+{len(rs) - 1} more)" if word and len(rs) > 1 else ""),
@@ -77,14 +79,14 @@ def td_feats(ctx: Ctx):
         yield QuestionDraft(
             id=f"td-feats:{kind.replace('_', '-')}",
             prompt=f"Name a player who returned a {label} for a touchdown {SINCE}.",
-            note=NOTE, family="td-feats", category="stats",
+            note=_note(ctx), family="td-feats", category="stats",
             answers=[Answer(p, _count_detail(rs, f"{label} return TD"), sal(len(rs), 1)) for p, rs in by.items()],
             base_quality=q1,
         )
         yield QuestionDraft(
             id=f"td-feats:{kind.replace('_', '-')}:{many_thr}",
             prompt=f"Name a player with {many_thr} or more {label} return touchdowns {SINCE}.",
-            note=NOTE, family="td-feats", category="stats",
+            note=_note(ctx), family="td-feats", category="stats",
             answers=[Answer(p, _count_detail(rs, f"{label} return TD"), sal(len(rs), many_thr))
                      for p, rs in by.items() if len(rs) >= many_thr],
             base_quality=q2,
@@ -98,7 +100,7 @@ def td_feats(ctx: Ctx):
     yield QuestionDraft(
         id="td-feats:kick-and-punt-ret",
         prompt=f"Name a player who has returned both a kickoff and a punt for a touchdown {SINCE}.",
-        note=NOTE, family="td-feats", category="stats",
+        note=_note(ctx), family="td-feats", category="stats",
         answers=[Answer(p, f"{k['kick_ret']} KR, {k['punt_ret']} PR TDs", sal(k["kick_ret"] + k["punt_ret"], 3))
                  for p, k in kinds.items() if k["kick_ret"] and k["punt_ret"]],
         base_quality=76,
@@ -111,7 +113,7 @@ def td_feats(ctx: Ctx):
         yield QuestionDraft(
             id=f"td-feats:pick-six:{thr}",
             prompt=f"Name a player who has returned {thr} or more interceptions for touchdowns {SINCE}.",
-            note=NOTE, family="td-feats", category="stats",
+            note=_note(ctx), family="td-feats", category="stats",
             answers=[Answer(p, _count_detail(rs, "pick-six", "pick-sixes"), sal(len(rs), thr))
                      for p, rs in by.items() if len(rs) >= thr],
             base_quality=q,
@@ -137,7 +139,7 @@ def td_feats(ctx: Ctx):
         yield QuestionDraft(
             id=f"td-feats:{key}-td",
             prompt=f"Name {label} who scored a touchdown {SINCE}.",
-            note=NOTE + "; position as listed on that season's roster",
+            note=_note(ctx) + "; position as listed on that season's roster",
             family="td-feats", category="stats",
             answers=[Answer(p, detail(rs), sal(len(rs), 1)) for p, rs in by.items()],
             base_quality=q,
@@ -158,7 +160,7 @@ def _pass_rec_rush(ctx: Ctx) -> QuestionDraft:
     return QuestionDraft(
         id="td-feats:pass-rec-rush",
         prompt=f"Name a player who has thrown, caught and run for a touchdown {SINCE}.",
-        note=NOTE,
+        note=_note(ctx),
         family="td-feats", category="stats",
         answers=[Answer(r["pid"], f"{r['tp']} pass, {r['tc']} rec, {r['tr']} rush TDs",
                         sal(min(r["tp"], r["tc"], r["tr"]), 1))
@@ -181,7 +183,7 @@ def non_qb_td_pass(ctx: Ctx):
     yield QuestionDraft(
         id="non-qb-td-pass",
         prompt=f"Name a non-quarterback who has thrown a touchdown pass {SINCE}.",
-        note=NOTE + "; position as listed on that season's roster",
+        note=_note(ctx) + "; position as listed on that season's roster",
         family="non-qb-td-pass", category="stats",
         answers=answers,
         base_quality=84,
@@ -208,7 +210,7 @@ def long_field_goals(ctx: Ctx):
         yield QuestionDraft(
             id=f"long-field-goals:{thr}",
             prompt=f"Name a kicker who made a field goal of {thr} or more yards {SINCE}.",
-            note=NOTE,
+            note=_note(ctx),
             family="long-field-goals", category="stats",
             answers=ans,
             base_quality=q,
@@ -235,16 +237,18 @@ def big_game_tds(ctx: Ctx):
         note = (f"Super Bowls after the {seasons} seasons" if gt == "SB"
                 else f"AFC and NFC Championship Games after the {seasons} seasons")
 
-        def games_detail(rs, what, many):
+        def games_detail(rs, what, many, verb):
             seasons = sorted({r["season"] for r in rs})
             head = plural(len(rs), what, many)
+            # The games listed / counted are those with at least one of these touchdowns,
+            # not every one he played in ("21 TD passes in 9 Super Bowls" read as 9 appearances).
             if gt == "SB":
                 if len(seasons) <= 3:
-                    return f"{head}, " + ", ".join(sb_name(x) for x in seasons)
-                return f"{head} in {len(seasons)} Super Bowls"
+                    return f"{head}: " + ", ".join(sb_name(x) for x in seasons)
+                return f"{head}; {verb} in {len(seasons)} Super Bowls"
             if len(seasons) <= 3:
-                return f"{head}, " + ", ".join(str(x) for x in seasons) + (" season" if len(seasons) == 1 else " seasons")
-            return f"{head} in {len(seasons)} title games"
+                return f"{head}: " + ", ".join(str(x) for x in seasons) + (" season" if len(seasons) == 1 else " seasons")
+            return f"{head}; {verb} in {len(seasons)} title games"
 
         by = _group(ctx, rows)
         yield QuestionDraft(
@@ -252,7 +256,7 @@ def big_game_tds(ctx: Ctx):
             prompt=f"Name a player who scored a touchdown in {label} since the {FIRST_STATS_SEASON} season.",
             note=note,
             family="big-game-tds", category="games",
-            answers=[Answer(p, games_detail(rs, "TD", None), sal(len(rs), 1)) for p, rs in by.items()],
+            answers=[Answer(p, games_detail(rs, "TD", None, "scored"), sal(len(rs), 1)) for p, rs in by.items()],
             base_quality=88 if gt == "SB" else 78,
         )
         by = _group(ctx, [dict(r, pid=r["passer"]) for r in rows if r["kind"] == "pass"])
@@ -261,6 +265,6 @@ def big_game_tds(ctx: Ctx):
             prompt=f"Name a player who threw a touchdown pass in {label} since the {FIRST_STATS_SEASON} season.",
             note=note,
             family="big-game-tds", category="games",
-            answers=[Answer(p, games_detail(rs, "TD pass", "TD passes"), sal(len(rs), 1)) for p, rs in by.items()],
+            answers=[Answer(p, games_detail(rs, "TD pass", "TD passes", "threw at least one"), sal(len(rs), 1)) for p, rs in by.items()],
             base_quality=86 if gt == "SB" else 76,
         )

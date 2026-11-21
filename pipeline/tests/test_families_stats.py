@@ -20,7 +20,7 @@ pytestmark = pytest.mark.skipif(not core.DB_PATH.exists(), reason="nflverse cach
 MY_FAMILIES = [
     "td-from-qb", "td-to-receiver", "td-from-both-qbs", "intercepted-qb", "sacked-qb", "pick-six-of-qb",
     "threw-int-to", "sacked-by", "td-feats", "non-qb-td-pass", "long-field-goals", "big-game-tds",
-    "season-feat", "career-since-1999", "league-leader", "team-season-feat", "team-leader", "team-td-pass",
+    "season-feat", "career-since-2001", "league-leader", "team-season-feat", "team-leader", "team-td-pass",
     "game-feat", "rookie-season", "age-feat", "qb-started-for", "qb-playoff-start-for", "qb-franchises",
     "qb-playoffs", "qb-beat-qb-playoffs", "qb-thanksgiving", "team-results", "coach-of", "coach-playoffs",
     "coach-career", "coach-beat-coach-playoffs",
@@ -152,7 +152,7 @@ def test_peyton_manning_scoped_since_2001(ctx):
     pm = pid(ctx, "Peyton Manning", "QB")
     d = q(f"td-from-qb:{pm}")
     assert d.prompt.endswith("since 2001.")
-    assert d.note.startswith("Regular season and playoffs, 2001-")
+    assert d.note == "Regular season and playoffs, 2001-2015"
     assert {"Marvin Harrison", "Reggie Wayne", "Demaryius Thomas", "Wes Welker"} <= names(ctx, d)
 
 
@@ -330,7 +330,7 @@ def test_starters_come_from_play_by_play(ctx):
 # Families built on pbp / stats_* (every prompt scoped from FIRST_COMPLETE_STATS_SEASON), except
 # big-game-tds (playoff games only, all present from 1999) and the games-only age-feat question.
 STATS_FAMILIES = [
-    "td-feats", "non-qb-td-pass", "long-field-goals", "season-feat", "career-since-1999", "league-leader",
+    "td-feats", "non-qb-td-pass", "long-field-goals", "season-feat", "career-since-2001", "league-leader",
     "team-season-feat", "team-leader", "team-td-pass", "game-feat", "rookie-season", "age-feat",
 ]
 CONNECTION_FAMILIES = [
@@ -366,7 +366,7 @@ def test_no_stats_question_claims_1999_or_2000(ctx):
                 assert "since 1999" in d.prompt  # games table only: complete from 1999
                 continue
             assert not EARLY.search(d.prompt) and not EARLY.search(d.note), (d.id, d.prompt, d.note)
-            assert "since 2001" in d.prompt and "2001-" in d.note, (d.id, d.prompt, d.note)
+            assert "since 2001" in d.prompt and ("2001-" in d.note or "2001 through Week" in d.note), (d.id, d.prompt, d.note)
     for key in CONNECTION_FAMILIES:
         for d in fams[key](ctx):
             anchors = d.id.split(":")[1:]
@@ -427,3 +427,175 @@ def test_official_season_corrections(ctx):
     assert detail(q("season-feat:rec-yds:1400"), pid(ctx, "Anquan Boldin")) == "1,402 yds in 2005"
     assert detail(q("season-feat:pass-yds:5000"), pid(ctx, "Matthew Stafford", "QB")) == "5,038 yds in 2011"
     assert detail(q("game-feat:pass-yds:450"), pid(ctx, "Matthew Stafford", "QB")).endswith("(3x)")
+
+
+# ---------------------------------------------------------------------------
+# Audit fixes: interim / acting coaches, era names, anchors, notes, details
+# ---------------------------------------------------------------------------
+
+
+def _coach_detail(qid: str, cid: str) -> str:
+    return next(a.detail for a in q(qid).answers if a.id == cid)
+
+
+def test_interim_and_acting_coaches(ctx):
+    from nflq.coaches import ACTING_PATCHES, INTERIM_PATCHES, coach_game_rows, coach_id, credited_coach_rows
+
+    # every patch holds for every game in its window, whether or not the source is fixed upstream
+    games = {r["game_id"]: r for r in ctx.q("SELECT game_id, season, week FROM games")}
+    by_game = {(g, fr): cid for g, fr, cid, _ in coach_game_rows(ctx)}
+    for fr, season, w1, w2, _old, new in INTERIM_PATCHES + ACTING_PATCHES:
+        hit = [cid for (g, f), cid in by_game.items() if f == fr and games[g]["season"] == season
+               and w1 <= games[g]["week"] and (w2 is None or games[g]["week"] <= w2)]
+        assert hit and set(hit) == {coach_id(new, fr, season)}, (fr, season, new, set(hit))
+    assert _coach_detail("coach-of:car", "perry-fewell") == "2019; 0-4"  # Rivera fired after Week 13
+    assert _coach_detail("coach-of:car", "ron-rivera").startswith("2011-19; ")
+    assert _coach_detail("coach-of:ind", "bruce-arians") == "2012; 9-3"  # Pagano on leave, Weeks 5-16
+    assert _coach_detail("coach-of:ind", "jim-caldwell").startswith("2005, 2009-11; ")  # 2005 Week 16 at SEA
+    fr2 = {a.id: a.detail for a in q("coach-career:franchises:2").answers}
+    assert fr2["perry-fewell"] == "BUF, CAR"
+    assert fr2["bruce-arians"] == "IND, ARI, TB"
+    expected = {  # franchise: acting or interim coaches the source does not show
+        "den": {"jack-del-rio", "joe-decamillis", "jerry-rosburg"}, "hou": {"wade-phillips", "romeo-crennel"},
+        "min": {"mike-priefer"}, "cle": {"mike-priefer", "gregg-williams"}, "det": {"robert-prince", "darrell-bevell"},
+        "ari": {"vance-joseph", "dave-mcginnis"}, "chi": {"chris-tabor", "thomas-brown"}, "dal": {"dan-quinn"},
+        "no": {"dennis-allen", "darren-rizzi", "aaron-kromer", "joe-vitt"}, "nyj": {"ron-middleton", "jeff-ulbrich"},
+        "ind": {"jeff-saturday", "bruce-arians", "jim-caldwell"}, "car": {"steve-wilks", "perry-fewell", "chris-tabor"},
+        "lv": {"antonio-pierce", "rich-bisaccia", "tom-cable"}, "jax": {"darrell-bevell", "mel-tucker"},
+        "was": {"bill-callahan", "terry-robiskie"}, "atl": {"raheem-morris", "emmitt-thomas", "wade-phillips"},
+    }
+    for fr, want in expected.items():
+        assert want <= {a.id for a in q(f"coach-of:{fr}").answers}, fr
+    assert _coach_detail("coach-of:hou", "wade-phillips") == "2013; 0-4"  # Week 10 acting + Weeks 15-17 interim
+    # source dates of four firings corrected
+    assert _coach_detail("coach-of:was", "norv-turner") == "1999-2000; 17-13" or \
+        _coach_detail("coach-of:was", "norv-turner").startswith("1999-2000; ")
+    assert _coach_detail("coach-of:was", "terry-robiskie") == "2000; 1-2"
+    assert _coach_detail("coach-of:ari", "vince-tobin") == "1999-2000; 8-15"  # 6-10, then 2-5
+    assert _coach_detail("coach-of:atl", "bobby-petrino") == "2007; 3-10"
+    assert _coach_detail("coach-of:atl", "emmitt-thomas") == "2007; 1-2"
+    # an acting coach's game is also credited to the absent head coach: both are accepted
+    cred = {(g, fr): cid for g, fr, cid, _ in credited_coach_rows(ctx)}
+    assert len(cred) == sum(1 for (g, f) in by_game for p in ACTING_PATCHES
+                            if f == p[0] and games[g]["season"] == p[1] and p[2] <= games[g]["week"] <= p[3])
+    won = {a.id for a in q("coach-playoffs:won").answers}
+    assert {"kevin-stefanski", "mike-priefer"} <= won  # 2020 Wild Card at PIT, Priefer acting
+    assert {"kevin-stefanski", "mike-priefer"} <= {a.id for a in q("coach-beat-coach-playoffs:mike-tomlin").answers}
+    assert _coach_detail("coach-of:den", "john-fox").startswith("2011-14; ")
+    assert _coach_detail("coach-of:den", "jack-del-rio") == "2013; 3-1"
+    assert "chuck-pagano" in {a.id for a in q("coach-of:ind").answers}
+    for qid in ("coach-of:ne", "coach-career:franchises:2", "coach-playoffs:won"):
+        assert "interim and acting head coaches count" in q(qid).note
+
+
+def test_washington_is_named_for_the_era(ctx):
+    fams = core.load_families()
+    era = re.compile(r"(Commanders|Football Team|Redskins)\D{0,6}(\d{4})|(\d{4}) (Commanders|Football Team|Redskins)")
+    for key in MY_FAMILIES:
+        for d in fams[key](ctx):
+            assert "Commanders" not in d.prompt and "Redskins" not in d.prompt, (d.id, d.prompt)
+            for a in d.answers:
+                for m in era.finditer(a.detail):
+                    nick, year = (m.group(1), int(m.group(2))) if m.group(1) else (m.group(4), int(m.group(3)))
+                    want = "Redskins" if year <= 2019 else "Football Team" if year <= 2021 else "Commanders"
+                    assert nick == want, (d.id, a.detail)
+    for qid in ("qb-started-for:was", "coach-of:was", "team-td-pass:was", "team-leader:rush-yds:was",
+                "team-season-feat:rush-yds:1000:was", "qb-playoff-start-for:was"):
+        assert "Washington" in q(qid).prompt and "the Washington" not in q(qid).prompt, qid
+    assert q("coach-of:was").prompt == "Name a head coach of Washington since 1999."
+    assert q("coach-of:lv").prompt == "Name a head coach of the Raiders since 1999."  # Raiders across moves
+    assert detail(q("rookie-season:rush-yds:1000"), pid(ctx, "Alfred Morris", "RB")).endswith("in 2012 (Redskins)")
+    assert detail(q("game-feat:rush-yds:200"), pid(ctx, "Adrian Peterson", "RB")).startswith("296 rush yds vs Chargers, 2007")
+
+
+def test_player_anchored_questions_set_anchor(ctx):
+    fams = core.load_families()
+    for key in CONNECTION_FAMILIES + ["qb-beat-qb-playoffs"]:
+        for d in fams[key](ctx):
+            pids = [p for p in d.id.split(":")[1:] if p in ctx.players]
+            assert d.anchor and d.anchor in pids, (d.id, d.anchor)
+    for key in ("season-feat", "qb-started-for", "coach-of"):
+        assert all(d.anchor is None for d in fams[key](ctx)), key
+
+
+def test_anchor_names_are_unambiguous(ctx):
+    from nflq.families._common import anchor_name
+
+    def an(name, pos=None):
+        return anchor_name(ctx, pid(ctx, name, pos))
+
+    assert anchor_name(ctx, "18093") == "Antoine Winfield Sr."  # son: Antoine Winfield Jr.
+    assert anchor_name(ctx, "21956") == "Asante Samuel Sr."
+    assert anchor_name(ctx, "13126") == "Joey Porter Sr."
+    assert anchor_name(ctx, "32762") == "Chris Jones (Chiefs defensive tackle)"
+    assert anchor_name(ctx, "25394") == "Adrian Peterson (Vikings running back)"
+    assert anchor_name(ctx, "34857") == "Josh Allen (Bills quarterback)"
+    assert anchor_name(ctx, "20337") == "Steve Smith (Panthers wide receiver)"
+    assert anchor_name(ctx, "22073") == "Kevin Williams (Vikings defensive tackle)"
+    assert anchor_name(ctx, "26618") == "Michael Bennett (Seahawks defensive end)"
+    assert an("Tom Brady", "QB") == "Tom Brady"
+    assert anchor_name(ctx, "19663") == "Darrell Jackson"  # Darrell Jackson Jr. is not his son
+    assert q("sacked-by:13126").prompt == "Name a player who was sacked by Joey Porter Sr."
+    assert q("threw-int-to:21956").prompt == "Name a player who threw an interception to Asante Samuel Sr."
+    assert q("sacked-by:32762").prompt.startswith("Name a player who was sacked by Chris Jones (Chiefs defensive tackle)")
+
+
+def test_defender_anchored_questions_are_few_and_not_marquee(ctx):
+    sb = list(core.load_families()["sacked-by"](ctx))
+    ti = list(core.load_families()["threw-int-to"](ctx))
+    assert 25 <= len(sb) <= 40 and 20 <= len(ti) <= 30, (len(sb), len(ti))
+    assert max(d.base_quality for d in sb + ti) <= 76
+    sb_names = {ctx.name(d.anchor) for d in sb}
+    assert {"DeMarcus Ware", "Von Miller", "J.J. Watt", "T.J. Watt", "Aaron Donald", "Julius Peppers"} <= sb_names
+    assert "Darren Howard" not in sb_names
+    assert {"Ed Reed", "Champ Bailey", "Charles Woodson", "Richard Sherman"} <= {ctx.name(d.anchor) for d in ti}
+
+
+def test_detail_formats_say_what_is_counted(ctx):
+    brady = pid(ctx, "Tom Brady", "QB")
+    assert detail(q("big-game-tds:sb:passed"), brady) == "21 TD passes; threw at least one in 9 Super Bowls"
+    # separate stints, data from 1999
+    assert _coach_detail("coach-of:lv", "jon-gruden").startswith("1999-2001, 2018-21; ")
+    assert _coach_detail("coach-of:lv", "jon-gruden").count(";") == 1
+    from nflq.families._common import seasons_text
+
+    assert seasons_text([1999, 2000, 2001, 2018, 2019, 2020, 2021]) == "1999-2001, 2018-21"
+    assert seasons_text([2001, 2003, 2005, 2007, 2009]) == "5 seasons, 2001-09"
+
+
+def test_notes_say_how_far_the_current_season_goes(ctx):
+    from nflq.families._common import data_week, to_now
+
+    w = ctx.q("SELECT max(week) AS w FROM games WHERE season = ?", [core.CURRENT_SEASON])[0]["w"]
+    assert data_week(ctx) == w and w
+    thru = f"through Week {w} of {core.CURRENT_SEASON}"
+    assert to_now(ctx, 1999) == f"1999 {thru}"
+    assert q("qb-started-for:ne").note == f"Regular season and playoffs, 1999 {thru}"
+    assert q("coach-of:ne").note == f"Regular season and playoffs, 1999 {thru}; interim and acting head coaches count"
+    assert q("season-feat:pass-td:40").note == f"Regular season, 2001 {thru}"
+    assert q("team-leader:rec-yds:det").note == f"Regular season, 2001-{core.CURRENT_SEASON - 1}; ties count"
+    fams = core.load_families()
+    for key in MY_FAMILIES:
+        for d in fams[key](ctx):
+            assert f"-{core.CURRENT_SEASON}" not in d.note, (d.id, d.note)
+    brady = pid(ctx, "Tom Brady", "QB")
+    assert q(f"td-from-qb:{brady}").note == "Regular season and playoffs, 2001-2022"
+
+
+def test_team_sack_seasons_use_official_totals(ctx):
+    mccray, brock = pid(ctx, "Bobby McCray", "DE"), pid(ctx, "Raheem Brock", "DE")
+    assert detail(q("team-season-feat:sacks:10:jax"), mccray) == "10 sacks in 2006"  # 9.5 in play-by-play
+    assert brock not in {a.id for a in q("team-season-feat:sacks:10:sea").answers}  # officially 9 in 2010
+    assert detail(q("team-season-feat:sacks:10:cin"), pid(ctx, "Robert Geathers", "DE")) == "10.5 sacks in 2006"
+    assert detail(q("team-season-feat:sacks:10:lac"), pid(ctx, "Shawne Merriman")).startswith("17 sacks in 2006")
+    cj = pid(ctx, "Calvin Johnson", "WR")
+    assert "1,681 rec yds in 2011" in [a.detail for a in q("team-leader:rec-yds:det").answers if a.id == cj][0] or \
+        detail(q("team-leader:rec-yds:det"), cj).startswith(("4x", "5x", "6x", "7x"))
+
+
+def test_career_family_renamed(ctx):
+    fams = core.load_families()
+    assert "career-since-1999" not in fams
+    ids = {d.id for d in fams["career-since-2001"](ctx)}
+    assert "career-since-2001:pass-yds:40000" in ids and "career-since-2001:sacks:100" in ids
+    assert all(i.startswith("career-since-2001:") for i in ids) and len(ids) == 10

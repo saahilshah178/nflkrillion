@@ -76,8 +76,7 @@ Answer sets must be exactly right, so every prompt or note states the seasons it
 * `pbp`, `stats_week`, `stats_season` and `stats_post` miss three regular-season games
   (`core.MISSING_STATS_GAMES`: `1999_01_BAL_STL`, `2000_03_SD_KC`, `2000_06_BUF_MIA`), so
   every question built on them filters `season >= FIRST_COMPLETE_STATS_SEASON` (2001) and says
-  "since 2001" / "2001-2026" (`_common.SINCE`, `STATS_SPAN`; never a literal year). The family
-  key `career-since-1999` and its ids keep "1999" because ids are permanent. Exception:
+  "since 2001" (`_common.SINCE`; never a literal year). Exception:
   `big-game-tds` covers Super Bowls and conference title games only, all present from 1999.
   Building `x_gap_players` asserts that no other game is missing and that the missing ones are
   regular-season games.
@@ -87,9 +86,16 @@ Answer sets must be exactly right, so every prompt or note states the seasons it
   or the 2000 Chargers, Chiefs, Bills or Dolphins (any roster listing or `stats_week` row). Then
   every play he was part of is counted, whoever was on the other side. Other anchors get
   "... since 2001" with plays from 2001 only, under the scoped form's thresholds.
+* The current season is in progress: a note whose span includes it says how far the data goes,
+  computed from `games` ("Regular season and playoffs, 1999 through Week 11 of 2026";
+  `_common.to_now`). Questions that stop at the last full season say "2001-2025".
 * Known source errors near a threshold are corrected by hand: `OFFICIAL_SEASON_TOTALS` in
   `families/season_stats.py` (season totals) and `NOT_OFFICIAL_GAMES` in
-  `families/game_stats.py` (single games).
+  `families/game_stats.py` (single games). The season totals also apply to the per-team
+  tables (`x_pts`: team-season-feat, team-leader).
+* Head coaches (`nflq/coaches.py`): the coach who ran the team that day; interim and acting
+  head coaches count. `INTERIM_PATCHES` adds the ones `games.csv` misses (firings, leaves,
+  COVID-19 absences) by franchise, season and week range.
 
 ## Formulas
 
