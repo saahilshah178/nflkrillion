@@ -1,0 +1,87 @@
+{
+ "version": "fixture-1",
+ "generatedAt": "2026-11-21T00:00:00Z",
+ "shardCount": 2,
+ "questions": [
+  {
+   "id": "first-overall-picks",
+   "shard": 0,
+   "family": "first-overall-picks",
+   "category": "draft",
+   "entityType": "player",
+   "difficulty": 1,
+   "quality": 92,
+   "n": 47
+  },
+  {
+   "id": "qb-starts:DAL",
+   "shard": 0,
+   "family": "qb-starts",
+   "category": "games",
+   "entityType": "player",
+   "difficulty": 2,
+   "quality": 88,
+   "n": 26
+  },
+  {
+   "id": "season-rec-yds:1500",
+   "shard": 0,
+   "family": "season-rec-yds",
+   "category": "stats",
+   "entityType": "player",
+   "difficulty": 2,
+   "quality": 90,
+   "n": 31
+  },
+  {
+   "id": "td-from-qb:19596",
+   "shard": 0,
+   "family": "td-from-qb",
+   "category": "connections",
+   "entityType": "player",
+   "difficulty": 2,
+   "quality": 95,
+   "n": 98
+  },
+  {
+   "id": "both-teams:NE:TB",
+   "shard": 1,
+   "family": "both-teams",
+   "category": "teams",
+   "entityType": "player",
+   "difficulty": 3,
+   "quality": 80,
+   "n": 34
+  },
+  {
+   "id": "sb-winners-since-1999",
+   "shard": 1,
+   "family": "sb-winners",
+   "category": "games",
+   "entityType": "team",
+   "difficulty": 1,
+   "quality": 85,
+   "n": 13
+  },
+  {
+   "id": "head-coaches:CLE",
+   "shard": 1,
+   "family": "head-coaches",
+   "category": "coaches",
+   "entityType": "coach",
+   "difficulty": 3,
+   "quality": 82,
+   "n": 13
+  },
+  {
+   "id": "first-overall-colleges",
+   "shard": 1,
+   "family": "first-overall-colleges",
+   "category": "college",
+   "entityType": "college",
+   "difficulty": 2,
+   "quality": 78,
+   "n": 31
+  }
+ ]
+}
