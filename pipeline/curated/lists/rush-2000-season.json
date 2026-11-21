@@ -1,0 +1,75 @@
+{
+ "id": "rush-2000-season",
+ "prompt": "Name a player who rushed for 2,000 yards in a single NFL season.",
+ "note": "Regular season, all-time through the 2025 season (9 seasons)",
+ "category": "stats",
+ "base_quality": 92,
+ "as_of": "2025 season",
+ "verification": "Written from knowledge (official totals). 1999-2025 cross-checked against stats_season: exactly Jamal Lewis 2003, Chris Johnson 2009, Adrian Peterson 2012, Derrick Henry 2020, Saquon Barkley 2024 reach 2,000 (database shows Lewis at 2,063 vs the official 2,066). Pre-1999: Simpson 1973, Dickerson 1984, Sanders 1997, Davis 1998.",
+ "answers": [
+  {
+   "name": "O.J. Simpson",
+   "pos": "RB",
+   "year": 1973,
+   "detail": "2,003 rush yds in 1973 (Bills)",
+   "salience": 1.0
+  },
+  {
+   "name": "Eric Dickerson",
+   "pos": "RB",
+   "year": 1984,
+   "detail": "2,105 rush yds in 1984 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Barry Sanders",
+   "pos": "RB",
+   "year": 1997,
+   "detail": "2,053 rush yds in 1997 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "Terrell Davis",
+   "pos": "RB",
+   "year": 1998,
+   "detail": "2,008 rush yds in 1998 (Broncos)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jamal Lewis",
+   "pos": "RB",
+   "year": 2003,
+   "detail": "2,066 rush yds in 2003 (Ravens)",
+   "salience": 1.0
+  },
+  {
+   "name": "Chris Johnson",
+   "pos": "RB",
+   "year": 2009,
+   "detail": "2,006 rush yds in 2009 (Titans)",
+   "salience": 1.0
+  },
+  {
+   "name": "Adrian Peterson",
+   "pos": "RB",
+   "year": 2012,
+   "detail": "2,097 rush yds in 2012 (Vikings)",
+   "salience": 1.0,
+   "college": "Oklahoma"
+  },
+  {
+   "name": "Derrick Henry",
+   "pos": "RB",
+   "year": 2020,
+   "detail": "2,027 rush yds in 2020 (Titans)",
+   "salience": 1.0
+  },
+  {
+   "name": "Saquon Barkley",
+   "pos": "RB",
+   "year": 2024,
+   "detail": "2,005 rush yds in 2024 (Eagles)",
+   "salience": 1.0
+  }
+ ]
+}

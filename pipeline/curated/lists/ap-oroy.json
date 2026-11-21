@@ -1,0 +1,425 @@
+{
+ "id": "ap-oroy",
+ "prompt": "Name a player who has won the AP NFL Offensive Rookie of the Year award.",
+ "note": "Associated Press Offensive Rookie of the Year, 1967-2025 seasons (since the AP split its rookie award)",
+ "category": "awards",
+ "base_quality": 82,
+ "as_of": "2025 season",
+ "verification": "Written season by season from knowledge; count check 59 seasons = 59 awards. 1967, 1968, 1970, 1974-1976, 1987 and 1988 winners confirmed by web search; 2024 Jayden Daniels and 2025 Tetairoa McMillan confirmed by web search.",
+ "answers": [
+  {
+   "name": "Mel Farr",
+   "pos": "RB",
+   "year": 1967,
+   "detail": "1967 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "Earl McCullouch",
+   "pos": "WR",
+   "year": 1968,
+   "detail": "1968 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "Calvin Hill",
+   "pos": "RB",
+   "year": 1969,
+   "detail": "1969 (Cowboys)",
+   "salience": 1.0
+  },
+  {
+   "name": "Dennis Shaw",
+   "pos": "QB",
+   "year": 1970,
+   "detail": "1970 (Bills)",
+   "salience": 1.0
+  },
+  {
+   "name": "John Brockington",
+   "pos": "RB",
+   "year": 1971,
+   "detail": "1971 (Packers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Franco Harris",
+   "pos": "RB",
+   "year": 1972,
+   "detail": "1972 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Chuck Foreman",
+   "pos": "RB",
+   "year": 1973,
+   "detail": "1973 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Don Woods",
+   "pos": "RB",
+   "year": 1974,
+   "detail": "1974 (Chargers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Mike Thomas",
+   "pos": "RB",
+   "year": 1975,
+   "detail": "1975 (Washington)",
+   "salience": 1.0
+  },
+  {
+   "name": "Sammy White",
+   "pos": "WR",
+   "year": 1976,
+   "detail": "1976 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Tony Dorsett",
+   "pos": "RB",
+   "year": 1977,
+   "detail": "1977 (Cowboys)",
+   "salience": 1.0
+  },
+  {
+   "name": "Earl Campbell",
+   "pos": "RB",
+   "year": 1978,
+   "detail": "1978 (Oilers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ottis Anderson",
+   "pos": "RB",
+   "year": 1979,
+   "detail": "1979 (Cardinals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Billy Sims",
+   "pos": "RB",
+   "year": 1980,
+   "detail": "1980 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "George Rogers",
+   "pos": "RB",
+   "year": 1981,
+   "detail": "1981 (Saints)",
+   "salience": 1.0
+  },
+  {
+   "name": "Marcus Allen",
+   "pos": "RB",
+   "year": 1982,
+   "detail": "1982 (Raiders)",
+   "salience": 1.0
+  },
+  {
+   "name": "Eric Dickerson",
+   "pos": "RB",
+   "year": 1983,
+   "detail": "1983 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Louis Lipps",
+   "pos": "WR",
+   "year": 1984,
+   "detail": "1984 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Eddie Brown",
+   "pos": "WR",
+   "year": 1985,
+   "detail": "1985 (Bengals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Rueben Mayes",
+   "pos": "RB",
+   "year": 1986,
+   "detail": "1986 (Saints)",
+   "salience": 1.0
+  },
+  {
+   "name": "Troy Stradford",
+   "pos": "RB",
+   "year": 1987,
+   "detail": "1987 (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "John Stephens",
+   "pos": "RB",
+   "year": 1988,
+   "detail": "1988 (Patriots)",
+   "salience": 1.0
+  },
+  {
+   "name": "Barry Sanders",
+   "pos": "RB",
+   "year": 1989,
+   "detail": "1989 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "Emmitt Smith",
+   "pos": "RB",
+   "year": 1990,
+   "detail": "1990 (Cowboys)",
+   "salience": 1.0
+  },
+  {
+   "name": "Leonard Russell",
+   "pos": "RB",
+   "year": 1991,
+   "detail": "1991 (Patriots)",
+   "salience": 1.0
+  },
+  {
+   "name": "Carl Pickens",
+   "pos": "WR",
+   "year": 1992,
+   "detail": "1992 (Bengals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jerome Bettis",
+   "pos": "RB",
+   "year": 1993,
+   "detail": "1993 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Marshall Faulk",
+   "pos": "RB",
+   "year": 1994,
+   "detail": "1994 (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "Curtis Martin",
+   "pos": "RB",
+   "year": 1995,
+   "detail": "1995 (Patriots)",
+   "salience": 1.0
+  },
+  {
+   "name": "Eddie George",
+   "pos": "RB",
+   "year": 1996,
+   "detail": "1996 (Oilers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Warrick Dunn",
+   "pos": "RB",
+   "year": 1997,
+   "detail": "1997 (Buccaneers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Randy Moss",
+   "pos": "WR",
+   "year": 1998,
+   "detail": "1998 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Edgerrin James",
+   "pos": "RB",
+   "year": 1999,
+   "detail": "1999 (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "Mike Anderson",
+   "pos": "RB",
+   "year": 2000,
+   "detail": "2000 (Broncos)",
+   "salience": 1.0
+  },
+  {
+   "name": "Anthony Thomas",
+   "pos": "RB",
+   "year": 2001,
+   "detail": "2001 (Bears)",
+   "salience": 1.0
+  },
+  {
+   "name": "Clinton Portis",
+   "pos": "RB",
+   "year": 2002,
+   "detail": "2002 (Broncos)",
+   "salience": 1.0
+  },
+  {
+   "name": "Anquan Boldin",
+   "pos": "WR",
+   "year": 2003,
+   "detail": "2003 (Cardinals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ben Roethlisberger",
+   "pos": "QB",
+   "year": 2004,
+   "detail": "2004 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Cadillac Williams",
+   "pos": "RB",
+   "year": 2005,
+   "detail": "2005 (Buccaneers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Vince Young",
+   "pos": "QB",
+   "year": 2006,
+   "detail": "2006 (Titans)",
+   "salience": 1.0
+  },
+  {
+   "name": "Adrian Peterson",
+   "pos": "RB",
+   "year": 2007,
+   "detail": "2007 (Vikings)",
+   "salience": 1.0,
+   "college": "Oklahoma"
+  },
+  {
+   "name": "Matt Ryan",
+   "pos": "QB",
+   "year": 2008,
+   "detail": "2008 (Falcons)",
+   "salience": 1.0
+  },
+  {
+   "name": "Percy Harvin",
+   "pos": "WR",
+   "year": 2009,
+   "detail": "2009 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Sam Bradford",
+   "pos": "QB",
+   "year": 2010,
+   "detail": "2010 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Cam Newton",
+   "pos": "QB",
+   "year": 2011,
+   "detail": "2011 (Panthers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Robert Griffin III",
+   "pos": "QB",
+   "year": 2012,
+   "detail": "2012 (Washington)",
+   "salience": 1.0
+  },
+  {
+   "name": "Eddie Lacy",
+   "pos": "RB",
+   "year": 2013,
+   "detail": "2013 (Packers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Odell Beckham Jr.",
+   "pos": "WR",
+   "year": 2014,
+   "detail": "2014 (Giants)",
+   "salience": 1.0
+  },
+  {
+   "name": "Todd Gurley",
+   "pos": "RB",
+   "year": 2015,
+   "detail": "2015 (Rams)",
+   "salience": 1.25
+  },
+  {
+   "name": "Dak Prescott",
+   "pos": "QB",
+   "year": 2016,
+   "detail": "2016 (Cowboys)",
+   "salience": 1.25
+  },
+  {
+   "name": "Alvin Kamara",
+   "pos": "RB",
+   "year": 2017,
+   "detail": "2017 (Saints)",
+   "salience": 1.25
+  },
+  {
+   "name": "Saquon Barkley",
+   "pos": "RB",
+   "year": 2018,
+   "detail": "2018 (Giants)",
+   "salience": 1.25
+  },
+  {
+   "name": "Kyler Murray",
+   "pos": "QB",
+   "year": 2019,
+   "detail": "2019 (Cardinals)",
+   "salience": 1.25
+  },
+  {
+   "name": "Justin Herbert",
+   "pos": "QB",
+   "year": 2020,
+   "detail": "2020 (Chargers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Ja'Marr Chase",
+   "pos": "WR",
+   "year": 2021,
+   "detail": "2021 (Bengals)",
+   "salience": 1.25
+  },
+  {
+   "name": "Garrett Wilson",
+   "pos": "WR",
+   "year": 2022,
+   "detail": "2022 (Jets)",
+   "salience": 1.25
+  },
+  {
+   "name": "C.J. Stroud",
+   "pos": "QB",
+   "year": 2023,
+   "detail": "2023 (Texans)",
+   "salience": 1.25
+  },
+  {
+   "name": "Jayden Daniels",
+   "pos": "QB",
+   "year": 2024,
+   "detail": "2024 (Commanders)",
+   "salience": 1.25
+  },
+  {
+   "name": "Tetairoa McMillan",
+   "pos": "WR",
+   "year": 2025,
+   "detail": "2025 (Panthers)",
+   "salience": 1.25
+  }
+ ]
+}

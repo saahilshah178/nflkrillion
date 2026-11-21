@@ -1,0 +1,236 @@
+{
+ "id": "career-10000-rush-yds",
+ "prompt": "Name a player with 10,000 career rushing yards.",
+ "note": "Regular season, all-time through the 2025 season (32 players)",
+ "category": "stats",
+ "base_quality": 86,
+ "as_of": "2025 season",
+ "verification": "Career totals through the 2025 season from the draft table's career columns minus 2026 stats_season rows, matched against sums of stats_season (1999-2025) for players who debuted in 1999 or later; players outside the draft table (pre-1980 draftees, supplemental and undrafted players) from knowledge, with undrafted 1999+ players summed from stats_season. Count check: web search confirms Derrick Henry became the 32nd member in October 2024 and nobody has joined since (closest active/recent: Ezekiel Elliott 9,130). Closest below overall: Clinton Portis 9,923, Matt Forte 9,796, Joe Perry, Chris Johnson 9,651. Ricky Williams (10,009) confirmed in both database sources.",
+ "answers": [
+  {
+   "name": "Emmitt Smith",
+   "pos": "RB",
+   "year": 1995,
+   "detail": "18,355 rush yds",
+   "salience": 2.67
+  },
+  {
+   "name": "Walter Payton",
+   "pos": "RB",
+   "year": 1980,
+   "detail": "16,726 rush yds",
+   "salience": 2.35
+  },
+  {
+   "name": "Frank Gore",
+   "pos": "RB",
+   "year": 2010,
+   "detail": "16,000 rush yds",
+   "salience": 2.2
+  },
+  {
+   "name": "Barry Sanders",
+   "pos": "RB",
+   "year": 1995,
+   "detail": "15,269 rush yds",
+   "salience": 2.05
+  },
+  {
+   "name": "Adrian Peterson",
+   "pos": "RB",
+   "year": 2010,
+   "detail": "14,918 rush yds",
+   "salience": 1.98,
+   "college": "Oklahoma"
+  },
+  {
+   "name": "Curtis Martin",
+   "pos": "RB",
+   "year": 2000,
+   "detail": "14,101 rush yds",
+   "salience": 1.82
+  },
+  {
+   "name": "LaDainian Tomlinson",
+   "pos": "RB",
+   "year": 2005,
+   "detail": "13,684 rush yds",
+   "salience": 1.74
+  },
+  {
+   "name": "Jerome Bettis",
+   "pos": "RB",
+   "year": 2000,
+   "detail": "13,662 rush yds",
+   "salience": 1.73
+  },
+  {
+   "name": "Eric Dickerson",
+   "pos": "RB",
+   "year": 1985,
+   "detail": "13,259 rush yds",
+   "salience": 1.65
+  },
+  {
+   "name": "Derrick Henry",
+   "pos": "RB",
+   "year": 2020,
+   "detail": "13,018 rush yds",
+   "salience": 1.6
+  },
+  {
+   "name": "Tony Dorsett",
+   "pos": "RB",
+   "year": 1980,
+   "detail": "12,739 rush yds",
+   "salience": 1.55
+  },
+  {
+   "name": "Jim Brown",
+   "pos": "RB",
+   "year": 1960,
+   "detail": "12,312 rush yds",
+   "salience": 1.46
+  },
+  {
+   "name": "Marshall Faulk",
+   "pos": "RB",
+   "year": 2000,
+   "detail": "12,279 rush yds",
+   "salience": 1.46
+  },
+  {
+   "name": "Edgerrin James",
+   "pos": "RB",
+   "year": 2005,
+   "detail": "12,246 rush yds",
+   "salience": 1.45
+  },
+  {
+   "name": "Marcus Allen",
+   "pos": "RB",
+   "year": 1985,
+   "detail": "12,243 rush yds",
+   "salience": 1.45
+  },
+  {
+   "name": "Franco Harris",
+   "pos": "RB",
+   "year": 1980,
+   "detail": "12,120 rush yds",
+   "salience": 1.42
+  },
+  {
+   "name": "Thurman Thomas",
+   "pos": "RB",
+   "year": 1995,
+   "detail": "12,074 rush yds",
+   "salience": 1.41
+  },
+  {
+   "name": "Fred Taylor",
+   "pos": "RB",
+   "year": 2005,
+   "detail": "11,695 rush yds",
+   "salience": 1.34
+  },
+  {
+   "name": "Steven Jackson",
+   "pos": "RB",
+   "year": 2010,
+   "detail": "11,438 rush yds",
+   "salience": 1.29
+  },
+  {
+   "name": "John Riggins",
+   "pos": "RB",
+   "year": 1980,
+   "detail": "11,352 rush yds",
+   "salience": 1.27
+  },
+  {
+   "name": "Corey Dillon",
+   "pos": "RB",
+   "year": 2000,
+   "detail": "11,241 rush yds",
+   "salience": 1.25
+  },
+  {
+   "name": "O.J. Simpson",
+   "pos": "RB",
+   "year": 1975,
+   "detail": "11,236 rush yds",
+   "salience": 1.25
+  },
+  {
+   "name": "LeSean McCoy",
+   "pos": "RB",
+   "year": 2015,
+   "detail": "11,102 rush yds",
+   "salience": 1.22
+  },
+  {
+   "name": "Warrick Dunn",
+   "pos": "RB",
+   "year": 2005,
+   "detail": "10,967 rush yds",
+   "salience": 1.19
+  },
+  {
+   "name": "Ricky Watters",
+   "pos": "RB",
+   "year": 1995,
+   "detail": "10,643 rush yds",
+   "salience": 1.13
+  },
+  {
+   "name": "Jamal Lewis",
+   "pos": "RB",
+   "year": 2005,
+   "detail": "10,607 rush yds",
+   "salience": 1.12
+  },
+  {
+   "name": "Thomas Jones",
+   "pos": "RB",
+   "year": 2005,
+   "detail": "10,591 rush yds",
+   "salience": 1.12
+  },
+  {
+   "name": "Tiki Barber",
+   "pos": "RB",
+   "year": 2000,
+   "detail": "10,449 rush yds",
+   "salience": 1.09
+  },
+  {
+   "name": "Eddie George",
+   "pos": "RB",
+   "year": 2000,
+   "detail": "10,441 rush yds",
+   "salience": 1.09
+  },
+  {
+   "name": "Marshawn Lynch",
+   "pos": "RB",
+   "year": 2012,
+   "detail": "10,413 rush yds",
+   "salience": 1.08
+  },
+  {
+   "name": "Ottis Anderson",
+   "pos": "RB",
+   "year": 1985,
+   "detail": "10,273 rush yds",
+   "salience": 1.05
+  },
+  {
+   "name": "Ricky Williams",
+   "pos": "RB",
+   "year": 2005,
+   "detail": "10,009 rush yds",
+   "salience": 1.0
+  }
+ ]
+}

@@ -1,0 +1,362 @@
+{
+ "id": "ap-mvp",
+ "prompt": "Name a player who has won the AP NFL Most Valuable Player award.",
+ "note": "Associated Press MVP, 1957-2025 seasons, as listed by the AP today (co-winners 1997 and 2003 count)",
+ "category": "awards",
+ "base_quality": 95,
+ "as_of": "2025 season",
+ "verification": "Written season by season from knowledge; count check 69 seasons + 2 shared years = 71 awards. 1957-1962 confirmed by web search: the AP's current table gives 1958 to Jim Brown and 1959 to Johnny Unitas (a 2009 AP listing had Gino Marchetti, Charlie Conerly and a Van Brocklin/Joe Schmidt split; this list follows the current table). 2024 Josh Allen and 2025 Matthew Stafford confirmed by web search.",
+ "answers": [
+  {
+   "name": "Jim Brown",
+   "pos": "RB",
+   "year": 1965,
+   "detail": "1957, 1958, 1965 (Browns)",
+   "salience": 2.0
+  },
+  {
+   "name": "Johnny Unitas",
+   "pos": "QB",
+   "year": 1967,
+   "detail": "1959, 1963, 1964, 1967 (Colts)",
+   "salience": 2.5
+  },
+  {
+   "name": "Norm Van Brocklin",
+   "pos": "QB",
+   "year": 1960,
+   "detail": "1960 (Eagles)",
+   "salience": 1.0
+  },
+  {
+   "name": "Paul Hornung",
+   "pos": "RB",
+   "year": 1961,
+   "detail": "1961 (Packers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jim Taylor",
+   "pos": "RB",
+   "year": 1962,
+   "detail": "1962 (Packers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Bart Starr",
+   "pos": "QB",
+   "year": 1966,
+   "detail": "1966 (Packers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Earl Morrall",
+   "pos": "QB",
+   "year": 1968,
+   "detail": "1968 (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "Roman Gabriel",
+   "pos": "QB",
+   "year": 1969,
+   "detail": "1969 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "John Brodie",
+   "pos": "QB",
+   "year": 1970,
+   "detail": "1970 (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Alan Page",
+   "pos": "DT",
+   "year": 1971,
+   "detail": "1971 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Larry Brown",
+   "pos": "RB",
+   "year": 1972,
+   "detail": "1972 (Washington)",
+   "salience": 1.0
+  },
+  {
+   "name": "O.J. Simpson",
+   "pos": "RB",
+   "year": 1973,
+   "detail": "1973 (Bills)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ken Stabler",
+   "pos": "QB",
+   "year": 1974,
+   "detail": "1974 (Raiders)",
+   "salience": 1.0
+  },
+  {
+   "name": "Fran Tarkenton",
+   "pos": "QB",
+   "year": 1975,
+   "detail": "1975 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Bert Jones",
+   "pos": "QB",
+   "year": 1976,
+   "detail": "1976 (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "Walter Payton",
+   "pos": "RB",
+   "year": 1977,
+   "detail": "1977 (Bears)",
+   "salience": 1.0
+  },
+  {
+   "name": "Terry Bradshaw",
+   "pos": "QB",
+   "year": 1978,
+   "detail": "1978 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Earl Campbell",
+   "pos": "RB",
+   "year": 1979,
+   "detail": "1979 (Oilers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Brian Sipe",
+   "pos": "QB",
+   "year": 1980,
+   "detail": "1980 (Browns)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ken Anderson",
+   "pos": "QB",
+   "year": 1981,
+   "detail": "1981 (Bengals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Mark Moseley",
+   "pos": "K",
+   "year": 1982,
+   "detail": "1982 (Washington)",
+   "salience": 1.0
+  },
+  {
+   "name": "Joe Theismann",
+   "pos": "QB",
+   "year": 1983,
+   "detail": "1983 (Washington)",
+   "salience": 1.0
+  },
+  {
+   "name": "Dan Marino",
+   "pos": "QB",
+   "year": 1984,
+   "detail": "1984 (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "Marcus Allen",
+   "pos": "RB",
+   "year": 1985,
+   "detail": "1985 (Raiders)",
+   "salience": 1.0
+  },
+  {
+   "name": "Lawrence Taylor",
+   "pos": "LB",
+   "year": 1986,
+   "detail": "1986 (Giants)",
+   "salience": 1.0
+  },
+  {
+   "name": "John Elway",
+   "pos": "QB",
+   "year": 1987,
+   "detail": "1987 (Broncos)",
+   "salience": 1.0
+  },
+  {
+   "name": "Boomer Esiason",
+   "pos": "QB",
+   "year": 1988,
+   "detail": "1988 (Bengals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Joe Montana",
+   "pos": "QB",
+   "year": 1990,
+   "detail": "1989, 1990 (49ers)",
+   "salience": 1.5
+  },
+  {
+   "name": "Thurman Thomas",
+   "pos": "RB",
+   "year": 1991,
+   "detail": "1991 (Bills)",
+   "salience": 1.0
+  },
+  {
+   "name": "Steve Young",
+   "pos": "QB",
+   "year": 1994,
+   "detail": "1992, 1994 (49ers)",
+   "salience": 1.5
+  },
+  {
+   "name": "Emmitt Smith",
+   "pos": "RB",
+   "year": 1993,
+   "detail": "1993 (Cowboys)",
+   "salience": 1.0
+  },
+  {
+   "name": "Brett Favre",
+   "pos": "QB",
+   "year": 1997,
+   "detail": "1995, 1996, 1997 (Packers); shared in 1997",
+   "salience": 2.0
+  },
+  {
+   "name": "Barry Sanders",
+   "pos": "RB",
+   "year": 1997,
+   "detail": "1997 (Lions); shared in 1997",
+   "salience": 1.0
+  },
+  {
+   "name": "Terrell Davis",
+   "pos": "RB",
+   "year": 1998,
+   "detail": "1998 (Broncos)",
+   "salience": 1.0
+  },
+  {
+   "name": "Kurt Warner",
+   "pos": "QB",
+   "year": 2001,
+   "detail": "1999, 2001 (Rams)",
+   "salience": 1.5
+  },
+  {
+   "name": "Marshall Faulk",
+   "pos": "RB",
+   "year": 2000,
+   "detail": "2000 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Rich Gannon",
+   "pos": "QB",
+   "year": 2002,
+   "detail": "2002 (Raiders)",
+   "salience": 1.0
+  },
+  {
+   "name": "Peyton Manning",
+   "pos": "QB",
+   "year": 2013,
+   "detail": "2003, 2004, 2008, 2009 (Colts); 2013 (Broncos); shared in 2003",
+   "salience": 3.0
+  },
+  {
+   "name": "Steve McNair",
+   "pos": "QB",
+   "year": 2003,
+   "detail": "2003 (Titans); shared in 2003",
+   "salience": 1.0
+  },
+  {
+   "name": "Shaun Alexander",
+   "pos": "RB",
+   "year": 2005,
+   "detail": "2005 (Seahawks)",
+   "salience": 1.0
+  },
+  {
+   "name": "LaDainian Tomlinson",
+   "pos": "RB",
+   "year": 2006,
+   "detail": "2006 (Chargers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Tom Brady",
+   "pos": "QB",
+   "year": 2017,
+   "detail": "2007, 2010, 2017 (Patriots)",
+   "salience": 2.25
+  },
+  {
+   "name": "Aaron Rodgers",
+   "pos": "QB",
+   "year": 2021,
+   "detail": "2011, 2014, 2020, 2021 (Packers)",
+   "salience": 2.75
+  },
+  {
+   "name": "Adrian Peterson",
+   "pos": "RB",
+   "year": 2012,
+   "detail": "2012 (Vikings)",
+   "salience": 1.0,
+   "college": "Oklahoma"
+  },
+  {
+   "name": "Cam Newton",
+   "pos": "QB",
+   "year": 2015,
+   "detail": "2015 (Panthers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Matt Ryan",
+   "pos": "QB",
+   "year": 2016,
+   "detail": "2016 (Falcons)",
+   "salience": 1.25
+  },
+  {
+   "name": "Patrick Mahomes",
+   "pos": "QB",
+   "year": 2022,
+   "detail": "2018, 2022 (Chiefs)",
+   "salience": 1.75
+  },
+  {
+   "name": "Lamar Jackson",
+   "pos": "QB",
+   "year": 2023,
+   "detail": "2019, 2023 (Ravens)",
+   "salience": 1.75
+  },
+  {
+   "name": "Josh Allen",
+   "pos": "QB",
+   "year": 2024,
+   "detail": "2024 (Bills)",
+   "salience": 1.25
+  },
+  {
+   "name": "Matthew Stafford",
+   "pos": "QB",
+   "year": 2025,
+   "detail": "2025 (Rams)",
+   "salience": 1.25
+  }
+ ]
+}

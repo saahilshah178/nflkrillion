@@ -1,0 +1,333 @@
+{
+ "id": "super-bowl-losing-qb",
+ "prompt": "Name a quarterback who started a Super Bowl and lost it.",
+ "note": "Starting quarterbacks of Super Bowl losers, I-LX (1966-2025 seasons)",
+ "category": "games",
+ "base_quality": 85,
+ "as_of": "Super Bowl LX (February 2026)",
+ "verification": "Written game by game from knowledge (number, season, teams, score, starting QBs, MVP). Count check: Super Bowls I-LX = 60 games. 1999-2025 starting QBs and results cross-checked against the games table (game_type SB, home_qb/away_qb). Super Bowl LIX (Eagles 40-22 Chiefs, MVP Jalen Hurts) and LX (Seahawks 29-13 Patriots, Sam Darnold vs Drake Maye, MVP Kenneth Walker III) confirmed by web search. Count check: 60 losses across the listed starters.",
+ "answers": [
+  {
+   "name": "Len Dawson",
+   "pos": "QB",
+   "year": 1966,
+   "detail": "Super Bowl I (Chiefs)",
+   "salience": 1.0
+  },
+  {
+   "name": "Daryle Lamonica",
+   "pos": "QB",
+   "year": 1967,
+   "detail": "Super Bowl II (Raiders)",
+   "salience": 1.0
+  },
+  {
+   "name": "Earl Morrall",
+   "pos": "QB",
+   "year": 1968,
+   "detail": "Super Bowl III (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "Joe Kapp",
+   "pos": "QB",
+   "year": 1969,
+   "detail": "Super Bowl IV (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Craig Morton",
+   "pos": "QB",
+   "year": 1977,
+   "detail": "2x: Super Bowls V (Cowboys); XII (Broncos)",
+   "salience": 1.6
+  },
+  {
+   "name": "Bob Griese",
+   "pos": "QB",
+   "year": 1971,
+   "detail": "Super Bowl VI (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "Billy Kilmer",
+   "pos": "QB",
+   "year": 1972,
+   "detail": "Super Bowl VII (Washington)",
+   "salience": 1.0
+  },
+  {
+   "name": "Fran Tarkenton",
+   "pos": "QB",
+   "year": 1976,
+   "detail": "3x: Super Bowls VIII, IX, XI (Vikings)",
+   "salience": 2.2
+  },
+  {
+   "name": "Roger Staubach",
+   "pos": "QB",
+   "year": 1978,
+   "detail": "2x: Super Bowls X, XIII (Cowboys)",
+   "salience": 1.6
+  },
+  {
+   "name": "Vince Ferragamo",
+   "pos": "QB",
+   "year": 1979,
+   "detail": "Super Bowl XIV (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ron Jaworski",
+   "pos": "QB",
+   "year": 1980,
+   "detail": "Super Bowl XV (Eagles)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ken Anderson",
+   "pos": "QB",
+   "year": 1981,
+   "detail": "Super Bowl XVI (Bengals)",
+   "salience": 1.0
+  },
+  {
+   "name": "David Woodley",
+   "pos": "QB",
+   "year": 1982,
+   "detail": "Super Bowl XVII (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "Joe Theismann",
+   "pos": "QB",
+   "year": 1983,
+   "detail": "Super Bowl XVIII (Washington)",
+   "salience": 1.0
+  },
+  {
+   "name": "Dan Marino",
+   "pos": "QB",
+   "year": 1984,
+   "detail": "Super Bowl XIX (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "Tony Eason",
+   "pos": "QB",
+   "year": 1985,
+   "detail": "Super Bowl XX (Patriots)",
+   "salience": 1.0
+  },
+  {
+   "name": "John Elway",
+   "pos": "QB",
+   "year": 1989,
+   "detail": "3x: Super Bowls XXI, XXII, XXIV (Broncos)",
+   "salience": 2.2
+  },
+  {
+   "name": "Boomer Esiason",
+   "pos": "QB",
+   "year": 1988,
+   "detail": "Super Bowl XXIII (Bengals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jim Kelly",
+   "pos": "QB",
+   "year": 1993,
+   "detail": "4x: Super Bowls XXV, XXVI, XXVII, XXVIII (Bills)",
+   "salience": 2.8
+  },
+  {
+   "name": "Stan Humphries",
+   "pos": "QB",
+   "year": 1994,
+   "detail": "Super Bowl XXIX (Chargers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Neil O'Donnell",
+   "pos": "QB",
+   "year": 1995,
+   "detail": "Super Bowl XXX (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Drew Bledsoe",
+   "pos": "QB",
+   "year": 1996,
+   "detail": "Super Bowl XXXI (Patriots)",
+   "salience": 1.0
+  },
+  {
+   "name": "Brett Favre",
+   "pos": "QB",
+   "year": 1997,
+   "detail": "Super Bowl XXXII (Packers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Chris Chandler",
+   "pos": "QB",
+   "year": 1998,
+   "detail": "Super Bowl XXXIII (Falcons)",
+   "salience": 1.0
+  },
+  {
+   "name": "Steve McNair",
+   "pos": "QB",
+   "year": 1999,
+   "detail": "Super Bowl XXXIV (Titans)",
+   "salience": 1.0
+  },
+  {
+   "name": "Kerry Collins",
+   "pos": "QB",
+   "year": 2000,
+   "detail": "Super Bowl XXXV (Giants)",
+   "salience": 1.0
+  },
+  {
+   "name": "Kurt Warner",
+   "pos": "QB",
+   "year": 2008,
+   "detail": "2x: Super Bowls XXXVI (Rams); XLIII (Cardinals)",
+   "salience": 1.6
+  },
+  {
+   "name": "Rich Gannon",
+   "pos": "QB",
+   "year": 2002,
+   "detail": "Super Bowl XXXVII (Raiders)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jake Delhomme",
+   "pos": "QB",
+   "year": 2003,
+   "detail": "Super Bowl XXXVIII (Panthers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Donovan McNabb",
+   "pos": "QB",
+   "year": 2004,
+   "detail": "Super Bowl XXXIX (Eagles)",
+   "salience": 1.0
+  },
+  {
+   "name": "Matt Hasselbeck",
+   "pos": "QB",
+   "year": 2005,
+   "detail": "Super Bowl XL (Seahawks)",
+   "salience": 1.0
+  },
+  {
+   "name": "Rex Grossman",
+   "pos": "QB",
+   "year": 2006,
+   "detail": "Super Bowl XLI (Bears)",
+   "salience": 1.0
+  },
+  {
+   "name": "Tom Brady",
+   "pos": "QB",
+   "year": 2017,
+   "detail": "3x: Super Bowls XLII, XLVI, LII (Patriots)",
+   "salience": 2.45
+  },
+  {
+   "name": "Peyton Manning",
+   "pos": "QB",
+   "year": 2013,
+   "detail": "2x: Super Bowls XLIV (Colts); XLVIII (Broncos)",
+   "salience": 1.6
+  },
+  {
+   "name": "Ben Roethlisberger",
+   "pos": "QB",
+   "year": 2010,
+   "detail": "Super Bowl XLV (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Colin Kaepernick",
+   "pos": "QB",
+   "year": 2012,
+   "detail": "Super Bowl XLVII (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Russell Wilson",
+   "pos": "QB",
+   "year": 2014,
+   "detail": "Super Bowl XLIX (Seahawks)",
+   "salience": 1.0
+  },
+  {
+   "name": "Cam Newton",
+   "pos": "QB",
+   "year": 2015,
+   "detail": "Super Bowl 50 (Panthers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Matt Ryan",
+   "pos": "QB",
+   "year": 2016,
+   "detail": "Super Bowl LI (Falcons)",
+   "salience": 1.25
+  },
+  {
+   "name": "Jared Goff",
+   "pos": "QB",
+   "year": 2018,
+   "detail": "Super Bowl LIII (Rams)",
+   "salience": 1.25
+  },
+  {
+   "name": "Jimmy Garoppolo",
+   "pos": "QB",
+   "year": 2019,
+   "detail": "Super Bowl LIV (49ers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Patrick Mahomes",
+   "pos": "QB",
+   "year": 2024,
+   "detail": "2x: Super Bowls LV, LIX (Chiefs)",
+   "salience": 1.85
+  },
+  {
+   "name": "Joe Burrow",
+   "pos": "QB",
+   "year": 2021,
+   "detail": "Super Bowl LVI (Bengals)",
+   "salience": 1.25
+  },
+  {
+   "name": "Jalen Hurts",
+   "pos": "QB",
+   "year": 2022,
+   "detail": "Super Bowl LVII (Eagles)",
+   "salience": 1.25
+  },
+  {
+   "name": "Brock Purdy",
+   "pos": "QB",
+   "year": 2023,
+   "detail": "Super Bowl LVIII (49ers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Drake Maye",
+   "pos": "QB",
+   "year": 2025,
+   "detail": "Super Bowl LX (Patriots)",
+   "salience": 1.25
+  }
+ ]
+}

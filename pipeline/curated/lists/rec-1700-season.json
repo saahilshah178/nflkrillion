@@ -1,0 +1,116 @@
+{
+ "id": "rec-1700-season",
+ "prompt": "Name a player who had 1,700 or more receiving yards in a single season.",
+ "note": "Regular season, NFL and AFL, all-time through the 2025 season (16 seasons)",
+ "category": "stats",
+ "base_quality": 82,
+ "as_of": "2025 season",
+ "verification": "Written from knowledge. 1999-2025 cross-checked against stats_season: the same 13 seasons reach 1,700 (closest misses: Antonio Brown 1,698 in 2014, Torry Holt 1,696 in 2003, Calvin Johnson 1,686 in 2011). Pre-1999: Hennigan 1961 (AFL), Rice and Bruce 1995 confirmed by web search; Herman Moore's 1,686 (1995) is the closest pre-1999 miss.",
+ "answers": [
+  {
+   "name": "Charley Hennigan",
+   "pos": "WR",
+   "year": 1961,
+   "detail": "1,746 rec yds in 1961 (Oilers, AFL)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jerry Rice",
+   "pos": "WR",
+   "year": 1995,
+   "detail": "1,848 rec yds in 1995 (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Isaac Bruce",
+   "pos": "WR",
+   "year": 1995,
+   "detail": "1,781 rec yds in 1995 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Marvin Harrison",
+   "pos": "WR",
+   "year": 2002,
+   "detail": "1,722 rec yds in 2002 (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "Calvin Johnson",
+   "pos": "WR",
+   "year": 2012,
+   "detail": "1,964 rec yds in 2012 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "Julio Jones",
+   "pos": "WR",
+   "year": 2015,
+   "detail": "1,871 rec yds in 2015 (Falcons)",
+   "salience": 1.0
+  },
+  {
+   "name": "Antonio Brown",
+   "pos": "WR",
+   "year": 2015,
+   "detail": "1,834 rec yds in 2015 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Michael Thomas",
+   "pos": "WR",
+   "year": 2019,
+   "detail": "1,725 rec yds in 2019 (Saints)",
+   "salience": 1.0
+  },
+  {
+   "name": "Cooper Kupp",
+   "pos": "WR",
+   "year": 2021,
+   "detail": "1,947 rec yds in 2021 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Justin Jefferson",
+   "pos": "WR",
+   "year": 2022,
+   "detail": "1,809 rec yds in 2022 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Tyreek Hill",
+   "pos": "WR",
+   "year": 2023,
+   "detail": "1,710 rec yds in 2022 (Dolphins); 1,799 rec yds in 2023 (Dolphins)",
+   "salience": 1.5
+  },
+  {
+   "name": "CeeDee Lamb",
+   "pos": "WR",
+   "year": 2023,
+   "detail": "1,749 rec yds in 2023 (Cowboys)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ja'Marr Chase",
+   "pos": "WR",
+   "year": 2024,
+   "detail": "1,708 rec yds in 2024 (Bengals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jaxon Smith-Njigba",
+   "pos": "WR",
+   "year": 2025,
+   "detail": "1,793 rec yds in 2025 (Seahawks)",
+   "salience": 1.0
+  },
+  {
+   "name": "Puka Nacua",
+   "pos": "WR",
+   "year": 2025,
+   "detail": "1,715 rec yds in 2025 (Rams)",
+   "salience": 1.0
+  }
+ ]
+}
