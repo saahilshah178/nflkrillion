@@ -183,7 +183,7 @@ function ShareButton({ summary, results }: { summary: DriveSummary; results: Ans
     return () => window.clearTimeout(t);
   }, [outcome]);
   return (
-    <div className="relative">
+    <>
       <Button
         variant="primary"
         className="w-full"
@@ -206,7 +206,7 @@ function ShareButton({ summary, results }: { summary: DriveSummary; results: Ans
           {results.map((r) => tierInfo(r.tier).emoji).join("")}
         </span>
       </Button>
-      <p className="mt-1.5 min-h-5 text-center text-sm text-turf-bright" role="status" aria-live="polite">
+      <p className="order-last -mt-1.5 min-h-5 text-center text-sm text-turf-bright sm:col-span-2" role="status" aria-live="polite">
         {outcome === "copied"
           ? "Copied to clipboard. No spoilers inside."
           : outcome === "shared"
@@ -215,7 +215,7 @@ function ShareButton({ summary, results }: { summary: DriveSummary; results: Ans
               ? "Couldn’t copy. Try again."
               : ""}
       </p>
-    </div>
+    </>
   );
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { tierInfo } from "@/lib/game";
+import { tierForYards, tierInfo } from "@/lib/game";
 import type { AnswerResult, PlayPrompt } from "@/lib/types";
 import { TIER_COLOR } from "./Field";
 import { pct, plural } from "./format";
@@ -38,8 +38,10 @@ export function headline(result: AnswerResult): { label: string; blurb: string }
 
 function rarityLine(r: AnswerResult): string {
   if (r.rarity <= 0) return `${pct(r.share)} of players said this — the most common answer.`;
-  const lead = r.share < 0.1 ? `Only ${pct(r.share)}` : pct(r.share);
-  return `${lead} of players said this — rarer than ${Math.round(r.rarity * 100)}% of answers.`;
+  const lead = r.share < 0.001 ? "Fewer than 0.1%" : r.share < 0.1 ? `Only ${pct(r.share)}` : pct(r.share);
+  const rarer = Math.round(r.rarity * 100);
+  const tail = rarer >= 100 ? "rarer than almost every other answer" : `rarer than ${Math.max(1, rarer)}% of answers`;
+  return `${lead} of players said this — ${tail}.`;
 }
 
 function basisLine(r: AnswerResult): string {
@@ -170,7 +172,10 @@ export function PlayResult({
                   <span className="block truncate text-sm font-semibold">{a.name}</span>
                   {a.detail ? <span className="block truncate text-xs text-muted">{a.detail}</span> : null}
                 </span>
-                <span className="font-display tabular shrink-0 text-xl font-extrabold text-tier-deep-shot">
+                <span
+                  className="font-display tabular shrink-0 text-xl font-extrabold"
+                  style={{ color: TIER_COLOR[tierForYards(a.yards).key] }}
+                >
                   +{a.yards}
                 </span>
               </li>

@@ -72,6 +72,11 @@ npm test
 npm run build
 ```
 
+To work on the UI without the API, `NEXT_PUBLIC_MOCK_API=1 npm run dev` serves every API call from an
+in-browser mock that grades against `data/fixtures/bank` (the mock is left out of normal builds).
+End-to-end check of a full drive (mock API, Chromium via Playwright, screenshots in
+`tests/e2e/screenshots/`): start the mock dev server, then `BASE_URL=http://localhost:3000 node tests/e2e/drive.e2e.mjs`.
+
 Answer counts are stored in Upstash Redis when `KV_REST_API_URL` and `KV_REST_API_TOKEN`
 (or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`) are set, and in process memory
 otherwise.

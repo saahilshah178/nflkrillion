@@ -90,7 +90,7 @@ body {
   color: #fff;
 }
 
-:focus-visible {
+:focus-visible:not([tabindex="-1"]) {
   outline: 3px solid var(--color-amber);
   outline-offset: 2px;
 }

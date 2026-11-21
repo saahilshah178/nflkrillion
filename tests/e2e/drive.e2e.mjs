@@ -204,6 +204,29 @@ async function runDrive(browser, viewport, tag) {
   await context.close();
 }
 
+/** All deep cuts: should end in the end zone. Screenshots the touchdown summary. */
+async function runTouchdown(browser) {
+  console.log("\ntouchdown drive (390x844)");
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Start drive" }).click();
+  for (let i = 0; i < 5; i++) {
+    const q = questionFor(await page.locator("#play-prompt").textContent());
+    await answerWith(page, pickCorrect(q, "rare"));
+    await page.getByRole("button", { name: "Lock it in" }).click();
+    await waitForResult(page);
+    await page.getByRole("button", { name: i < 4 ? /Next play/ : "See the final drive" }).click();
+  }
+  await page.locator("#summary-title").waitFor();
+  await page.waitForTimeout(1800);
+  const title = await page.locator("#summary-title").textContent();
+  console.log(`      result: ${title}`);
+  check(/Touchdown|Red Zone/.test(title), "five deep cuts reach the red zone or the end zone");
+  await page.screenshot({ path: join(SHOTS, "mobile-12-touchdown.png"), fullPage: true });
+  await context.close();
+}
+
 async function runClockPersistence(browser) {
   console.log("\nclock persistence (390x844)");
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -230,6 +253,7 @@ const browser = await chromium.launch();
 try {
   await runDrive(browser, { width: 390, height: 844 }, "mobile");
   await runDrive(browser, { width: 1280, height: 800 }, "desktop");
+  await runTouchdown(browser);
   await runClockPersistence(browser);
 } finally {
   await browser.close();

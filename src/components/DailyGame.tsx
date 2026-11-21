@@ -263,11 +263,13 @@ function DailyDrive({ date }: { date: string }) {
           Game #{daily.number}, {label}
         </h1>
         <DriveStrip plays={daily.plays.length} progress={progress} current={index} />
-        <div className="mt-3 overflow-hidden rounded-xl shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
-          <Field plays={fieldPlays} animateLast={view.kind === "result"} />
-        </div>
-        <div className="mt-2">
-          <FieldCaption yards={yardsShown} plays={fieldPlays.length} />
+        <div className="mx-auto mt-3 max-w-xl">
+          <div className="overflow-hidden rounded-xl shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
+            <Field plays={fieldPlays} animateLast={view.kind === "result"} />
+          </div>
+          <div className="mt-2">
+            <FieldCaption yards={yardsShown} plays={fieldPlays.length} />
+          </div>
         </div>
         <div className="mt-6">
           {view.kind === "play" ? (

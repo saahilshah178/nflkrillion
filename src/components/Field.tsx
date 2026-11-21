@@ -200,7 +200,8 @@ export function Field({
             </g>
           );
         }
-        const labelInside = x0 + w + 80 > 1100;
+        const isLast = i === plays.length - 1;
+        const labelInside = x0 + w + (isLast ? 110 : 80) > 1100;
         return (
           <g key={i}>
             <rect
@@ -216,7 +217,7 @@ export function Field({
               className={isNew ? "field-bar-new" : undefined}
             />
             <text
-              x={labelInside ? x0 + w - 14 : x0 + w + 12}
+              x={labelInside ? x0 + w - (isLast ? 34 : 14) : x0 + w + (isLast ? 34 : 12)}
               y={y}
               dominantBaseline="central"
               textAnchor={labelInside ? "end" : "start"}

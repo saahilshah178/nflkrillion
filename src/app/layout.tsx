@@ -8,7 +8,8 @@ const description =
   "Five NFL trivia prompts a day. Any right answer moves the ball, but the rarer your answer, the more yards it gains. Can you go 100 yards?";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  // Without NEXT_PUBLIC_SITE_URL, Next.js falls back to the Vercel production URL (or localhost).
+  ...(process.env.NEXT_PUBLIC_SITE_URL ? { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL) } : {}),
   title: {
     default: `${GAME_NAME}: the daily NFL trivia drive`,
     template: `%s · ${GAME_NAME}`,

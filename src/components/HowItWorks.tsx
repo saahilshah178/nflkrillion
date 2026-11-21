@@ -15,9 +15,9 @@ export function HowItWorks() {
           Example: name a player who caught a TD pass from Tom Brady
         </p>
         <ul className="mt-3 space-y-2.5">
-          <ExampleRow name="Rob Gronkowski" note="everyone says him" yards={2} color="var(--color-tier-sneak)" />
-          <ExampleRow name="Julian Edelman" note="a solid call" yards={9} color="var(--color-tier-first-down)" />
-          <ExampleRow name="Chris Hogan" note="a deep pull" yards={18} color="var(--color-tier-deep-shot)" />
+          <ExampleRow name="Rob Gronkowski" note="everyone’s pick" yards={2} color="var(--color-tier-sneak)" />
+          <ExampleRow name="Julian Edelman" note="solid call" yards={9} color="var(--color-tier-first-down)" />
+          <ExampleRow name="Chris Hogan" note="deep pull" yards={18} color="var(--color-tier-deep-shot)" />
         </ul>
       </div>
     </div>
@@ -30,7 +30,7 @@ function ExampleRow({ name, note, yards, color }: { name: string; note: string; 
       <span className="min-w-0 flex-1">
         <span className="font-semibold">{name}</span> <span className="text-sm text-muted">· {note}</span>
       </span>
-      <span className="h-2 w-24 overflow-hidden rounded-full bg-white/10 sm:w-36" aria-hidden="true">
+      <span className="h-2 w-16 overflow-hidden rounded-full bg-white/10 sm:w-36" aria-hidden="true">
         <span className="block h-full rounded-full" style={{ width: `${(yards / MAX_YARDS_PER_PLAY) * 100}%`, background: color }} />
       </span>
       <span className="font-display tabular w-10 text-right text-xl font-extrabold">+{yards}</span>

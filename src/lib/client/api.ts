@@ -39,6 +39,8 @@ export function describeError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.offline) return "Can't reach the stadium. Check your connection and try again.";
     if (err.status >= 500) return "The booth is having technical difficulties. Try again in a moment.";
+    if (err.message.startsWith("Request failed") || err.message === "Empty response")
+      return "Something went wrong on our end. Try again.";
     return err.message || "Something went wrong.";
   }
   return "Something went wrong.";
