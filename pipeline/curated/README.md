@@ -17,7 +17,8 @@ The 2026 season is ignored.
   the players table spells the name differently: Mike Vick, Pat Surtain II, Shaquille Leonard),
   `detail` (proof shown after answering), `salience` (multi-time winners and bigger totals higher).
 - `legends.json`: players who are not in the players table (retired before 1974). Ids are
-  `x-<slug>`. Current entries: Bart Starr, Charley Hennigan, Charlie Conerly, Chuck Howley, Gino Marchetti,
+  `x-<slug>`. Each carries an estimated fame `z` (log10 of annual English-Wikipedia pageviews), set by
+  hand because these players are outside the measured universe. Current entries: Bart Starr, Charley Hennigan, Charlie Conerly, Chuck Howley, Gino Marchetti,
   Jim Brown, Jim Taylor, Joe Kapp, Joe Schmidt, John Brodie, Johnny Unitas, Mel Farr, Norm Van Brocklin,
   Paul Hornung, Y.A. Tittle. Optional `alt` lists extra spellings for search.
 

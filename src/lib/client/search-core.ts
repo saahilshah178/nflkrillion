@@ -66,7 +66,7 @@ export interface SearchIndex {
 }
 
 export function playerSub(pos: string, from: number, to: number): string {
-  const start = from <= 1974 ? "≤1974" : String(from);
+  const start = from === 1974 ? "≤1974" : String(from);
   const span = from === to ? String(from) : `${start}–${to}`;
   return pos ? `${pos} · ${span}` : span;
 }
