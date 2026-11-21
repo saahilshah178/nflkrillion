@@ -172,7 +172,7 @@ def intercepted_qb(ctx: Ctx):
             continue
         n_int = sum(d["n"] for d in picks.values())
         scope, pen = _scope(ctx, qb)
-        if len(picks) < 20 or (scope and n_int < 60):
+        if len(picks) < 20 or n_int < (60 if scope else 35):
             continue
         a, b = _span_of(picks)
         nm, sn = ctx.name(qb), short(ctx, qb)
@@ -200,7 +200,7 @@ def sacked_qb(ctx: Ctx):
             continue
         total = sum(d["n"] for d in sackers.values())
         scope, pen = _scope(ctx, qb)
-        if len(sackers) < 25 or (scope and total < 150):
+        if len(sackers) < 30 or total < (150 if scope else 100):
             continue
         a, b = _span_of(sackers)
         nm, sn = ctx.name(qb), short(ctx, qb)
