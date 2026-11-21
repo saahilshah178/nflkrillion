@@ -1,7 +1,7 @@
 """Canonical colleges: one stable id per school, whatever table the name came from.
 
     college_id("Southern California")  -> "usc"
-    college_id("Miami (FL)")           -> "miami"
+    college_id("Miami (FL)")           -> "miami-fl"   (plain "Miami" too)
     college_id("Miami (Ohio)")         -> "miami-ohio"
     college_id("North Carolina St.")   -> "nc-state"
     college_universe(ctx)              -> [(id, name, sub, alts), ...]
@@ -38,7 +38,7 @@ from .core import slugify
 CANON: dict[str, list[str]] = {
     "Ohio State": ["OSU", "The Ohio State University", "Ohio St."],
     "USC": ["Southern California", "Southern Cal", "University of Southern California"],
-    "Miami": ["Miami (FL)", "Miami (Fla.)", "Miami Florida", "The U"],
+    "Miami (FL)": ["Miami", "Miami (Fla.)", "Miami Florida", "Miami Hurricanes", "The U"],
     "Miami (Ohio)": ["Miami (OH)", "Miami of Ohio", "Miami Ohio"],
     "LSU": ["Louisiana State", "Louisiana St", "Louisiana State University"],
     "Ole Miss": ["Mississippi", "University of Mississippi"],
@@ -56,8 +56,8 @@ CANON: dict[str, list[str]] = {
     "UConn": ["Connecticut", "University of Connecticut"],
     "UMass": ["Massachusetts", "UMass Amherst", "Massachusetts Amherst"],
     "Southern Miss": ["Southern Mississippi", "Southern Miss."],
-    "Louisiana": ["Louisiana-Lafayette", "Louisiana Lafayette", "UL Lafayette", "Southwestern Louisiana",
-                  "Louisiana-Lafayette (Southwestern Louisiana)"],
+    "Louisiana-Lafayette": ["Louisiana", "Louisiana Lafayette", "UL Lafayette", "Southwestern Louisiana",
+                            "Louisiana-Lafayette (Southwestern Louisiana)"],
     "Louisiana-Monroe": ["ULM", "La-Monroe", "Northeast Louisiana", "Louisiana Monroe", "UL Monroe"],
     "Louisiana Tech": ["La Tech", "Louisiana Tech."],
     "Middle Tennessee": ["Middle Tennessee State", "MTSU", "Middle Tenn. St.", "Middle Tenn State"],
@@ -72,7 +72,7 @@ CANON: dict[str, list[str]] = {
     "Texas State": ["Texas State-San Marcos", "Southwest Texas State", "Texas St."],
     "Boston College": ["BC", "Boston Col."],
     "Boston University": ["Boston Univ.", "BU"],
-    "California": ["Cal", "Cal Berkeley", "UC Berkeley"],
+    "Cal": ["California", "Cal Berkeley", "UC Berkeley", "University of California"],
     "UCLA": ["California-Los Angeles", "UC Los Angeles"],
     "UC Davis": ["California-Davis", "Cal Davis"],
     "Cal Poly": ["Cal Poly (San Luis Obispo)", "Cal Poly-San Luis Obispo", "California Polytechnic"],
@@ -92,7 +92,7 @@ CANON: dict[str, list[str]] = {
     "Mississippi Valley State": ["Mississippi Valley State University", "Miss. Valley St."],
     "Bethune-Cookman": ["Bethune-Cookman College"],
     "Prairie View A&M": ["Prairie View"],
-    "Southern": ["Southern University"],
+    "Southern University": ["Southern", "Southern U."],
     "West Texas A&M": ["West Texas State"],
     "Wichita State": ["Wichita State University"],
     "Pacific": ["University of U. of Pacific", "University of the Pacific"],
@@ -271,6 +271,7 @@ CANON: dict[str, list[str]] = {
     "Shorter": ["Shorter College", "Shorter University"],
     "Malone": ["Malone University (Ohio)"],
     "Western State (CO)": ["Western State", "Western St. (CO)", "Western Colorado"],
+    "Ohio University": ["Ohio", "Ohio Bobcats"],
     "Oregon Tech": ["Oregon Institute Of Technology"],
     "Salem International": ["Salem International University", "Salem"],
     "East Central (OK)": ["East Central"],
@@ -283,9 +284,9 @@ CANON: dict[str, list[str]] = {
 
 # Raw spellings that the generic rules would get wrong, mapped straight to a display name.
 _EXTRA_RAW: dict[str, str] = {
-    "Miami": "Miami",
+    "Miami": "Miami (FL)",
     "N.C. State": "NC State",
-    "Louisiana": "Louisiana",
+    "Louisiana": "Louisiana-Lafayette",
     "LSU (Shreveport)": "LSU-Shreveport",
     "Pittsburgh-Johnstown": "Pitt-Johnstown",
     "Penn State Beaver": "Penn State Beaver",

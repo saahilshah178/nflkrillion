@@ -127,7 +127,7 @@ def team_position(ctx: Ctx):
                 q = _GRP_QUALITY[g] - (0 if era == "since2000" else 6)
                 yield QuestionDraft(
                     id=f"team-position:{fr.lower()}:{g.lower()}:{era}",
-                    prompt=f"Name a {sing} who played for {the_team(fr)} {phrase}.",
+                    prompt=f"Name {'an' if sing[0] in 'aeiou' else 'a'} {sing} who played for {the_team(fr)} {phrase}.",
                     note=f"{ERA_NOTE[era]}. Position as listed on that season's roster. "
                     "Counts in-season roster time or any game played; practice squad doesn't count.",
                     family="team-position",

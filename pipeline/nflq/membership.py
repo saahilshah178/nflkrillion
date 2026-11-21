@@ -4,6 +4,9 @@ Shared by the roster, jersey, career and college families.
 
 THE RULE. A player played for franchise F in season S (2000 <= S <= 2026) when
   1. the season roster lists him with F as active (ACT) or game-day inactive (INA), or
+     (from 2013, when snap counts can check it) such a listing whose last week is
+     week 1 or 2 is backed by a snap: the 2016 file in particular carries ~380
+     stale preseason "ACT" rows (Johnny Manziel CLE 2016, released in March), or
   2. for 2000-2015, the roster lists him with F on reserve (RES/PUP/NWT/SUS):
      rosters before 2016 are assembled from in-season game-week rosters, so a
      reserve listing there means he was on the team during the season, or
@@ -29,14 +32,15 @@ Data quirks handled here:
 The table built here, `gl_member`, lives in the connection's memory:
   pid, fr, season, pos (roster position or the player's main one), grp
   (position group, see GROUPS), jersey (NULL when unknown), games (games with a
-  stat or snap for that team that season; NULL before 2013 for linemen etc.)
+  stat or snap for that team that season, playoffs included; NULL before 2013
+  for players without a stat, e.g. linemen)
 """
 from __future__ import annotations
 
 from collections import defaultdict
 from typing import Any
 
-from .core import Ctx
+from .core import RAW, Ctx
 from .teams import team_nick
 
 FIRST = 2000
@@ -85,6 +89,13 @@ FROM stats_week
 WHERE pid IS NOT NULL AND fr IS NOT NULL AND season BETWEEN {FIRST} AND {LAST}
 GROUP BY ALL;
 
+CREATE OR REPLACE TEMP TABLE gl_week AS
+SELECT CAST(season AS INT) AS season, pid(gsis_id) AS pid, fr(team, CAST(season AS INT)) AS fr,
+       max(TRY_CAST(week AS INT)) AS wk
+FROM read_csv_auto('{RAW / "roster_*.csv"}', union_by_name=true, all_varchar=true)
+WHERE TRY_CAST(season AS INT) >= 2013
+GROUP BY ALL;
+
 CREATE OR REPLACE TEMP TABLE gl_member AS
 WITH r AS (
     SELECT season, fr, pid, pos, jersey, status FROM rosters
@@ -93,7 +104,8 @@ WITH r AS (
     SELECT r.pid, r.fr, r.season FROM r
     LEFT JOIN gl_snap s USING (pid, fr, season)
     LEFT JOIN gl_stat t USING (pid, fr, season)
-    WHERE r.status IN ('ACT', 'INA')
+    LEFT JOIN gl_week w USING (pid, fr, season)
+    WHERE (r.status IN ('ACT', 'INA') AND (r.season < 2013 OR coalesce(w.wk, 99) >= 3))
        OR (r.season < 2016 AND r.status IN ('RES', 'PUP', 'NWT', 'SUS'))
        OR s.pid IS NOT NULL OR t.pid IS NOT NULL
     UNION
@@ -102,7 +114,7 @@ WITH r AS (
 SELECT k.pid, k.fr, k.season,
        coalesce(nullif(r.pos, 'SPEC'), s.pos, p.pos) AS pos,
        r.jersey,
-       CASE WHEN k.season >= 2013 THEN coalesce(s.g, 0) ELSE t.g END AS games,
+       CASE WHEN k.season >= 2013 THEN greatest(coalesce(s.g, 0), coalesce(t.g, 0)) ELSE t.g END AS games,
        p.pos AS main_pos
 FROM keys k
 JOIN players p ON p.pid = k.pid
