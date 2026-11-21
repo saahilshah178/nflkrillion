@@ -77,9 +77,28 @@ in-browser mock that grades against `data/fixtures/bank` (the mock is left out o
 End-to-end check of a full drive (mock API, Chromium via Playwright, screenshots in
 `tests/e2e/screenshots/`): start the mock dev server, then `BASE_URL=http://localhost:3000 node tests/e2e/drive.e2e.mjs`.
 
+To check a running server that uses the real API (local or deployed), play a full drive and a
+practice question in a browser with `BASE_URL=https://your-site node tests/e2e/live-drive.e2e.mjs`.
+It submits real answers, so they are counted like any player's.
+
 Answer counts are stored in Upstash Redis when `KV_REST_API_URL` and `KV_REST_API_TOKEN`
 (or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`) are set, and in process memory
-otherwise.
+otherwise. Every key is prefixed `gl:v1:`, so the database can be shared with another app.
+
+## The daily game
+
+The five questions for a date are computed from the bank alone (`src/lib/daily.ts`), so every
+server agrees: only questions rated 70+ for quality, an easy-to-hard ramp, five different
+families and family groups, a marquee opening play, at most one non-player question, and no
+question repeated within 80 days. `data/bank/daily-overrides.json` pins specific days
+(`{ "YYYY-MM-DD": [five question ids] }`), and `npm run daily:freeze` writes the computed
+schedule into it so already-played days survive a bank rebuild.
+
+## Deployment
+
+The app deploys on Vercel as a standard Next.js project. Connect an Upstash Redis store to the
+project (it provides the `KV_REST_API_*` variables) so answers persist; without one the game
+still works and grades from the web-obscurity estimate alone.
 
 ## Regenerating the data
 

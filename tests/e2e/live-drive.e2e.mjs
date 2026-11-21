@@ -22,7 +22,8 @@ const GUESSES = {
   coach: ["Bill Belichick", "Andy Reid", "Sean Payton"],
   college: ["Alabama", "Ohio State", "USC"],
 };
-// Optional overrides by play number, e.g. ANSWERS='{"1":"Lawrence Taylor"}'
+// Optional overrides by play number, e.g. ANSWERS='{"1":"Lawrence Taylor"}'.
+// VIEWPORTS=mobile (or desktop) limits the run to one browser size; default is both.
 const ANSWERS = JSON.parse(process.env.ANSWERS ?? "{}");
 
 let failures = 0;
@@ -99,7 +100,10 @@ async function drive(page, tag) {
 }
 
 const browser = await chromium.launch();
-for (const [tag, viewport] of [["mobile", { width: 390, height: 844 }], ["desktop", { width: 1280, height: 800 }]]) {
+const sizes = { mobile: { width: 390, height: 844 }, desktop: { width: 1280, height: 800 } };
+const wanted = (process.env.VIEWPORTS ?? "mobile,desktop").split(",").filter((v) => v in sizes);
+for (const tag of wanted) {
+  const viewport = sizes[tag];
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2 });
   console.log(`== ${tag}`);
   await drive(await context.newPage(), tag);
