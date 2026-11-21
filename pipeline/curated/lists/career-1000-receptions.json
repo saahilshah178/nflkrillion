@@ -5,7 +5,7 @@
  "category": "stats",
  "base_quality": 84,
  "as_of": "2025 season",
- "verification": "Career totals through the 2025 season from the draft table's career columns minus 2026 stats_season rows, matched against sums of stats_season (1999-2025) for players who debuted in 1999 or later; players outside the draft table (pre-1980 draftees, supplemental and undrafted players) from knowledge, with undrafted 1999+ players summed from stats_season. Hines Ward is at exactly 1,000; DeAndre Hopkins reached 1,000 in 2025 (web search: Thanksgiving 2025). Closest below: Randy Moss 982, Brandon Marshall 970.",
+ "verification": "Career totals through the 2025 season from the draft table's career columns minus 2026 stats_season rows, matched against sums of stats_season (1999-2025) for players who debuted in 1999 or later; players outside the draft table (pre-1980 draftees, supplemental and undrafted players) from knowledge, with undrafted 1999+ players summed from stats_season. Hines Ward is at exactly 1,000; DeAndre Hopkins reached 1,000 in 2025 (web search: Thanksgiving 2025). Closest below: Randy Moss 982, Brandon Marshall 970. Second, independent pass: membership re-derived blind (blind pass had Davante Adams as uncertain; database 1,017). Web search confirms Adams became the 17th member on 16 November 2025 (Rams), so Hopkins (Thanksgiving 2025) is the 18th; count 18 matches.",
  "answers": [
   {
    "name": "Jerry Rice",

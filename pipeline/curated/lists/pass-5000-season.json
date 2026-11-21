@@ -5,7 +5,7 @@
  "category": "stats",
  "base_quality": 88,
  "as_of": "2025 season",
- "verification": "Written from knowledge (official totals). 1999-2025 cross-checked against stats_season: the same 14 seasons reach 5,000 and every other season is below 5,000 (closest: Eli Manning 4,933 in 2011, Joe Burrow 4,918 in 2024). The database overstates two official totals (Brees 2011 5,535 vs official 5,476; Stafford 2011 5,100 vs official 5,038); details use the official figures. Pre-1999: only Dan Marino 1984. No 2025 season reached 5,000.",
+ "verification": "Written from knowledge (official totals). 1999-2025 cross-checked against stats_season: the same 14 seasons reach 5,000 and every other season is below 5,000 (closest: Eli Manning 4,933 in 2011, Joe Burrow 4,918 in 2024). The database overstates two official totals (Brees 2011 5,535 vs official 5,476; Stafford 2011 5,100 vs official 5,038); details use the official figures. Pre-1999: only Dan Marino 1984. No 2025 season reached 5,000. Second, independent pass: re-derived blind and diffed; no differences. stats_season 1999-2025 re-queried. 2025 by web search: league leader Matthew Stafford 4,707.",
  "answers": [
   {
    "name": "Dan Marino",
