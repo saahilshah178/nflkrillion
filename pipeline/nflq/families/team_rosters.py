@@ -8,9 +8,10 @@ Families
   one-team-career      10+ seasons, all with one franchise (league-wide and per team)
   journeyman           played for many franchises since 2000
 
-"Played for" follows nflq.membership (see its docstring): an in-season roster
-stint (active or game-day inactive) or a game appearance; practice-squad-only
-and offseason-only stints never count.
+"Played for" follows nflq.membership (see its docstring): a game appearance or
+a game-day roster spot (active or inactive); seasons spent only on a reserve
+list (injured reserve, PUP, suspension) without a game, practice-squad-only and
+offseason-only stints never count.
 """
 from __future__ import annotations
 
@@ -19,13 +20,10 @@ from collections import defaultdict
 from itertools import combinations
 
 from ..core import Answer, Ctx, QuestionDraft, family
-from ..membership import FIRST, GROUPS, LAST, clamp, fmt_years, membership, nick_then
+from ..membership import COUNTS, FIRST, GROUPS, LAST, clamp, code_then, fmt_years, membership, nick_then, stint
 from ..teams import TEAMS, team_nick
 
-PLAYED_NOTE = (
-    "Seasons 2000-2026. Counts time on the in-season roster (active or inactive on game days) "
-    "or any game played for the team; practice-squad-only and offseason-only stints don't count."
-)
+PLAYED_NOTE = f"Seasons 2000-2026. Counts {COUNTS}."
 
 
 def the_team(fr: str) -> str:
@@ -74,7 +72,7 @@ def played_both(ctx: Ctx):
         for a, b in combinations(frs, 2):
             sa, sb = teams[a], teams[b]
             first = sorted([(sa[0], a), (sb[0], b)])
-            detail = ", ".join(f"{fr} {fmt_years(teams[fr])}" for _, fr in first)
+            detail = ", ".join(stint(fr, teams[fr]) for _, fr in first)
             pair_answers[(a, b)].append(Answer(pid, detail, clamp(0.5 * math.sqrt(len(sa) * len(sb)))))
     for a, b in combinations(sorted(TEAMS), 2):
         answers = pair_answers.get((a, b), [])
@@ -121,7 +119,7 @@ def team_position(ctx: Ctx):
                 for pid, seasons in players.items():
                     s = sorted({x for x in seasons if lo <= x <= hi})
                     if s:
-                        answers.append(Answer(pid, f"{fr} {fmt_years(s)}", clamp(0.3 + 0.4 * len(s))))
+                        answers.append(Answer(pid, stint(fr, s), clamp(0.3 + 0.4 * len(s))))
                 if not 8 <= len(answers) <= 800:
                     continue
                 q = _GRP_QUALITY[g] - (0 if era == "since2000" else 6)
@@ -129,7 +127,7 @@ def team_position(ctx: Ctx):
                     id=f"team-position:{fr.lower()}:{g.lower()}:{era}",
                     prompt=f"Name {'an' if sing[0] in 'aeiou' else 'a'} {sing} who played for {the_team(fr)} {phrase}.",
                     note=f"{ERA_NOTE[era]}. Position as listed on that season's roster. "
-                    "Counts in-season roster time or any game played; practice squad doesn't count.",
+                    f"Counts {COUNTS}.",
                     family="team-position",
                     category="teams",
                     answers=answers,
@@ -171,8 +169,9 @@ def _season_answers(ctx: Ctx, fr: str, season: int) -> list[Answer]:
 
 
 TEAM_SEASON_NOTE = (
-    "Anyone on that team's in-season roster (active or inactive on game days) or who played a game "
-    "for them that season, playoffs included. Practice squad doesn't count."
+    "Anyone who played a game for that team that season, playoffs included, or was on its game-day roster "
+    "(active or inactive). Players on injured reserve, PUP or suspension who never played or dressed "
+    "that season don't count, nor does the practice squad."
 )
 
 
@@ -258,9 +257,8 @@ def one_team_career(ctx: Ctx):
         (fr, seasons), = teams.items()
         by_team[fr].append((pid, seasons))
     note = ("Careers that began in 2000 or later, every season with the same team "
-            "(through 2026, so active careers count so far). A season counts with time on the in-season "
-            "roster or a game played; practice squad doesn't count.")
-    league = [Answer(pid, f"{fr} {fmt_years(s)}", clamp(0.2 * len(s)))
+            f"(through 2026, so active careers count so far). A season with a team counts with {COUNTS}.")
+    league = [Answer(pid, stint(fr, s), clamp(0.2 * len(s)))
               for fr, lst in by_team.items() for pid, s in lst if len(s) >= 10]
     yield QuestionDraft(
         id="one-team-career:10",
@@ -295,11 +293,11 @@ def one_team_career(ctx: Ctx):
 def journeyman(ctx: Ctx):
     m = membership(ctx)
     note = ("Different franchises played for in seasons 2000-2026 (earlier stops don't count). "
-            "Counts in-season roster time or any game played; practice squad doesn't count.")
+            f"Counts {COUNTS}.")
 
     def detail(teams: dict[str, list[int]]) -> str:
         order = sorted(teams, key=lambda f: teams[f][0])
-        return f"{len(teams)} teams: " + ", ".join(order)
+        return f"{len(teams)} teams: " + ", ".join(code_then(f, teams[f][0]) for f in order)
 
     specs = [
         ("all", 7, "Name a player who has played for seven or more different teams since 2000.", 74),

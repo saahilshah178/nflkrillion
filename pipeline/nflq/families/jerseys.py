@@ -6,18 +6,20 @@ Families
 
 Numbers come from the season roster (reliable from 1996; we use 2000+) and only
 count for seasons in which the player played for that team under the
-nflq.membership rule, so practice-squad and offseason numbers never count.
+nflq.membership rule (a game, or a game-day roster spot), so practice-squad,
+offseason and reserve-list-only numbers (a season on injured reserve without
+dressing) never count.
 """
 from __future__ import annotations
 
 from collections import defaultdict
 
 from ..core import Answer, Ctx, QuestionDraft, family
-from ..membership import GROUPS, clamp, fmt_years, membership
+from ..membership import COUNTS, GROUPS, clamp, fmt_years, membership, stint
 from .team_rosters import the_team
 
-NOTE = ("Seasons 2000-2026, number as listed on that season's roster. Only seasons the player spent "
-        "on the in-season roster or played a game for the team; practice squad doesn't count.")
+NOTE = ("Seasons 2000-2026, number as listed on that season's roster. Only seasons that count as playing for "
+        f"the team: {COUNTS}.")
 
 
 def _probowls(ctx: Ctx) -> dict[str, int]:
@@ -73,7 +75,7 @@ def position_jersey(ctx: Ctx):
             for fr, s in stints:
                 by_team[fr].append(s)
             order = sorted(by_team, key=lambda f: min(by_team[f]))
-            detail = ", ".join(f"{fr} {fmt_years(by_team[fr])}" for fr in order)
+            detail = ", ".join(stint(fr, by_team[fr]) for fr in order)
             answers.append(Answer(p, detail, clamp(0.3 + 0.3 * len(stints))))
         sing = GROUPS[grp][0]
         art = "an" if sing[0] in "aeiou" else "a"

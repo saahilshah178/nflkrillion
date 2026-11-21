@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from . import fame_table as fm
-from .core import RAW, REPO, Ctx, norm_name
+from .core import RAW, REPO, Ctx, display_names, norm_name
 from .teams import TEAMS
 
 LEGENDS_PATH = REPO / "pipeline" / "curated" / "legends.json"
@@ -24,6 +24,7 @@ PLAYER_COLS = ["id", "name", "pos", "from", "to", "fame", "alt"]
 SIMPLE_COLS = ["id", "name", "sub", "fame", "alt"]
 
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
+ALT_FAME_MARGIN = 0.5  # see draft_name_alts
 
 
 def log(msg: str) -> None:
@@ -172,11 +173,16 @@ def build_players(ctx: Ctx, legends: list[dict[str, Any]]) -> Universe:
     raw_names = raw_player_names()
     rows: list[list[Any]] = []
     names: dict[str, str] = {}
-    for p in ctx.q("SELECT pid, name, pos, rookie, last FROM players ORDER BY pid"):
+    overrides = display_names()
+    players = ctx.q("SELECT pid, name, pos, rookie, last FROM players ORDER BY pid")
+    shown = {p["pid"]: overrides.get(p["pid"]) or clean_name(p["name"]) for p in players}
+    extra = draft_name_alts(ctx, shown, table)
+    for p in players:
         pid = p["pid"]
-        name = clean_name(p["name"])
+        name = shown[pid]
         alts = auto_alts(name, raw_names.get(pid))
-        for a in aliases.get(pid, []):
+        # the nflverse display name an override replaced, then aliases, then draft-table spellings
+        for a in [clean_name(p["name"])] + aliases.get(pid, []) + extra.get(pid, []):
             a = clean_name(a)
             if a and a.lower() != name.lower() and a.lower() not in {x.lower() for x in alts}:
                 alts.append(a)
@@ -196,6 +202,35 @@ def build_players(ctx: Ctx, legends: list[dict[str, Any]]) -> Universe:
                      fm.fame_to_score(z), alts])
         names[leg["id"]] = name
     return Universe("player", _sort_rows(rows, 5), table, names)
+
+
+def _key(name: str) -> str:
+    """Search key: "D.J. Moore" == "DJ Moore" == "Dj Moore Jr."."""
+    return norm_name(name).replace(" ", "")
+
+
+def draft_name_alts(ctx: Ctx, shown: dict[str, str], fame: fm.FameTable) -> dict[str, list[str]]:
+    """pid -> the name(s) the draft table (Pro Football Reference) uses, when they differ.
+
+    Ravens WR "Pat Johnson" was drafted as "Patrick Johnson"; Jordan Morris as "Jordan Bernstine".
+    A spelling is skipped when it is another player's display name and that player is clearly
+    more famous (z at least ALT_FAME_MARGIN higher): "Chris Paul" stays the other Chris Paul's,
+    not an alternate for Pooh Paul Jr. Near-equals keep it: both are found, most famous first
+    ("Patrick Johnson": the Eagles DE, then the Ravens WR).
+    """
+    by_key: dict[str, list[str]] = {}
+    for pid, name in shown.items():
+        by_key.setdefault(_key(name), []).append(pid)
+    out: dict[str, list[str]] = {}
+    for r in ctx.q("SELECT DISTINCT pid, name FROM draft WHERE pid IS NOT NULL AND name IS NOT NULL ORDER BY pid, name"):
+        pid, alt = r["pid"], clean_name(r["name"])
+        if pid not in shown or not alt or _key(alt) == _key(shown[pid]):
+            continue
+        z = fame.get(pid)
+        if any(o != pid and fame.get(o) >= z + ALT_FAME_MARGIN for o in by_key.get(_key(alt), [])):
+            continue
+        out.setdefault(pid, []).append(alt)
+    return out
 
 
 def build_teams() -> Universe:

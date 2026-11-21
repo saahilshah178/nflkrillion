@@ -111,6 +111,130 @@ def draft_team(fr: str, lo: int) -> str:
     return f"the {team_nick(fr)}"
 
 
+# ---------------------------------------------------------------------------
+# First-round picks traded before they played for the team that picked them
+# ---------------------------------------------------------------------------
+#
+# In questions about a TEAM's picks ("Name a player the Giants drafted in the first round") such a
+# player counts for both teams: fans say the Giants drafted Eli Manning. The team that picked him
+# keeps him with a low salience; the team he started his career with gets him at full salience.
+# Year- and position-based questions are unaffected. Candidates come from the data
+# (rights_trade_candidates); every candidate is reviewed here, and a test checks that none is
+# left unreviewed.
+
+# (draft season, overall pick) -> (team he started with, how he got there, as shown to players)
+RIGHTS_TRADES: dict[tuple[int, int], tuple[str, str]] = {
+    (1983, 1): ("DEN", "traded to the Broncos a week after the draft"),  # John Elway, May 2, 1983
+    (1983, 4): ("IND", "traded to the Colts in the John Elway trade"),  # Chris Hinton
+    (1984, 7): ("DEN", "traded to the Broncos after holding out"),  # Ricky Hunley, October 1984
+    (1986, 3): ("LA", "traded to the Rams after holding out"),  # Jim Everett, September 1986
+    (1987, 2): ("BUF", "traded to the Bills after holding out"),  # Cornelius Bennett, Oct. 1987
+    (1987, 6): ("SEA", "traded to the Seahawks after a year-long holdout"),  # Kelly Stouffer, 1988
+    (1988, 26): ("NO", "traded to the Saints before his rookie season"),  # Ted Gregory
+    (1991, 20): ("DET", "traded to the Lions on draft day"),  # Kelvin Pritchett
+    (2004, 1): ("NYG", "traded to the Giants on draft day"),  # Eli Manning
+    (2004, 4): ("LAC", "traded to the Chargers on draft day"),  # Philip Rivers
+}
+# Candidates that are not draft trades: the player's rights moved for another reason.
+NOT_RIGHTS_TRADES: dict[tuple[int, int], str] = {
+    (1980, 4): "Bruce Clark: played two CFL seasons; the Packers traded his rights to the Saints in 1982",
+    (1984, 6): "Mossy Cade: played in the USFL; the Chargers traded his rights to the Packers in 1985",
+    (1986, 1): "Bo Jackson: never signed with the Buccaneers; re-entered the 1987 draft",
+    (1999, 29): "Dimitrius Underwood: left the Vikings' camp and was released, not traded",
+}
+SELECTING_TEAM_SALIENCE = 0.3
+
+
+def rights_trade_candidates(ctx: Ctx) -> dict[tuple[int, int], tuple[str, str]]:
+    """First-round picks whose first NFL season (first season on any in-season roster) has no
+    roster row for the team that picked them but has one for another team.
+
+    Returns {(season, pick): (picking team, team of the first season)}. Roster rows before 1991
+    mostly lack a pid, so those are matched by name within three seasons of the draft.
+    """
+    rows = ctx.q("""
+        WITH d AS (SELECT season, pick, fr, pid, name FROM draft WHERE round = 1 AND pid IS NOT NULL AND fr IS NOT NULL),
+        r AS (
+            SELECT r.season, r.fr, d.pid, r.status FROM rosters r
+            JOIN d ON r.pid = d.pid OR (r.pid IS NULL AND r.name = d.name AND r.season BETWEEN d.season AND d.season + 2)
+        ),
+        f AS (SELECT pid, min(season) AS fs FROM r WHERE status IN ('ACT', 'INA', 'RES') GROUP BY pid)
+        SELECT d.season, d.pick, d.fr AS sel,
+               list(DISTINCT r.fr ORDER BY r.fr) FILTER (WHERE r.status IN ('ACT', 'INA', 'RES')) AS first_teams,
+               bool_or(r.fr = d.fr) AS with_sel
+        FROM d JOIN f USING (pid) JOIN r ON r.pid = d.pid AND r.season = f.fs
+        GROUP BY ALL
+    """)
+    return {(r["season"], r["pick"]): (r["sel"], r["first_teams"][0]) for r in rows
+            if not r["with_sel"] and len(r["first_teams"] or []) == 1}
+
+
+def rights_trades(ctx: Ctx) -> dict[tuple[int, int], tuple[str, str, str]]:
+    """{(season, pick): (picking team, team he started with, how)} for the reviewed cases the data confirms."""
+    cache = getattr(ctx, "_gl_rights", None)
+    if cache is not None:
+        return cache
+    found = rights_trade_candidates(ctx)
+    cache = {}
+    for key, (sel, first) in found.items():
+        if key in RIGHTS_TRADES and RIGHTS_TRADES[key][0] == first:
+            cache[key] = (sel, first, RIGHTS_TRADES[key][1])
+    ctx._gl_rights = cache  # type: ignore[attr-defined]
+    return cache
+
+
+def traded_pick_detail(r: dict[str, Any], sel: str, acq: str, how: str, for_team: str) -> str:
+    """Detail for a traded pick, from the point of view of `for_team` (the picking or the acquiring team)."""
+    head = f"No. {r['pick']}, {r['season']}"
+    if for_team == sel:
+        return f"{head}; {how}"
+    return f"{head}; picked by the {nick_then(sel, r['season'])}, traded to the {nick_then(acq, r['season'])}"
+
+
+def team_pick_rows(ctx: Ctx, rows: Iterable[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Draft rows grouped by team for team-based questions: a traded pick (rights_trades) is listed
+    under the picking team with `traded` = (sel, acq, how) and again, as a copy, under the team he
+    started with. Other rows are listed under their team with `traded` = None."""
+    trades = rights_trades(ctx)
+    out: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in rows:
+        if not r["fr"]:
+            continue
+        t = trades.get((r["season"], r["pick"])) if r["round"] == 1 else None
+        out[r["fr"]].append({**r, "traded": t})
+        if t:
+            out[t[1]].append({**r, "fr": t[1], "traded": t})
+    for lst in out.values():
+        lst.sort(key=lambda r: (r["season"], r["pick"]))
+    return out
+
+
+def team_pick_answer(r: dict[str, Any], detail: str, salience: float) -> Answer:
+    """Answer for a row from team_pick_rows: low salience for the team that traded the pick away."""
+    t = r.get("traded")
+    if t is None:
+        return Answer(r["pid"], detail, salience)
+    sel, acq, how = t
+    if r["fr"] == sel:
+        return Answer(r["pid"], traded_pick_detail(r, sel, acq, how, sel), SELECTING_TEAM_SALIENCE)
+    return Answer(r["pid"], traded_pick_detail(r, sel, acq, how, acq), salience)
+
+
+def traded_picks_note(ctx: Ctx, scope: Iterable[dict[str, Any]]) -> str:
+    """Note sentence naming the traded picks in a team question's scope ("" when there are none)."""
+    seen, bits = set(), []
+    for r in scope:
+        t = r.get("traded")
+        if t and r["pid"] and r["pid"] not in seen:
+            seen.add(r["pid"])
+            bits.append(f"{ctx.name(r['pid'])} ({nick_then(t[0], r['season'])} to {nick_then(t[1], r['season'])}, "
+                        f"{r['season']})")
+    if not bits:
+        return ""
+    return (" A pick traded away before he ever played for the team that drafted him counts for both teams: "
+            + ", ".join(bits) + ".")
+
+
 def _pick_detail(r: dict[str, Any], team: bool = True) -> str:
     s = f"No. {r['pick']}, {r['season']}" if r["round"] == 1 else f"Round {r['round']}, pick {r['pick']}, {r['season']}"
     return f"{s}, {nick_then(r['fr'], r['season'])}" if team and r["fr"] else s
@@ -129,19 +253,19 @@ NOTE_R1 = "Drafts {lo}-{hi}."
 @family("first-round-team")
 def first_round_team(ctx: Ctx):
     rows = [r for r in draft_rows(ctx) if r["round"] == 1 and r["fr"]]
-    by_team: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for r in rows:
-        by_team[r["fr"]].append(r)
+    by_team = team_pick_rows(ctx, rows)
     for fr in sorted(TEAMS):
         for key, (lo, hi, phrase) in [ALL, *DECADES.items()]:
             scope = [r for r in by_team[fr] if lo <= r["season"] <= hi]
-            answers = [Answer(r["pid"], _pick_detail(r, team=False), _pick_salience(r)) for r in scope if r["pid"]]
+            answers = [team_pick_answer(r, _pick_detail(r, team=False), _pick_salience(r)) for r in scope if r["pid"]]
             if len(answers) < 8 or not _complete(scope):
                 continue
+            note = (NOTE_R1.format(lo=lo, hi=hi) + " Picks the team made itself, including after trading up."
+                    + traded_picks_note(ctx, scope))
             yield QuestionDraft(
                 id=f"first-round-team:{fr.lower()}:{key}",
                 prompt=f"Name a player {draft_team(fr, lo)} drafted in the first round {phrase}.",
-                note=NOTE_R1.format(lo=lo, hi=hi) + " Picks the team made itself, including after trading up.",
+                note=note,
                 family="first-round-team",
                 category="draft",
                 answers=answers,
