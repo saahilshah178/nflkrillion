@@ -79,18 +79,22 @@ def check_draft(d: QuestionDraft, universes: dict[str, Universe]) -> str | None:
     unknown = sorted(i for i in ids if i not in known)
     if unknown:
         return f"{len(unknown)} unknown {d.entity_type} ids {unknown[:5]}"
+    if d.anchor is not None and ("player" not in universes or d.anchor not in universes["player"].ids):
+        return f"unknown anchor player {d.anchor}"
     return None
 
 
-def build_question(d: QuestionDraft, u: Universe) -> Built:
+def build_question(d: QuestionDraft, u: Universe, anchor_z: float | None = None) -> Built:
+    """Priors, difficulty and quality for one checked draft. Answers are weighted by playing fame
+    (`FameTable.prior_z`); `anchor_z` is the whole-person fame of the draft's anchor player."""
     ids = [a.id for a in d.answers]
-    zs = [u.fame.get(i) for i in ids]
+    zs = [u.fame.prior_z(i) for i in ids]
     sal = [pr.clamp_salience(a.salience) for a in d.answers]
     ppm = pr.priors(zs, sal)
     order = sorted(range(len(ids)), key=lambda k: (-ppm[k], ids[k]))
     answers = [[ids[k], ppm[k], str(d.answers[k].detail or "")] for k in order]
     shares = [ppm[k] / 1_000_000 for k in order]
-    sh = ql.shape([zs[k] for k in order], [sal[k] for k in order], shares)
+    sh = ql.shape([zs[k] for k in order], [sal[k] for k in order], shares, anchor_z)
     qual, reasons = ql.quality(int(d.base_quality), sh)
     q = {
         "id": d.id,
@@ -316,7 +320,8 @@ def build(out: Path = DATA, only: list[str] | None = None, skip_broken: bool = F
         if why:
             rejected.append((d.id, why))
             continue
-        built.append(build_question(d, universes[d.entity_type]))
+        anchor_z = universes["player"].fame.get(d.anchor) if d.anchor is not None else None
+        built.append(build_question(d, universes[d.entity_type], anchor_z))
 
     # identical answer sets: keep the better question (quality, then id)
     groups: dict[tuple[str, frozenset[str]], list[Built]] = defaultdict(list)

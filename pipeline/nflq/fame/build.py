@@ -11,6 +11,8 @@ Composite (all in log10 of annual English-Wikipedia pageviews):
     z_pv ~ calibrated from the last-60-day views (+ sitelinks, recency)      (only the bulk 60-day pull)
     z    = z_pv + 0.15 * (sitelink-implied z - z_pv)                         (nudge by sitelinks)
     unmeasured: ridge regression on web + on-field features, minus a no-article penalty.
+    z_field: on-field prominence, a robust ridge regression of z on on-field features only (every player);
+             with `coach` and `hof_pre1999` it feeds the playing fame of question priors (fame_table.play_z).
 See data/fame/README.md for the numbers.
 """
 from __future__ import annotations
@@ -32,7 +34,7 @@ from ..core import DATA, Ctx, make_ctx, norm_name, slugify
 from ..teams import TEAMS
 from . import bulk60, match, pageviews
 from . import wikidata as wd
-from .features import design, onfield
+from .features import design, design_field, onfield, pre1999_share
 from .model import Ridge, cv_stats
 from .net import FAME_CACHE
 
@@ -44,6 +46,7 @@ FLOOR = 50.0
 SITELINK_NUDGE = 0.15
 N_COLLEGES = 160
 OTHER_CAREER_SHRINK = 0.5
+FIELD_ALPHA = 3.0
 # Occupations that bring web fame unrelated to football.
 OTHER_CAREER = {
     "actor", "television actor", "film actor", "voice actor", "stage actor", "professional wrestler",
@@ -77,8 +80,12 @@ def load(ctx: Ctx, offline: bool) -> dict[str, Any]:
     coaches["id"] = coaches.name.map(slugify)
     for k in ("qid", "title", "sitelinks", "statements"):
         coaches[k] = coaches.name.map(lambda n, k=k: ci.get(n, {}).get(k))
+    # A player who is also a `games` head coach (same Wikidata item): his article and pageviews
+    # are mostly about the coach.
+    coach_qids = set(coaches.qid.dropna())
+    df["coach"] = df.qid.isin(coach_qids) & df.qid.notna()
 
-    col_rows = ctx.q("SELECT college AS name, count(*) AS picks FROM draft WHERE college IS NOT NULL GROUP BY 1 ORDER BY 2 DESC")
+    col_rows = ctx.q("SELECT college AS name, count(*) AS picks FROM draft WHERE college IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1")
     colleges = pd.DataFrame(col_rows).head(N_COLLEGES)
     co = match.college_items(list(colleges.name), offline)
     colleges["id"] = colleges.name.map(slugify)
@@ -274,7 +281,25 @@ def composite(st: dict[str, Any]) -> dict[str, Any]:
             df.loc[mask, "z"] = np.minimum(q01 - step + 0.6 * dev, q10)
             df.loc[mask, "source"] = name
     df["z"] = df.z.clip(lower=1.0)
-    df["z_field"] = field.predict(X[field_cols])
+
+    # On-field prominence (`z_field`): the z a player's on-field record alone predicts, for every
+    # player. A richer on-field design than the imputation model (Super Bowls, touchdowns, field
+    # goals, honours by position and by era), fit on the measured players with one robust re-weighting
+    # pass so that off-field stories (the very cases z_field exists to expose) do not pull the fit.
+    XF = design_field(df)
+    yf = df.z[measured].to_numpy()
+    prom = Ridge(FIELD_ALPHA).fit(XF[measured], yf)
+    res0 = yf - prom.predict(XF[measured])
+    s0 = float(np.std(res0))
+    wts = np.minimum(1.0, 2.0 * s0 / np.maximum(np.abs(res0), 1e-9))
+    prom = Ridge(FIELD_ALPHA).fit(XF[measured], yf, wts)
+    df["z_field"] = prom.predict(XF)
+    df["hof_pre1999"] = np.where(df.hof, pre1999_share(df), 0.0)
+    report["prominence_model"] = {**cv_stats(XF.loc[measured], yf, FIELD_ALPHA), "robust_weights_below_1": int((wts < 1).sum())}
+    report["prominence_importance"] = [(c, round(float(v), 3)) for c, v in prom.importance()[:12]]
+    gap = (df.z - df.z_field)[measured]
+    report["prominence_gap_quantiles"] = {k: float(v) for k, v in zip(("q50", "q90", "q97", "q99"), np.quantile(gap, [0.5, 0.9, 0.97, 0.99]))}
+    report["coach_players"] = df.loc[df.coach, ["name", "z", "z_field"]].round(3).values.tolist()
     df["measured"] = measured.astype(int)
     report["counts"] = {
         "players": int(len(df)), "wikidata": int(df.qid.notna().sum()), "article": int(df.title.notna().sum()),
@@ -419,13 +444,13 @@ def write_outputs(res: dict[str, Any], aliases: dict[str, list[str]]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     df = res["players"].sort_values("z", ascending=False)
     monthly = df.vall.notna()
-    lines = ["pid,z,measured,views12,views_all,sitelinks,qid,title"]
+    lines = ["pid,z,z_field,coach,hof_pre1999,measured,views12,views_all,sitelinks,qid,title"]
     for r, mo in zip(df.itertuples(), monthly):
         title = r.title if isinstance(r.title, str) else ""
         if "," in title or '"' in title:
             title = '"' + title.replace('"', '""') + '"'
         lines.append(",".join([
-            r.pid, f"{r.z:.3f}", str(int(r.measured)),
+            r.pid, f"{r.z:.3f}", f"{r.z_field:.3f}", str(int(bool(r.coach))), f"{r.hof_pre1999:.2f}", str(int(r.measured)),
             _fmt(r.v12) if mo else "", _fmt(r.vall) if mo else "",
             _fmt(r.sitelinks) if isinstance(r.qid, str) else "",
             r.qid if isinstance(r.qid, str) else "", title,
@@ -455,7 +480,15 @@ def main(argv: list[str] | None = None) -> None:
         fetch(a.minutes)
         write_queue(st)
     res = composite(st)
-    al = build_aliases(res["players"], a.offline, ctx.resolver)
+    try:
+        al = build_aliases(res["players"], a.offline, ctx.resolver)
+    except FileNotFoundError as e:
+        # offline and a SPARQL alias chunk is not cached (the matched set of items changed):
+        # keep the aliases already committed rather than failing the whole rebuild
+        if not a.offline or not (OUT / "aliases.json").exists():
+            raise
+        print(f"aliases: {e}; keeping the existing {OUT / 'aliases.json'}")
+        al = {str(k): list(v) for k, v in json.loads((OUT / "aliases.json").read_text(encoding="utf-8")).items()}
     write_outputs(res, al)
     from .validate import report as vreport
 

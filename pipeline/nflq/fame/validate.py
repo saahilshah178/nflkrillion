@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from ..core import Ctx
+from ..fame_table import play_z, COACH_LAMBDA, COACH_MARGIN, PLAY_LAMBDA, PLAY_MARGIN, PLAY_MARGIN_PRE1999_HOF
 from .build import OUT, SITELINK_NUDGE, W12, WALL
 
 # (label, name, pos hint, year hint) - spread across the fame range
@@ -31,6 +32,36 @@ FACE = [
     ("long snapper", "Zach Wood", "LS", 2020), ("punter", "Johnny Hekker", "P", 2018),
     ("backup QB", "Chase Daniel", "QB", 2015), ("1980s nose tackle", "Tim Krumrie", "NT", 1988),
 ]
+
+
+# Playing fame check: people famous partly for something other than playing, and stars who must keep
+# their fame (name, pos hint, year hint).
+PLAY_FACE = [
+    ("Mike Vrabel", "LB", 2005), ("Jim Harbaugh", "QB", 1995), ("Sean Payton", "QB", 1987),
+    ("Dan Campbell", "TE", 2005), ("O.J. Simpson", "RB", 1975), ("Aaron Hernandez", "TE", 2011),
+    ("Colin Kaepernick", "QB", 2013), ("Tim Tebow", "QB", 2011), ("Johnny Manziel", "QB", 2014),
+    ("Pat Tillman", "S", 2000), ("Michael Oher", "T", 2012), ("Damar Hamlin", "S", 2022),
+    ("Terry Crews", "LB", 1993), ("Bill Goldberg", "DT", 1993), ("Tony Romo", "QB", 2010),
+    ("Joe Montana", "QB", 1985), ("Terry Bradshaw", "QB", 1978),
+    ("Tom Brady", "QB", 2010), ("Patrick Mahomes", "QB", 2022), ("Travis Kelce", "TE", 2022),
+    ("Rob Gronkowski", "TE", 2015), ("Jerry Rice", "WR", 1995), ("Lawrence Taylor", "LB", 1985),
+    ("Barry Sanders", "RB", 1995), ("Saquon Barkley", "RB", 2024), ("Justin Tucker", "K", 2020),
+    ("Josh Allen", "QB", 2022),
+]
+
+
+def play_table(ctx: Ctx, df: pd.DataFrame) -> pd.DataFrame:
+    d = df.set_index("pid")
+    rows = []
+    for name, pos, year in PLAY_FACE:
+        pid = _resolve(ctx, name, pos, year)
+        if pid is None or pid not in d.index:
+            continue
+        r = d.loc[pid]
+        zp = play_z(r.z, r.z_field, bool(r.coach), r.hof_pre1999)
+        rows.append({"player": name, "pos": r.pos, "years": f"{r.rookie}-{r.last}", "z": r.z, "z_field": r.z_field,
+                     "coach": int(bool(r.coach)), "hof_pre1999": r.hof_pre1999, "z_play": zp, "discount": r.z - zp})
+    return pd.DataFrame(rows)
 
 
 def _resolve(ctx: Ctx, name: str, pos: str, year: int) -> str | None:
@@ -62,7 +93,8 @@ def face_table(ctx: Ctx, df: pd.DataFrame) -> pd.DataFrame:
 def suspicious(df: pd.DataFrame, n: int = 25) -> pd.DataFrame:
     """Measured players whose fame far exceeds what their on-field record predicts."""
     m = df[df.measured == 1].assign(gap=lambda x: x.z - x.z_field)
-    return m.sort_values("gap", ascending=False).head(n)[["pid", "name", "pos", "rookie", "last", "how", "title", "z", "z_field", "gap"]]
+    m["z_play"] = [play_z(z, zf, c, h) for z, zf, c, h in zip(m.z, m.z_field, m.coach, m.hof_pre1999)]
+    return m.sort_values("gap", ascending=False).head(n)[["pid", "name", "pos", "rookie", "last", "how", "title", "z", "z_field", "z_play", "gap"]]
 
 
 def _md_table(df: pd.DataFrame, fmt: dict[str, str]) -> str:
@@ -86,17 +118,20 @@ def report(ctx: Ctx, st: dict[str, Any], res: dict[str, Any], aliases: dict[str,
     rep = res["report"]
     face = face_table(ctx, df)
     sus = suspicious(df)
+    play = play_table(ctx, df)
     (OUT / "validation.json").write_text(json.dumps({
         "report": rep, "dropped_matches": st["dropped"],
         "face": json.loads(face.to_json(orient="records")),
         "suspicious": json.loads(sus.to_json(orient="records")),
+        "playing_fame": json.loads(play.to_json(orient="records")),
     }, indent=1, default=str) + "\n")
     print(face.to_string(index=False))
     print(sus.to_string(index=False))
-    write_readme(st, res, aliases, face, sus)
+    print(play.to_string(index=False))
+    write_readme(st, res, aliases, face, sus, play)
 
 
-def write_readme(st, res, aliases, face, sus) -> None:
+def write_readme(st, res, aliases, face, sus, play) -> None:
     from .pageviews import last_full_month
 
     df = res["players"]
@@ -105,6 +140,7 @@ def write_readme(st, res, aliases, face, sus) -> None:
     y, m = last_full_month()
     cal = rep["calibration"]
     fm, fl = rep["full_model"], rep["field_model"]
+    pm, gq = rep["prominence_model"], rep["prominence_gap_quantiles"]
     ec = rep["entity_counts"]
     notes = Path(__file__).with_name("notes.md")
     manual = notes.read_text() if notes.exists() else ""
@@ -112,7 +148,9 @@ def write_readme(st, res, aliases, face, sus) -> None:
         face[["player", "note", "pos", "years", "z", "rank", "source", "views12", "views_all", "sitelinks"]],
         {"z": ".2f", "views12": ",.0f", "views_all": ",.0f", "sitelinks": ".0f"},
     )
-    sus_md = _md_table(sus[["name", "pos", "rookie", "last", "how", "title", "z", "z_field"]], {"z": ".2f", "z_field": ".2f"})
+    sus_md = _md_table(sus[["name", "pos", "rookie", "last", "how", "title", "z", "z_field", "z_play"]],
+                       {"z": ".2f", "z_field": ".2f", "z_play": ".2f"})
+    play_md = _md_table(play, {"z": ".2f", "z_field": ".2f", "hof_pre1999": ".2f", "z_play": ".2f", "discount": ".2f"})
     dropped = st["dropped"]
     text = f"""# Fame estimate (`data/fame/`)
 
@@ -126,7 +164,7 @@ Superstars land around 6-7, a typical starter around 4, anonymous players around
 
 | file | rows | content |
 |---|---|---|
-| `players.csv` | {c['players']:,} | `pid,z,measured,views12,views_all,sitelinks,qid,title` - every pid in `players` |
+| `players.csv` | {c['players']:,} | `pid,z,z_field,coach,hof_pre1999,measured,views12,views_all,sitelinks,qid,title` - every pid in `players` |
 | `teams.csv` | {ec['teams']['n']} | `id,z` for the 32 franchises |
 | `coaches.csv` | {ec['coaches']['n']} | `id,z`, id = `slugify(name)` of every `games` head coach |
 | `colleges.csv` | {ec['colleges']['n']} | `id,z`, id = `slugify(draft.college)`; the {ec['colleges']['n']} schools with most draft picks, measured on the football-program article |
@@ -136,6 +174,18 @@ Superstars land around 6-7, a typical starter around 4, anonymous players around
 `measured` = 1 when real pageview counts went into z: either the full monthly series
 (`views12`, `views_all` filled) or, for most players, the bulk last-60-day count (those two columns blank).
 `measured` = 0 means z is a regression estimate.
+
+`z_field` is the player's **on-field prominence**: the z his on-field record alone predicts (see
+"On-field prominence" below), for every player. `coach` = 1 when the same Wikidata item is a head coach
+in the `games` table (his article and pageviews are mostly about the coach). `hof_pre1999` = the share of
+a Hall of Famer's career played before 1999 (0 for everyone else), where the league tables cannot see
+his stats or Super Bowls. The pipeline turns these into the *playing fame* used by question priors
+(`nflq/fame_table.py: play_z`):
+
+    z_play = z - lam * max(0, z - z_field - margin)
+    lam = {PLAY_LAMBDA}, margin = {PLAY_MARGIN} + {PLAY_MARGIN_PRE1999_HOF} * hof_pre1999        (coach = 1: lam = {COACH_LAMBDA}, margin = {COACH_MARGIN} + {PLAY_MARGIN_PRE1999_HOF} * hof_pre1999)
+
+Search ordering (universe `fame`) keeps the whole-person `z`.
 
 ## Signals
 
@@ -180,6 +230,16 @@ Unmeasured players (no article, or article not fetched) get a ridge regression f
   item at all: prediction minus 0.6, capped at the 10th percentile of measured z
   ({rep['measured_quantiles']['q10']:.2f}); floor 1.0.
 
+**On-field prominence (`z_field`)**: a separate ridge regression of z on a richer on-field design (the
+on-field features above plus Super Bowl games and wins, scrimmage and passing touchdowns, receptions, field
+goals, squared honours, honours by position group, and Hall of Fame / Pro Bowl / All-Pro interacted with the
+pre-1999 share of the career), fit on the {pm['n']:,} measured players with one robust re-weighting pass
+(residuals beyond 2 SD down-weighted; {pm['robust_weights_below_1']} players) so off-field stories do not pull the
+fit: CV R^2 = {pm['r2']:.3f}, residual SD = {pm['resid_sd']:.3f} (imputation on-field model: {fl['r2']:.3f}).
+Among measured players z - z_field has median {gq['q50']:+.2f}, 90th percentile {gq['q90']:.2f}, 97th {gq['q97']:.2f},
+99th {gq['q99']:.2f}. Top weights: {', '.join(f'{k} {v:+.2f}' for k, v in rep['prominence_importance'][:10])}.
+{len(rep['coach_players'])} players are flagged `coach`.
+
 Teams, coaches and colleges use the same pageview formula (60-day only: calibrated from views60 alone).
 Unmeasured coaches/colleges are extrapolated from games coached / draft picks, minus 0.3.
 
@@ -206,6 +266,13 @@ Rank is among all {c['players']:,} players.
 
 {face_md}
 
+## Playing fame
+
+Players whose web fame is partly not football fame, and stars whose fame must survive (`discount` =
+z - z_play; the question prior uses z_play, search ordering uses z):
+
+{play_md}
+
 ## Wrong-entity guard
 
 * Id matches whose Wikidata birth date differs by more than two years from the league data are
@@ -213,7 +280,8 @@ Rank is among all {c['players']:,} players.
 * Name matches need the exact birth date and a football occupation; ambiguous ones are dropped
   ({sum(1 for d in dropped if 'several' in d['why'])}); an item claimed by two pids stays only with the one whose birth date agrees
   ({sum(1 for d in dropped if 'shared' in d['why'])} dropped).
-* Measured players whose fame most exceeds the on-field model (all reviewed; see notes below):
+* Measured players whose fame most exceeds the on-field prominence model (all reviewed; see notes below;
+  `z_play` is the playing fame question priors use):
 
 {sus_md}
 

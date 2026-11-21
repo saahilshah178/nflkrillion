@@ -7,7 +7,8 @@ from nflq import priors as pr
 from nflq import quality as ql
 from nflq.build import Built, build_question, check_draft, shard_plan
 from nflq.core import Answer, QuestionDraft, _college_ok, _first_ok
-from nflq.fame_table import FameTable, fame_to_score, onfield_player_z, soft_cap
+from nflq import fame_table as fm
+from nflq.fame_table import FameTable, fame_to_score, onfield_player_z, play_z, soft_cap
 from nflq.universe import Universe, auto_alts, clean_name
 
 
@@ -32,7 +33,7 @@ def test_salience_is_clamped():
     assert pr.clamp_salience(0) == pr.SALIENCE_MIN
     assert pr.clamp_salience(float("nan")) == 1.0
     a = pr.priors([5.0, 5.0], [1000.0, 1.0])
-    assert a[0] / a[1] == pytest.approx(pr.SALIENCE_MAX, rel=1e-3)
+    assert a[0] / a[1] == pytest.approx(pr.SALIENCE_MAX ** pr.SALIENCE_POWER, rel=1e-3)
 
 
 def test_priors_no_overflow():
@@ -174,3 +175,174 @@ def test_draft_name_matching_helpers():
     assert _college_ok("North Carolina St.", "N.C. State")
     assert _college_ok("Texas A&M", "UCLA") is False
     assert _college_ok(None, "UCLA") is None
+
+
+# ---------------------------------------------------------------------------
+# Playing fame (E1): discount web fame the on-field record cannot explain
+# ---------------------------------------------------------------------------
+
+
+def test_play_z_untouched_when_web_fame_matches_field():
+    for z, zf in [(6.7, 6.7), (6.4, 6.7), (5.0, 4.6), (4.0, 3.5), (6.2, 6.2 - fm.PLAY_MARGIN)]:
+        assert play_z(z, zf) == z
+    assert play_z(6.0, None) == 6.0
+    assert play_z(6.0, float("nan")) == 6.0
+
+
+def test_play_z_asymmetric_and_monotonic():
+    zf = 4.5
+    zs = [3.0 + 0.05 * i for i in range(80)]
+    out = [play_z(z, zf) for z in zs]
+    # never raises fame, never reorders players with the same on-field record
+    assert all(p <= z + 1e-12 for p, z in zip(out, zs))
+    assert all(b >= a for a, b in zip(out, out[1:]))
+    # below the line: untouched, however far below
+    assert all(p == z for p, z in zip(out, zs) if z <= zf + fm.PLAY_MARGIN)
+    # above it: exactly lam of the excess is removed
+    z = 6.5
+    assert play_z(z, zf) == pytest.approx(z - fm.PLAY_LAMBDA * (z - zf - fm.PLAY_MARGIN))
+    # more excess (weaker on-field record) -> lower or equal playing fame
+    fields = [3.0 + 0.1 * i for i in range(40)]
+    ps = [play_z(6.0, f) for f in fields]
+    assert all(b >= a for a, b in zip(ps, ps[1:]))
+
+
+def test_play_z_coaches_harder_pre1999_hof_softer():
+    z, zf = 6.0, 4.8
+    plain = play_z(z, zf)
+    coach = play_z(z, zf, coach=True)
+    assert coach < plain < z
+    assert coach == pytest.approx(min(z, zf + fm.COACH_MARGIN))
+    legend = play_z(z, zf, hof_pre1999=1.0)
+    assert plain < legend <= z
+    assert play_z(6.0, 5.2, hof_pre1999=1.0) == 6.0  # a Montana-sized gap is left alone
+
+
+def test_fame_table_prior_z_and_search_fame(tmp_path, monkeypatch):
+    (tmp_path / "players.csv").write_text(
+        "pid,z,z_field,coach,hof_pre1999,measured,views12,views_all,sitelinks,qid,title\n"
+        "1,6.0,4.7,1,0.00,1,,,,,\n"       # player turned head coach
+        "2,6.6,4.8,0,1.00,1,,,,,\n"       # pre-1999 Hall of Famer, off-field fame
+        "3,6.7,6.3,0,0.00,1,,,,,\n"       # star: untouched
+        "4,5.0,,0,0.00,1,,,,,\n",         # no z_field: untouched
+        encoding="utf-8")
+    monkeypatch.setattr(fm, "FAME_DIR", tmp_path)
+    monkeypatch.setattr(fm, "player_features", lambda con: {})
+    t = fm.player_fame(None)
+    assert t.get("1") == 6.0 and t.prior_z("1") == pytest.approx(4.7 + fm.COACH_MARGIN)
+    assert t.prior_z("2") == pytest.approx(6.6 - fm.PLAY_LAMBDA * (6.6 - 4.8 - fm.PLAY_MARGIN - fm.PLAY_MARGIN_PRE1999_HOF))
+    assert t.prior_z("3") == 6.7 and t.prior_z("4") == 5.0
+    assert t.prior_z("nobody", 2.5) == 2.5
+    assert set(t.play) == {"1", "2"}
+
+
+def test_build_question_uses_playing_fame():
+    ids = [str(i) for i in range(12)]
+    u = _uni(ids, z=4.0)["player"]
+    u.fame.z.update({"coach": 6.0, "te": 6.2})
+    u.fame.play["coach"] = 4.95
+    u.rows += [["coach", "coach", "LB", 1997, 2010, 80, []], ["te", "te", "TE", 2010, 2021, 85, []]]
+    u.__dict__.pop("ids", None)
+    d = QuestionDraft(id="t:2", prompt="Name a player.", family="t", category="connections",
+                      answers=[Answer("coach", "10 TDs", salience=1.6), Answer("te", "105 TDs", salience=5.1)]
+                      + [Answer(i, "1 TD", salience=0.5) for i in ids])
+    ans = build_question(d, u).q["answers"]
+    assert ans[0][0] == "te"
+    # with whole-person fame the coach would be worth 10 ** (0.9 * 1.05) times more
+    share = {a[0]: a[1] for a in ans}
+    w_te, w_c = 10 ** (pr.ALPHA * 6.2) * 5.1 ** pr.SALIENCE_POWER, 10 ** (pr.ALPHA * 4.95) * 1.6 ** pr.SALIENCE_POWER
+    assert share["te"] / share["coach"] == pytest.approx(w_te / w_c, rel=1e-3)
+
+
+# ---------------------------------------------------------------------------
+# Rebalanced prior (E2)
+# ---------------------------------------------------------------------------
+
+
+def test_salience_power_counts_more_than_before():
+    # families set salience ~ sqrt(count): 30 catches vs 1 catch
+    many, one = (30 / 4) ** 0.5, (1 / 4) ** 0.5
+    p = pr.priors([5.0, 5.0], [many, one])
+    assert p[0] / p[1] == pytest.approx((many / one) ** pr.SALIENCE_POWER, rel=1e-3)
+    assert pr.SALIENCE_POWER > 1
+    # a 30-catch receiver beats a 1-catch one who is a full z unit (10x pageviews) better known
+    p = pr.priors([5.0, 6.0], [many, one])
+    assert p[0] > p[1]
+    # ...but not one who is 1.5 z units better known: fame still matters
+    p = pr.priors([5.0, 6.5], [many, one])
+    assert p[0] < p[1]
+
+
+def test_prior_concentration_guard():
+    # shaped like "caught a TD pass from Tom Brady": the iconic, highest-volume answer leads
+    # without swallowing the question
+    zs = [6.2, 5.91, 5.76, 6.0, 5.56, 5.6, 5.3, 5.2] + [4.6] * 90
+    sal = [5.12, 3.16, 3.2, 1.66, 3.0, 3.08, 2.24, 1.9] + [1.0] * 90
+    p = pr.priors(zs, sal)
+    assert p.index(max(p)) == 0
+    assert 0.3 < max(p) / sum(p) < 0.5
+
+
+# ---------------------------------------------------------------------------
+# Anchor fame (F) and the small-list top-share rule
+# ---------------------------------------------------------------------------
+
+
+def _anchored_family(anchor_zs):
+    """A small synthetic family: one question per anchor, all with the same famous answer set."""
+    zs = [6.7, 6.6, 6.5, 6.5, 6.4, 6.3, 6.2, 6.1, 6.0, 5.9] + [4.8] * 10 + [3.5] * 20
+    ids = [f"p{i}" for i in range(len(zs))]
+    u = Universe("player", [[i, i, "QB", 2005, 2015, 50, []] for i in ids],
+                 FameTable(dict(zip(ids, zs)), set()))
+    for k, az in enumerate(anchor_zs):
+        aid = f"anchor{k}"
+        u.fame.z[aid] = az
+        u.rows.append([aid, aid, "DE", 2005, 2015, fame_to_score(az), []])
+    drafts = [QuestionDraft(id=f"sacked-by:anchor{k}", prompt="Name a player who was sacked by X.",
+                            family="sacked-by", category="connections", base_quality=82,
+                            answers=[Answer(i, "", salience=1.0) for i in ids], anchor=f"anchor{k}")
+              for k in range(len(anchor_zs))]
+    return u, drafts
+
+
+def test_anchor_quality_and_difficulty():
+    anchors = [6.5, 5.0, 4.8, 4.5, 4.0]
+    u, drafts = _anchored_family(anchors)
+    plain = build_question(QuestionDraft(id="x", prompt="p", family="t", category="connections", base_quality=82,
+                                         answers=drafts[0].answers), u)
+    built = [build_question(d, u, anchor_z=u.fame.get(d.anchor)) for d in drafts]
+    q = [b.q["quality"] for b in built]
+    dif = [b.q["difficulty"] for b in built]
+    assert plain.q["difficulty"] == 1 and plain.q["quality"] >= 75
+    assert q[0] == q[1] == plain.q["quality"]  # well-known anchors: no change
+    assert q[2] == plain.q["quality"] - 3       # fame 63
+    assert q[3] == plain.q["quality"] - 8       # fame 58
+    assert q[4] < ql.DAILY_MIN_QUALITY          # fame 50: never daily
+    assert q == sorted(q, reverse=True)
+    assert dif == [1, 1, 2, 3, 4]
+    assert any("anchor" in r for r in built[4].reasons)
+
+
+def test_anchor_thresholds_match_fame_scale():
+    assert fame_to_score(ql.ANCHOR_Z_KNOWN) == 65
+    assert fame_to_score(ql.ANCHOR_Z_OBSCURE) == 60
+    assert fame_to_score(ql.ANCHOR_Z_UNKNOWN) == 55
+    assert ql.anchor_difficulty(None) == 1
+
+
+def test_unknown_anchor_rejected():
+    u = _uni([str(i) for i in range(10)])
+    d = _draft([str(i) for i in range(10)])
+    d.anchor = "nobody"
+    assert "anchor" in check_draft(d, u)
+    d.anchor = "3"
+    assert check_draft(d, u) is None
+
+
+def test_small_famous_lists_top_share():
+    small = ql.Shape(n=9, famous=6.0, deep=6, top_share=0.40)
+    big = ql.Shape(n=40, famous=6.0, deep=6, top_share=0.40)
+    assert ql.quality(85, small)[0] == 85 - 6  # only the "9 answers" step
+    assert ql.quality(85, big)[0] == 80
+    assert ql.quality(85, ql.Shape(n=9, famous=6.0, deep=6, top_share=0.48))[0] == 85 - 6 - 5
+    assert ql.quality(85, ql.Shape(n=9, famous=6.0, deep=6, top_share=0.6))[0] == 85 - 6 - 12

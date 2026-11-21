@@ -38,11 +38,23 @@ accepted answers does not hand out free points just because every share is small
 
 ### The estimate (`prior`)
 
-Each entity gets a fame score from several independent web signals (Wikipedia pageviews,
-number of Wikipedia language editions, Wikidata coverage) blended with on-field prominence
-from league data. Within a question, an answer's prior is its fame scaled by how strongly it
-is tied to that category (`salience`: 90 touchdown catches from a quarterback outranks 1),
-normalised so the priors sum to one. Details live in `pipeline/`.
+Each entity gets a fame score `z` (log10 of estimated annual English-Wikipedia pageviews) from
+several independent web signals (Wikipedia pageviews, number of Wikipedia language editions,
+Wikidata coverage) blended with on-field prominence from league data. Pageviews measure the whole
+person, so for question priors a player's fame is his *playing fame*: web fame his on-field record
+cannot explain (a head coach, an actor, an off-field story) is partly discounted, and players whose
+fame is in line with their record are untouched:
+
+```
+z_play   = z - lam * max(0, z - z_field - margin)        lam 0.7, margin 0.5 (head coaches: 1.0, 0.25;
+                                                         margin +0.4 for pre-1999 Hall of Famers)
+w(a)     = 10 ** (0.9 * z_play(a)) * clamp(salience(a), 0.2, 6) ** 1.5
+prior(a) = w(a) / sum of w over the question's answers
+```
+
+`z_field` is the fame the player's on-field record alone predicts. `salience` says how strongly
+the answer is tied to the category (90 touchdown catches from a quarterback outranks 1). Search
+suggestions are ordered by the whole-person `z`. Details live in `pipeline/` and `data/fame/`.
 
 ## Layout
 
