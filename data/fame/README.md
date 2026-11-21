@@ -14,7 +14,7 @@ Superstars land around 6-7, a typical starter around 4, anonymous players around
 | `teams.csv` | 32 | `id,z` for the 32 franchises |
 | `coaches.csv` | 179 | `id,z`, id = `slugify(name)` of every `games` head coach |
 | `colleges.csv` | 160 | `id,z`, id = `slugify(draft.college)`; the 160 schools with most draft picks, measured on the football-program article |
-| `aliases.json` | 347 players | nicknames / former names from Wikidata (P1449 nickname, P1477 birth name, English aliases), filtered |
+| `aliases.json` | 348 players | nicknames / former names from Wikidata (P1449 nickname, P1477 birth name, English aliases), filtered |
 | `validation.json` | | numbers behind this file, dropped matches, face-validity rows |
 
 `measured` = 1 when real pageview counts went into z: either the full monthly series
@@ -44,45 +44,45 @@ Superstars land around 6-7, a typical starter around 4, anonymous players around
     z    = z_pv + 0.15 * (z_sitelinks - z_pv)                        (measured players)
 
 The long-run mean gets the larger weight so a retired legend is not buried and a news spike is not
-overrated. `z_sitelinks` = 3.12 + 0.87 * ln(1 + sitelinks), the z a player's
+overrated. `z_sitelinks` = 2.75 + 0.87 * ln(1 + sitelinks), the z a player's
 sitelink count implies (fit on measured players).
 
-The 60-day calibration was fit on the 35 players with both pulls: cross-validated
-R^2 = 0.725, residual SD = 0.211 (views60 alone: R^2 = 0.325). The 60-day
+The 60-day calibration was fit on the 186 players with both pulls: cross-validated
+R^2 = 0.818, residual SD = 0.222 (views60 alone: R^2 = 0.597). The 60-day
 window is in-season, so it overstates active players relative to retired ones; the recency and era terms
 in the calibration correct most of that.
 
 Unmeasured players (no article, or article not fetched) get a ridge regression fit on the
-2,921 measured players:
+11,263 measured players:
 
 * **web + on-field model** (sitelinks, statements, has-item, has-article, article length, all on-field
-  features): CV R^2 = 0.847, residual SD = 0.160. Used for players with an English article
+  features): CV R^2 = 0.778, residual SD = 0.232. Used for players with an English article
   but no fetched views.
 * For a Wikidata item **without an English article**, the same model as if an article existed, minus 0.4,
-  capped at the 25th percentile of measured z (4.60).
-* **on-field-only model**: CV R^2 = 0.571, residual SD = 0.268. For players with no Wikidata
+  capped at the 25th percentile of measured z (3.79).
+* **on-field-only model**: CV R^2 = 0.597, residual SD = 0.312. For players with no Wikidata
   item at all: prediction minus 0.6, capped at the 10th percentile of measured z
-  (4.38); floor 1.0.
+  (3.61); floor 1.0.
 
 Teams, coaches and colleges use the same pageview formula (60-day only: calibrated from views60 alone).
 Unmeasured coaches/colleges are extrapolated from games coached / draft picks, minus 0.3.
 
-Top regression weights (standardised): web model l_sl +0.26, pos_WR -0.08, l_st +0.07, pos_OL -0.07, pos_RB -0.07, active +0.07, pos_DL -0.06, pos_TE -0.06;
-on-field model l_fppr +0.25, l_games -0.12, recency -0.12, l_wav +0.10, l_fppr_best -0.10, active +0.09, l_snaps +0.08, l_post +0.08.
+Top regression weights (standardised): web model l_sl +0.25, recency +0.14, pos_DL -0.13, pos_DB -0.13, pos_OL -0.13, pos_LB -0.12, pos_WR -0.11, pos_RB -0.10;
+on-field model l_fppr +0.15, pos_DB -0.14, pos_DL -0.14, pos_OL -0.13, pos_LB -0.13, pos_WR -0.13, pos_RB -0.11, pos_TE -0.10.
 
 ## Coverage
 
 | | players |
 |---|---|
 | in `players` | 24,871 |
-| matched to Wikidata | 23,118 (PFR id 21,857, ESPN id 23, name + birth date 1,238) |
-| with an English Wikipedia article | 21,883 |
-| pageviews measured | 2,921 (monthly series 35; 60-day only 2,886) |
-| imputed, article but not fetched | 18,962 |
+| matched to Wikidata | 23,193 (PFR id 21,857, ESPN id 23, name + birth date 1,238) |
+| with an English Wikipedia article | 21,958 |
+| pageviews measured | 11,263 (monthly series 191; 60-day only 11,072) |
+| imputed, article but not fetched | 10,695 |
 | imputed, Wikidata item but no article | 1,235 |
-| imputed, no Wikidata item | 1,753 |
+| imputed, no Wikidata item | 1,678 |
 
-Teams: {'n': 32, 'monthly': 32, 'views60': 0, 'imputed': 0}. Coaches: {'n': 179, 'monthly': 0, 'views60': 178, 'imputed': 1}. Colleges: {'n': 160, 'monthly': 0, 'views60': 160, 'imputed': 0}.
+Teams: {'n': 32, 'monthly': 32, 'views60': 0, 'imputed': 0}. Coaches: {'n': 179, 'monthly': 33, 'views60': 145, 'imputed': 1}. Colleges: {'n': 160, 'monthly': 51, 'views60': 108, 'imputed': 1}.
 
 ## Face validity
 
@@ -90,46 +90,46 @@ Rank is among all 24,871 players.
 
 | player | note | pos | years | z | rank | source | views12 | views_all | sitelinks |
 |---|---|---|---|---|---|---|---|---|---|
-| Tom Brady |  | QB | 2000-2022 | 6.75 | 1 | monthly | 3,644,885 | 7,290,980 | 60 |
-| Aaron Rodgers |  | QB | 2005-2026 | 6.50 | 3 | monthly | 2,787,404 | 3,829,275 | 37 |
-| Patrick Mahomes |  | QB | 2017-2026 | 6.47 | 4 | monthly | 1,898,974 | 4,311,584 | 36 |
-| Travis Kelce |  | TE | 2013-2026 | 6.44 | 5 | monthly | 3,026,771 | 3,072,416 | 33 |
-| Peyton Manning |  | QB | 1998-2015 | 6.39 | 6 | monthly | 1,604,630 | 2,929,618 | 45 |
-| Tim Tebow | Tebow | QB | 2010-2012 | 6.27 | 9 | views60 |  |  | 25 |
-| Colin Kaepernick |  | QB | 2011-2016 | 6.24 | 11 | monthly | 1,024,438 | 2,321,669 | 36 |
-| Jerry Rice |  | WR | 1985-2004 | 6.18 | 13 | views60 |  |  | 38 |
-| Lamar Jackson |  | QB | 2018-2026 | 6.13 | 17 | views60 |  |  | 23 |
-| Josh Allen | Bills QB | QB | 2018-2026 | 6.09 | 23 | monthly | 2,804,027 | 956,187 | 21 |
-| Adrian Peterson | Vikings RB | RB | 2007-2021 | 6.02 | 33 | views60 |  |  | 23 |
-| Justin Tucker |  | K | 2012-2026 | 5.93 | 45 | views60 |  |  | 16 |
-| Randy Moss |  | WR | 1998-2012 | 5.90 | 52 | views60 |  |  | 19 |
-| Dan Marino |  | QB | 1983-1999 | 5.88 | 59 | monthly | 548,011 | 748,249 | 33 |
-| Chad Johnson |  | WR | 2001-2011 | 5.88 | 61 | views60 |  |  | 20 |
-| Johnny Manziel |  | QB | 2014-2015 | 5.81 | 77 | views60 |  |  | 12 |
-| Walter Payton |  | RB | 1975-1987 | 5.79 | 83 | views60 |  |  | 21 |
-| Saquon Barkley |  | RB | 2018-2026 | 5.78 | 87 | views60 |  |  | 15 |
-| Aaron Donald |  | DE | 2014-2026 | 5.73 | 95 | views60 |  |  | 16 |
-| Lawrence Taylor |  | OLB | 1981-1993 | 5.68 | 116 | views60 |  |  | 26 |
-| Justin Jefferson |  | WR | 2020-2026 | 5.67 | 120 | views60 |  |  | 15 |
-| Barry Sanders |  | RB | 1989-1998 | 5.58 | 160 | views60 |  |  | 20 |
-| Jason Kelce |  | C | 2011-2023 | 5.57 | 162 | views60 |  |  | 15 |
-| Tyler Lockett | mid-level starter | WR | 2015-2025 | 5.45 | 235 | views60 |  |  | 8 |
-| Ryan Leaf |  | QB | 1998-2001 | 5.45 | 237 | views60 |  |  | 8 |
-| Chase Daniel | backup QB | QB | 2009-2022 | 5.23 | 519 | views60 |  |  | 7 |
-| Josh Hines-Allen | Jaguars edge, same name | DE | 2019-2026 | 5.16 | 647 | views60 |  |  | 9 |
-| Johnny Hekker | punter | P | 2012-2026 | 5.10 | 779 | views60 |  |  | 7 |
-| Jonnu Smith | mid-level starter | TE | 2017-2026 | 5.07 | 854 | views60 |  |  | 7 |
-| Jakobi Meyers | mid-level starter | WR | 2019-2026 | 5.05 | 913 | views60 |  |  | 6 |
-| Morgan Cox | long snapper | LS | 2010-2026 | 4.89 | 1369 | views60 |  |  | 9 |
-| Adrian Peterson | Bears RB, same name | RB | 2002-2009 | 4.87 | 1469 | views60 |  |  | 6 |
-| Jon Dorenbos | long snapper (also a magician) | LS | 2003-2016 | 4.85 | 1530 | imputed_article |  |  | 6 |
-| Dalton Risner | starting guard | G | 2019-2026 | 4.70 | 2222 | views60 |  |  | 6 |
-| Nate Newton | 1990s Pro Bowl guard | G | 1986-1999 | 4.58 | 3085 | imputed_article |  |  | 6 |
-| Ruben Brown | 1990s Pro Bowl guard | G | 1995-2007 | 4.43 | 4648 | imputed_article |  |  | 5 |
-| Zach Wood | long snapper | LS | 2017-2026 | 4.27 | 7018 | imputed_article |  |  | 2 |
-| Tim Krumrie | 1980s nose tackle | DT | 1983-1994 | 3.45 | 21442 | imputed_article |  |  | 1 |
-| Michael Reid | one-game call-up, no article | SAF | 2025-2026 | 3.09 | 23698 | imputed_field |  |  |  |
-| Mohamed Ibrahim | one-game call-up, no article | RB | 2023-2023 | 2.87 | 24841 | imputed_field |  |  |  |
+| Tom Brady |  | QB | 2000-2022 | 6.69 | 1 | monthly | 3,644,885 | 7,290,980 | 60 |
+| Aaron Rodgers |  | QB | 2005-2026 | 6.44 | 3 | monthly | 2,787,404 | 3,829,275 | 37 |
+| Patrick Mahomes |  | QB | 2017-2026 | 6.42 | 4 | monthly | 1,898,974 | 4,311,584 | 36 |
+| Travis Kelce |  | TE | 2013-2026 | 6.38 | 5 | monthly | 3,026,771 | 3,072,416 | 33 |
+| Peyton Manning |  | QB | 1998-2015 | 6.33 | 6 | monthly | 1,604,630 | 2,929,618 | 45 |
+| Colin Kaepernick |  | QB | 2011-2016 | 6.19 | 9 | monthly | 1,024,438 | 2,321,669 | 36 |
+| Tim Tebow | Tebow | QB | 2010-2012 | 6.07 | 20 | monthly | 952,444 | 1,758,760 | 25 |
+| Josh Allen | Bills QB | QB | 2018-2026 | 6.04 | 26 | monthly | 2,804,027 | 956,187 | 21 |
+| Lamar Jackson |  | QB | 2018-2026 | 6.00 | 32 | monthly | 904,673 | 1,413,987 | 23 |
+| Jason Kelce |  | C | 2011-2023 | 5.95 | 43 | monthly | 946,536 | 1,399,807 | 15 |
+| Jerry Rice |  | WR | 1985-2004 | 5.92 | 49 | monthly | 650,448 | 922,474 | 38 |
+| Randy Moss |  | WR | 1998-2012 | 5.91 | 50 | monthly | 743,988 | 1,221,085 | 19 |
+| Johnny Manziel |  | QB | 2014-2015 | 5.89 | 54 | monthly | 765,680 | 1,409,516 | 12 |
+| Adrian Peterson | Vikings RB | RB | 2007-2021 | 5.83 | 66 | monthly | 507,277 | 978,556 | 23 |
+| Aaron Donald |  | DE | 2014-2026 | 5.83 | 67 | monthly | 1,142,243 | 756,268 | 16 |
+| Dan Marino |  | QB | 1983-1999 | 5.83 | 70 | monthly | 548,011 | 748,249 | 33 |
+| Chad Johnson |  | WR | 2001-2011 | 5.80 | 73 | monthly | 618,216 | 807,623 | 20 |
+| Saquon Barkley |  | RB | 2018-2026 | 5.78 | 83 | monthly | 614,920 | 870,944 | 15 |
+| Lawrence Taylor |  | OLB | 1981-1993 | 5.77 | 85 | monthly | 497,372 | 724,022 | 26 |
+| Walter Payton |  | RB | 1975-1987 | 5.76 | 91 | monthly | 494,155 | 750,528 | 21 |
+| Barry Sanders |  | RB | 1989-1998 | 5.72 | 101 | monthly | 437,772 | 720,959 | 20 |
+| Justin Jefferson |  | WR | 2020-2026 | 5.65 | 124 | monthly | 502,724 | 558,037 | 15 |
+| Justin Tucker |  | K | 2012-2026 | 5.54 | 154 | monthly | 380,182 | 398,640 | 16 |
+| Ryan Leaf |  | QB | 1998-2001 | 5.33 | 280 | views60 |  |  | 8 |
+| Tyler Lockett | mid-level starter | WR | 2015-2025 | 5.29 | 314 | views60 |  |  | 8 |
+| Chase Daniel | backup QB | QB | 2009-2022 | 5.12 | 513 | views60 |  |  | 7 |
+| Josh Hines-Allen | Jaguars edge, same name | DE | 2019-2026 | 5.03 | 674 | views60 |  |  | 9 |
+| Jakobi Meyers | mid-level starter | WR | 2019-2026 | 4.90 | 951 | views60 |  |  | 6 |
+| Jonnu Smith | mid-level starter | TE | 2017-2026 | 4.86 | 1061 | views60 |  |  | 7 |
+| Johnny Hekker | punter | P | 2012-2026 | 4.82 | 1153 | views60 |  |  | 7 |
+| Adrian Peterson | Bears RB, same name | RB | 2002-2009 | 4.65 | 1662 | views60 |  |  | 6 |
+| Nate Newton | 1990s Pro Bowl guard | G | 1986-1999 | 4.63 | 1794 | views60 |  |  | 6 |
+| Jon Dorenbos | long snapper (also a magician) | LS | 2003-2016 | 4.62 | 1845 | views60 |  |  | 6 |
+| Morgan Cox | long snapper | LS | 2010-2026 | 4.56 | 2103 | views60 |  |  | 9 |
+| Dalton Risner | starting guard | G | 2019-2026 | 4.50 | 2403 | views60 |  |  | 6 |
+| Ruben Brown | 1990s Pro Bowl guard | G | 1995-2007 | 4.09 | 5283 | views60 |  |  | 5 |
+| Zach Wood | long snapper | LS | 2017-2026 | 3.84 | 8008 | views60 |  |  | 2 |
+| Tim Krumrie | 1980s nose tackle | DT | 1983-1994 | 3.33 | 18559 | imputed_article |  |  | 1 |
+| Elijah Sarratt | one-game call-up, no article | WR | 2026-2026 | 2.69 | 23220 | imputed_field |  |  |  |
+| Michael Reid | one-game call-up, no article | SAF | 2025-2026 | 2.39 | 23754 | imputed_field |  |  |  |
 
 ## Wrong-entity guard
 
@@ -142,30 +142,102 @@ Rank is among all 24,871 players.
 
 | name | pos | rookie | last | how | title | z | z_field |
 |---|---|---|---|---|---|---|---|
-| O.J. Simpson | RB | 1974 | 1979 | pfr | O. J. Simpson | 6.68 | 4.80 |
-| Aaron Hernandez | TE | 2010 | 2012 | pfr | Aaron Hernandez | 6.34 | 4.77 |
-| Pat Tillman | S | 1998 | 2001 | pfr | Pat Tillman | 5.99 | 4.59 |
-| Joe Montana | QB | 1979 | 1994 | pfr | Joe Montana | 6.06 | 4.87 |
-| Terry Bradshaw | QB | 1974 | 1983 | pfr | Terry Bradshaw | 6.07 | 4.94 |
-| Sean Payton | QB | 1987 | 1987 | pfr | Sean Payton | 5.73 | 4.65 |
-| Michael Oher | OT | 2009 | 2016 | pfr | Michael Oher | 5.93 | 4.88 |
-| Gary Kubiak | QB | 1983 | 1991 | pfr | Gary Kubiak | 5.43 | 4.39 |
-| Michael Sam | DE | 2014 | 2014 | pfr | Michael Sam | 5.56 | 4.54 |
-| Terry Crews | LB | 1991 | 1996 | pfr | Terry Crews | 5.48 | 4.51 |
-| Justin Tucker | K | 2012 | 2026 | pfr | Justin Tucker | 5.93 | 4.96 |
-| Bo Jackson | RB | 1987 | 1990 | pfr | Bo Jackson | 5.70 | 4.77 |
-| Jim Harbaugh | QB | 1987 | 2001 | pfr | Jim Harbaugh | 6.06 | 5.13 |
-| Joe Namath | QB | 1974 | 1977 | pfr | Joe Namath | 5.82 | 4.90 |
-| Dan Campbell | TE | 1999 | 2009 | pfr | Dan Campbell | 5.52 | 4.60 |
-| Bill Goldberg | DT | 1992 | 1994 | pfr | Bill Goldberg | 5.32 | 4.40 |
-| Jovan Belcher | ILB | 2009 | 2012 | pfr | Jovan Belcher | 5.45 | 4.56 |
-| Rob Gronkowski | TE | 2010 | 2021 | pfr | Rob Gronkowski | 6.25 | 5.37 |
-| Louis Rees-Zammit | RB | 2024 | 2024 | pfr | Louis Rees-Zammit | 5.22 | 4.34 |
-| Damar Hamlin | SAF | 2021 | 2026 | pfr | Damar Hamlin | 5.75 | 4.87 |
-| Kliff Kingsbury | QB | 2003 | 2005 | pfr | Kliff Kingsbury | 5.43 | 4.55 |
-| Walter Payton | RB | 1975 | 1987 | pfr | Walter Payton | 5.79 | 4.93 |
-| Julian Edelman | WR | 2009 | 2020 | pfr | Julian Edelman | 5.95 | 5.11 |
-| Tim Tebow | QB | 2010 | 2012 | pfr | Tim Tebow | 6.27 | 5.44 |
-| Colt Brennan | QB | 2008 | 2009 | pfr | Colt Brennan | 5.36 | 4.55 |
+| Aaron Hernandez | TE | 2010 | 2012 | pfr | Aaron Hernandez | 6.29 | 4.15 |
+| O.J. Simpson | RB | 1974 | 1979 | pfr | O. J. Simpson | 6.63 | 4.54 |
+| Pat Tillman | S | 1998 | 2001 | pfr | Pat Tillman | 5.83 | 3.75 |
+| Marcus Freeman | OLB | 2009 | 2009 | name_dob | Marcus Freeman | 5.44 | 3.68 |
+| Sean Payton | QB | 1987 | 1987 | pfr | Sean Payton | 5.78 | 4.04 |
+| Steve Gleason | DB | 2000 | 2007 | pfr | Steve Gleason | 5.46 | 3.73 |
+| Michael Sam | DE | 2014 | 2014 | pfr | Michael Sam | 5.32 | 3.61 |
+| Kyle Whittingham | LB | 1987 | 1987 | pfr | Kyle Whittingham | 5.36 | 3.67 |
+| Jeff Fisher | DB | 1981 | 1984 | pfr | Jeff Fisher | 5.35 | 3.68 |
+| Michael Oher | OT | 2009 | 2016 | pfr | Michael Oher | 6.08 | 4.41 |
+| Bill Cowher | LB | 1980 | 1984 | pfr | Bill Cowher | 5.47 | 3.80 |
+| Jovan Belcher | ILB | 2009 | 2012 | pfr | Jovan Belcher | 5.27 | 3.69 |
+| Ron Rivera | LB | 1984 | 1992 | pfr | Ron Rivera | 5.44 | 3.89 |
+| Bo Jackson | RB | 1987 | 1990 | pfr | Bo Jackson | 5.87 | 4.35 |
+| Cris Collinsworth | WR | 1981 | 1988 | pfr | Cris Collinsworth | 5.64 | 4.13 |
+| Todd Bowles | DB | 1986 | 1993 | pfr | Todd Bowles | 5.35 | 3.84 |
+| Colton Underwood | LB | 2014 | 2015 | pfr | Colton Underwood | 5.17 | 3.71 |
+| Dan Campbell | TE | 1999 | 2009 | pfr | Dan Campbell | 5.51 | 4.06 |
+| Al Cowlings | DE | 1974 | 1979 | pfr | Al Cowlings | 5.20 | 3.76 |
+| Archie Manning | QB | 1974 | 1984 | pfr | Archie Manning | 5.69 | 4.26 |
+| Vince Papale | WR | 1976 | 1978 | pfr | Vince Papale | 5.18 | 3.76 |
+| Damar Hamlin | SAF | 2021 | 2026 | pfr | Damar Hamlin | 5.79 | 4.38 |
+| Louis Rees-Zammit | RB | 2024 | 2024 | pfr | Louis Rees-Zammit | 5.13 | 3.75 |
+| Suge Knight | DE | 1987 | 1987 | pfr | Suge Knight | 4.98 | 3.61 |
+| Marvin Lewis | RB | 1982 | 1982 | name_dob | Marvin Lewis | 5.08 | 3.73 |
 
+## Review notes on the suspicious list
+
+Everyone at the top of the "fame exceeds on-field record" list was checked by hand. They are the
+right people; their fame is real but partly not football fame:
+
+* **Other careers** (Terry Crews, Bill Goldberg, Suge Knight, Tom Pestock = wrestler Baron Corbin,
+  Quinn Ojinnaka = wrestler Moose, Josh Hokit, Bob Sapp...): Wikidata occupation is actor, wrestler,
+  MMA fighter, rapper or politician. For such players with no Pro Bowl, All-Pro, Hall of Fame or
+  Heisman, the excess of z over the on-field model is halved (`other_career_adjusted` in
+  `validation.json`).
+* **Pre-1999 legends** (O. J. Simpson, Joe Montana, Joe Namath, Terry Bradshaw, Bo Jackson): the
+  league tables have no stats before 1999 and no draft data before 1980, so the on-field model cannot
+  see them. Kept as measured. Hall of Fame membership and Heisman wins are read from Wikidata to help.
+* **Off-field stories** (Aaron Hernandez, Pat Tillman, Michael Oher, Damar Hamlin, Michael Sam,
+  Colin Kaepernick, Tim Tebow): genuine football figures whose fame comes from events. Kept: a quiz
+  player is likely to remember them.
+* **Coaches who also played** (Sean Payton, Gary Kubiak, Jim Harbaugh, Kliff Kingsbury, Kevin
+  O'Connell): the page is about the coach. Kept; it inflates their player fame somewhat.
+
+Dropped id matches are listed in `validation.json` (`dropped_matches`). Typical case: a Wikidata
+item carries the PFR id of a same-named player from another era (Tommy Davis 1982 vs the 1934 kicker,
+Mike Johnson, Ray Perkins).
+
+## Independent web-search check
+
+Twenty players across the range were searched by name on the open web (search engine results, not
+Wikipedia) and put into three tiers by what came back: *national story* (mainstream features,
+books, TV, podcasts beyond football reference pages), *football coverage* (team-site features,
+football media stories, award coverage) and *reference only* (stat, roster and wiki pages).
+
+| tier | players (z rank in brackets after the final build, see face-validity table) |
+|---|---|
+| national story | Tom Brady, Patrick Mahomes, Travis Kelce, Jerry Rice, Tim Tebow, Ryan Leaf (bust/prison story, podcast series), Jon Dorenbos (America's Got Talent, book) |
+| football coverage | Jakobi Meyers, Tyler Lockett, Josh Hines-Allen (name change made national news), Johnny Hekker (The Ringer, Players' Tribune), Chase Daniel (media analyst), Morgan Cox (Axios, ESPN feature), Nate Newton (SI Vault, NFL 100), Tim Krumrie (SI Vault, Ring of Honor), Ruben Brown (College HOF) |
+| reference only | Dalton Risner (plus charity pieces), Zach Wood, Mohamed Ibrahim (one-game call-up) |
+
+The tiers agree with the z ordering: every "national story" player is above every "reference only"
+player, and the "football coverage" tier sits between. Within-tier disagreements: retired linemen
+with feature coverage but small current pageviews (Krumrie, Newton, Brown) rank below current
+reference-only starters when they were not measured (see weaknesses).
+
+## Known weaknesses
+
+* **Rate limits decide coverage.** The monthly series is fetched for only a few hundred titles per
+  run; most measured players rest on the 60-day count plus a calibration. The 60-day window is
+  in-season (late September to November), which flatters active players and current news; the
+  calibration's recency and era terms correct the average but not individual cases (a player in the
+  news this month is still overrated, a retired great is somewhat underrated).
+* **Unfetched tail is imputed.** Articles the bulk pull did not reach are imputed from sitelinks,
+  statements and on-field features. The imputation is fit on measured players, who are the more
+  famous half, so it is least reliable for obscure pre-1999 players.
+* **Sitelinks are coarse** for low-fame players (most have 1-3), and some substantial articles have
+  sitelink count 1 because nobody translated them.
+* **Pre-1999 on-field data is thin**: no stats before 1999, no draft before 1980, so the on-field
+  model underrates 1970s-80s stars who were not measured.
+* **Name-sharing coaches**: "Jim Mora" in the games table is both Jim E. Mora (Colts 1999-2001) and
+  Jim L. Mora (Falcons, Seahawks); the son's article is used.
+* **College programs** are measured on the "<School> <Mascot> football" article; their 60-day
+  views reflect the current college season (a hot team this year ranks high).
+* **Aliases** come mostly from Wikidata, which is patchy for nicknames; a short hand-made list adds
+  well-known ones Wikidata lacks (Megatron, T.O., Big Ben, The Bus...). Aliases shared by several
+  players (L.T., Mongo, Bubba) are dropped.
+
+## Refresh
+
+`python -m nflq.fame.build` re-runs SPARQL only for missing cache entries (a cold pull is about
+3 minutes: ~26 PFR-prefix queries, ESPN ids, birth-date and title fallbacks, aliases, occupations),
+then fetches only titles not yet in the pageview caches, for at most `--minutes` (default 75).
+At the measured rates (bulk 60-day: about 12,000-17,000 titles/hour; monthly series: about
+250-300 titles/hour) a cold full refresh of the bulk pull takes about 1.5 hours and the monthly
+series for every article would take about 80 hours, which is why it is prioritised.
+`--offline` rebuilds every output from the caches in about 10 seconds.
 
