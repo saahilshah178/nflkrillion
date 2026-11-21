@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 from typing import Any, Callable
 
-from .core import CATEGORIES, DATA, ENTITY_TYPES
+from .core import CATEGORIES, DATA, ENTITY_TYPES, FIRST_COMPLETE_STATS_SEASON
 
 PLAYER_COLS = ["id", "name", "pos", "from", "to", "fame", "alt"]
 SIMPLE_COLS = ["id", "name", "sub", "fame", "alt"]
@@ -203,6 +203,7 @@ def check_question(q: dict[str, Any], universes: dict[str, dict[str, list[Any]]]
 PEYTON, BRADY, BURROW, CAM, ELI, BO = "10346", "19596", "36442", "27939", "22803", "JAC631960"
 DAK, ROMO, AIKMAN, GRONK, MOSS, EDELMAN = "33077", "21678", "104", "27656", "11754", "27150"
 WELKER, RODGERS, FAVRE, BLEDSOE, COVERT = "22427", "23459", "5106", "1361", "3550"
+WARNER = "17200"
 MEMBERSHIP: list[tuple[str, list[str], list[str]]] = [
     ("first-overall-picks", [PEYTON, BURROW, CAM, ELI, BO, AIKMAN, BLEDSOE], [BRADY, RODGERS, FAVRE]),
     ("team-top10-picks:cin", [BURROW], [PEYTON]),
@@ -213,6 +214,8 @@ MEMBERSHIP: list[tuple[str, list[str], list[str]]] = [
     ("qb-started-for:gb", [RODGERS, FAVRE], [BRADY]),
     ("qb-starts:dal", [DAK, ROMO], [BRADY]),
     ("td-from-qb:19596", [GRONK, MOSS, EDELMAN, WELKER], [BRADY, PEYTON]),
+    # stats are scoped from 2001 (1999-2000 miss whole games): Warner's 1999 is out of scope
+    ("season-feat:pass-td:40", [PEYTON, BRADY, RODGERS], [WARNER]),
     ("season-playoff-teams:2007", ["NE", "NYG", "GB", "IND"], ["MIA"]),
     ("season-playoff-teams:2019", ["KC", "SF", "BAL"], ["PIT"]),
 ]
@@ -228,6 +231,8 @@ EXACT: list[tuple[str, str]] = [
     ("team-top10-picks:chi", "SELECT pid FROM draft WHERE pick <= 10 AND fr = 'CHI' AND pid IS NOT NULL"),
     ("season-playoff-teams:2015", "SELECT home_fr FROM games WHERE season = 2015 AND game_type <> 'REG' "
                                   "UNION SELECT away_fr FROM games WHERE season = 2015 AND game_type <> 'REG'"),
+    ("season-feat:pass-td:40", "SELECT pid FROM stats_season WHERE pid IS NOT NULL AND passing_tds >= 40 "
+                               f"AND season >= {FIRST_COMPLETE_STATS_SEASON}"),
 ]
 UNIVERSE_ROWS: list[tuple[str, str, list[Any]]] = [
     ("player", BRADY, ["Tom Brady", "QB", 2000, 2022]),

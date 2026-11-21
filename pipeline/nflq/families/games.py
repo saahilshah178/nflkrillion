@@ -1,9 +1,11 @@
 """Games: starting quarterbacks, playoff runs, Thanksgiving, and franchise results (1999-2026).
 
-Starting quarterbacks come from games.home_qb_id / away_qb_id (nflverse), which
-name the quarterback who started each game. Playoff rounds use game_type
-(WC, DIV, CON, SB). "Since the 1999 season" covers the Super Bowl played in
-January 2000 onwards.
+Starting quarterbacks come from x_qb_start (games.home_qb_id / away_qb_id checked
+against the play-by-play; for the three games missing from the play-by-play,
+core.MISSING_STATS_GAMES, the games-table starter is used as is), so these
+questions are complete from 1999 and keep "since 1999" (core coverage rules).
+Playoff rounds use game_type (WC, DIV, CON, SB). "Since the 1999 season" covers
+the Super Bowl played in January 2000 onwards.
 """
 from __future__ import annotations
 

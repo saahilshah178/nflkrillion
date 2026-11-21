@@ -137,7 +137,9 @@ def test_pbp_aggregates_match_season_stats(ctx):
 def test_brady_td_targets(ctx):
     brady = pid(ctx, "Tom Brady", "QB")
     d = q(f"td-from-qb:{brady}")
-    assert "since 1999" not in d.prompt  # career fully covered (rookie 2000)
+    # career fully covered: rookie 2000 with the Patriots, never on a team of a missing game
+    assert d.prompt == "Name a player who caught a touchdown pass from Tom Brady."
+    assert len(d.answers) == 98  # same set as before the 2001 rescope
     top = sorted(d.answers, key=lambda a: -a.salience)[:5]
     assert {ctx.players[a.id]["name"] for a in top} == {
         "Rob Gronkowski", "Julian Edelman", "Randy Moss", "Wes Welker", "Mike Evans"}
@@ -146,10 +148,11 @@ def test_brady_td_targets(ctx):
     assert len(d.answers) > 80
 
 
-def test_peyton_manning_scoped_since_1999(ctx):
+def test_peyton_manning_scoped_since_2001(ctx):
     pm = pid(ctx, "Peyton Manning", "QB")
     d = q(f"td-from-qb:{pm}")
-    assert d.prompt.endswith("since 1999.")
+    assert d.prompt.endswith("since 2001.")
+    assert d.note.startswith("Regular season and playoffs, 2001-")
     assert {"Marvin Harrison", "Reggie Wayne", "Demaryius Thomas", "Wes Welker"} <= names(ctx, d)
 
 
@@ -222,7 +225,9 @@ def test_single_games(ctx):
 
 
 def test_rookies(ctx):
-    assert {"Edgerrin James", "Ezekiel Elliott", "Saquon Barkley"} <= names(ctx, q("rookie-season:rush-yds:1000"))
+    rush = names(ctx, q("rookie-season:rush-yds:1000"))
+    assert {"Clinton Portis", "Ezekiel Elliott", "Saquon Barkley"} <= rush
+    assert "Edgerrin James" not in rush  # 1999 rookie season is before complete data
     assert {"Justin Herbert", "Andrew Luck"} <= names(ctx, q("rookie-season:pass-yds:3500"))
 
 
@@ -316,3 +321,109 @@ def test_starters_come_from_play_by_play(ctx):
     assert ctx.name(got["2024_10_NYG_CAR"]) == "Bryce Young"  # source says Andy Dalton
     assert ctx.name(got["2024_17_DAL_PHI"]) == "Kenny Pickett"  # Hurts was out with a concussion
     assert ctx.name(got["2020_08_NO_CHI"]) == "Drew Brees"  # Taysom Hill's first-drive gadget snap
+
+
+# ---------------------------------------------------------------------------
+# Coverage: pbp / stats_* miss three regular-season games of 1999-2000
+# ---------------------------------------------------------------------------
+
+# Families built on pbp / stats_* (every prompt scoped from FIRST_COMPLETE_STATS_SEASON), except
+# big-game-tds (playoff games only, all present from 1999) and the games-only age-feat question.
+STATS_FAMILIES = [
+    "td-feats", "non-qb-td-pass", "long-field-goals", "season-feat", "career-since-1999", "league-leader",
+    "team-season-feat", "team-leader", "team-td-pass", "game-feat", "rookie-season", "age-feat",
+]
+CONNECTION_FAMILIES = [
+    "td-from-qb", "td-to-receiver", "td-from-both-qbs", "intercepted-qb", "sacked-qb", "pick-six-of-qb",
+    "threw-int-to", "sacked-by",
+]
+GAMES_ONLY = {"age-feat:qb-start-under-22"}
+EARLY = re.compile(r"\b(1999|2000)\b")
+
+
+def test_missing_games_are_the_documented_ones(ctx):
+    from nflq.families._common import ensure
+
+    ensure(ctx, "x_gap_players")  # asserts every game missing from pbp / stats_week is documented
+    missing = {r["game_id"] for r in ctx.q(
+        "SELECT game_id FROM games WHERE game_id NOT IN (SELECT DISTINCT game_id FROM pbp)")}
+    assert missing <= set(core.MISSING_STATS_GAMES)
+    assert core.FIRST_COMPLETE_STATS_SEASON == 2001
+    rows = ctx.q("SELECT season, fr FROM x_gap_team_seasons ORDER BY season, fr")
+    assert [(r["season"], r["fr"]) for r in rows] == [
+        (1999, "BAL"), (1999, "LA"), (2000, "BUF"), (2000, "KC"), (2000, "LAC"), (2000, "MIA")]
+    # big-game-tds keeps 1999 because no playoff game is missing
+    assert not ctx.q(f"SELECT 1 FROM games WHERE game_type <> 'REG' AND game_id IN {tuple(core.MISSING_STATS_GAMES)}")
+
+
+def test_no_stats_question_claims_1999_or_2000(ctx):
+    from nflq.families._common import stats_complete
+
+    fams = core.load_families()
+    for key in STATS_FAMILIES:
+        for d in fams[key](ctx):
+            if d.id in GAMES_ONLY:
+                assert "since 1999" in d.prompt  # games table only: complete from 1999
+                continue
+            assert not EARLY.search(d.prompt) and not EARLY.search(d.note), (d.id, d.prompt, d.note)
+            assert "since 2001" in d.prompt and "2001-" in d.note, (d.id, d.prompt, d.note)
+    for key in CONNECTION_FAMILIES:
+        for d in fams[key](ctx):
+            anchors = d.id.split(":")[1:]
+            assert not EARLY.search(d.prompt), d.id
+            if all(stats_complete(ctx, a) for a in anchors):
+                # unscoped, and the note's span may start in 1999/2000: every play is present
+                assert "since" not in d.prompt, d.id
+            else:
+                assert d.prompt.endswith(" since 2001."), d.id
+                assert not EARLY.search(d.note), (d.id, d.note)
+    for d in fams["big-game-tds"](ctx):  # playoff-only exception
+        assert d.prompt.endswith("since the 1999 season."), d.id
+
+
+def test_kurt_warner_1999_no_longer_counts(ctx):
+    """Warner's 1999 season (41 TD passes, 4,353 yards officially) misses Week 1 in the data."""
+    warner = pid(ctx, "Kurt Warner", "QB")
+    fams = core.load_families()
+    for key in STATS_FAMILIES + CONNECTION_FAMILIES:
+        for d in fams[key](ctx):
+            if d.id in GAMES_ONLY:
+                continue
+            assert "since 1999" not in d.prompt, d.id
+            for a in d.answers:
+                if a.id == warner:
+                    assert not EARLY.search(a.detail), (d.id, a.detail)
+    assert warner not in {a.id for a in q("season-feat:pass-td:40").answers}
+    assert detail(q("season-feat:pass-yds:4500"), warner) == "4,830 yds in 2001 (2x)"  # and 2008
+    assert q(f"td-from-qb:{warner}").prompt.endswith("since 2001.")
+
+
+def test_rams_and_chiefs_players_are_not_fully_covered(ctx):
+    """Debuting in 1999/2000 is not enough when a team-season of a missing game is involved."""
+    from nflq.families._common import ensure, stats_complete
+
+    germaine = pid(ctx, "Joe Germaine", "QB")  # 1999 Rams rookie
+    assert ctx.players[germaine]["rookie"] == 1999 and not stats_complete(ctx, germaine)
+    ensure(ctx, "x_gap_players")
+    for season, fr in [(1999, "LA"), (2000, "KC")]:
+        early = ctx.q("""
+            SELECT DISTINCT r.pid FROM rosters r JOIN players p USING (pid)
+            WHERE r.season = ? AND r.fr = ? AND p.rookie IN (1999, 2000)
+        """, [season, fr])
+        assert early, (season, fr)
+        assert not any(stats_complete(ctx, r["pid"]) for r in early), (season, fr)
+    holt = pid(ctx, "Torry Holt", "WR")  # 1999 Rams rookie
+    assert q(f"td-to-receiver:{holt}").prompt.endswith("since 2001.")
+    assert stats_complete(ctx, pid(ctx, "Donovan McNabb", "QB"))  # 1999 Eagles: complete
+
+
+def test_official_season_corrections(ctx):
+    merriman, dumervil = pid(ctx, "Shawne Merriman"), pid(ctx, "Elvis Dumervil")
+    d = q("season-feat:sacks:17")
+    assert detail(d, merriman) == "17 sacks in 2006"
+    assert pid(ctx, "Joey Porter", "LB") in {a.id for a in d.answers}
+    assert detail(q("league-leader:sacks"), dumervil).startswith("17 sacks in 2009")
+    assert detail(q("season-feat:sacks:15"), pid(ctx, "Jared Allen", "DE")) == "22 sacks in 2011 (2x)"
+    assert detail(q("season-feat:rec-yds:1400"), pid(ctx, "Anquan Boldin")) == "1,402 yds in 2005"
+    assert detail(q("season-feat:pass-yds:5000"), pid(ctx, "Matthew Stafford", "QB")) == "5,038 yds in 2011"
+    assert detail(q("game-feat:pass-yds:450"), pid(ctx, "Matthew Stafford", "QB")).endswith("(3x)")

@@ -1,4 +1,6 @@
-"""Franchise-specific statistical questions for all 32 teams (1999-2026).
+"""Franchise-specific statistical questions for all 32 teams (2001-2026).
+
+From FIRST_COMPLETE_STATS_SEASON: 1999 and 2000 miss whole games (core.MISSING_STATS_GAMES).
 
 Season totals are per player AND team (summed from stats_week), so a player
 traded mid-season only counts what he did for that franchise.
@@ -7,19 +9,21 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from ..core import Answer, Ctx, QuestionDraft, family
+from ..core import FIRST_COMPLETE_STATS_SEASON, Answer, Ctx, QuestionDraft, family
 from ..teams import team_nick
-from ._common import FRANCHISES, LAST_FULL_SEASON, ensure, known, margin_sal, num, plural, recency_sal, sal, span
+from ._common import (FRANCHISES, LAST_FULL_SEASON, SINCE, STATS_SPAN, STATS_SPAN_FULL, ensure, known, margin_sal, num,
+                      plural, recency_sal, sal, span)
 
-NOTE = "Regular season, 1999-2026; only games for that franchise count"
+FIRST = FIRST_COMPLETE_STATS_SEASON
+NOTE = f"Regular season, {STATS_SPAN}; only games for that franchise count"
 
-# key, column, threshold, prompt template ({team} = "the Steelers"), unit, base quality
+# key, column, threshold, prompt template ({team} = "the Steelers", {since} = SINCE), unit, base quality
 TEAM_SEASON_SPECS = [
-    ("rush-yds", "rushing_yards", 1000, "Name a player with a 1,000-yard rushing season for {team} since 1999.", "rush yds", 86),
-    ("rec-yds", "receiving_yards", 1000, "Name a player with a 1,000-yard receiving season for {team} since 1999.", "rec yds", 86),
-    ("pass-yds", "passing_yards", 3500, "Name a quarterback with a 3,500-yard passing season for {team} since 1999.", "pass yds", 82),
-    ("sacks", "def_sacks", 10, "Name a player with a 10-sack season for {team} since 1999.", "sacks", 80),
-    ("def-int", "def_interceptions", 5, "Name a player with 5 or more interceptions in a season for {team} since 1999.", "INTs", 68),
+    ("rush-yds", "rushing_yards", 1000, "Name a player with a 1,000-yard rushing season for {team} {since}.", "rush yds", 86),
+    ("rec-yds", "receiving_yards", 1000, "Name a player with a 1,000-yard receiving season for {team} {since}.", "rec yds", 86),
+    ("pass-yds", "passing_yards", 3500, "Name a quarterback with a 3,500-yard passing season for {team} {since}.", "pass yds", 82),
+    ("sacks", "def_sacks", 10, "Name a player with a 10-sack season for {team} {since}.", "sacks", 80),
+    ("def-int", "def_interceptions", 5, "Name a player with 5 or more interceptions in a season for {team} {since}.", "INTs", 68),
 ]
 
 # key, column, phrase, unit, base quality
@@ -41,7 +45,7 @@ def _fmtv(v, unit: str) -> str:
 def team_season_feat(ctx: Ctx):
     ensure(ctx, "x_pts")
     for key, col, thr, tmpl, unit, q in TEAM_SEASON_SPECS:
-        rows = ctx.q(f"SELECT pid, fr, season, {col} AS v FROM x_pts WHERE {col} >= {thr}")
+        rows = ctx.q(f"SELECT pid, fr, season, {col} AS v FROM x_pts WHERE season >= {FIRST} AND {col} >= {thr}")
         by: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
         for r in rows:
             if known(ctx, r["pid"]):
@@ -54,7 +58,7 @@ def team_season_feat(ctx: Ctx):
                 answers.append(Answer(p, d, round(min(6.0, margin_sal(float(best["v"]), thr) * (1 + 0.35 * (len(rs) - 1))), 3)))
             yield QuestionDraft(
                 id=f"team-season-feat:{key}:{thr}:{fr.lower()}",
-                prompt=tmpl.format(team=f"the {team_nick(fr)}"),
+                prompt=tmpl.format(team=f"the {team_nick(fr)}", since=SINCE),
                 note=NOTE,
                 family="team-season-feat",
                 category="stats",
@@ -68,7 +72,8 @@ def team_leader(ctx: Ctx):
     ensure(ctx, "x_pts")
     for key, col, phrase, unit, q in TEAM_LEADER_SPECS:
         rows = ctx.q(f"""
-            WITH m AS (SELECT fr, season, max({col}) AS mx FROM x_pts WHERE season <= {LAST_FULL_SEASON} GROUP BY ALL)
+            WITH m AS (SELECT fr, season, max({col}) AS mx FROM x_pts
+                       WHERE season BETWEEN {FIRST} AND {LAST_FULL_SEASON} GROUP BY ALL)
             SELECT x.pid, x.fr, x.season, x.{col} AS v
             FROM x_pts x JOIN m ON x.fr = m.fr AND x.season = m.season AND x.{col} = m.mx AND m.mx > 0
             ORDER BY x.season
@@ -90,8 +95,8 @@ def team_leader(ctx: Ctx):
                 answers.append(Answer(p, d, round(min(6.0, s), 3)))
             yield QuestionDraft(
                 id=f"team-leader:{key}:{fr.lower()}",
-                prompt=f"Name a player who led the {team_nick(fr)} in {phrase} in a season since 1999.",
-                note=f"Regular season, 1999-{LAST_FULL_SEASON}; ties count",
+                prompt=f"Name a player who led the {team_nick(fr)} in {phrase} in a season {SINCE}.",
+                note=f"Regular season, {STATS_SPAN_FULL}; ties count",
                 family="team-leader",
                 category="stats",
                 answers=answers,
@@ -102,7 +107,7 @@ def team_leader(ctx: Ctx):
 @family("team-td-pass")
 def team_td_pass(ctx: Ctx):
     ensure(ctx, "x_tdp")
-    rows = ctx.q("SELECT passer AS pid, off AS fr, season FROM x_tdp")
+    rows = ctx.q(f"SELECT passer AS pid, off AS fr, season FROM x_tdp WHERE season >= {FIRST}")
     by: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(list))
     for r in rows:
         if known(ctx, r["pid"]) and r["fr"]:
@@ -110,8 +115,8 @@ def team_td_pass(ctx: Ctx):
     for fr in FRANCHISES:
         yield QuestionDraft(
             id=f"team-td-pass:{fr.lower()}",
-            prompt=f"Name a player who threw a touchdown pass for the {team_nick(fr)} since 1999.",
-            note="Regular season and playoffs, 1999-2026",
+            prompt=f"Name a player who threw a touchdown pass for the {team_nick(fr)} {SINCE}.",
+            note=f"Regular season and playoffs, {STATS_SPAN}",
             family="team-td-pass",
             category="stats",
             answers=[Answer(p, f"{plural(len(ss), 'TD pass', 'TD passes')}, {span(min(ss), max(ss))}", sal(len(ss), 10))

@@ -7,9 +7,13 @@ play-by-play scan.
 Scoping conventions used by every family built on these tables:
   * "Regular season and playoffs" unless a prompt says otherwise; the note says
     which, with the season range the data covers.
-  * A player-to-player question is unscoped only when the anchor player's whole
-    career is inside the data (players.rookie >= 1999); otherwise the prompt says
-    "since 1999".
+  * pbp / stats_* miss three regular-season games of 1999-2000 (core.MISSING_STATS_GAMES),
+    so questions built on them say SINCE ("since 2001") and filter
+    season >= FIRST_COMPLETE_STATS_SEASON. Questions built only on games (starters,
+    results, coaches) are complete from 1999, and so are playoff-only questions.
+  * A player-to-player question built on pbp is unscoped only when every game of the
+    anchor's career is in the data (stats_complete); otherwise the prompt says SINCE
+    and only plays from FIRST_COMPLETE_STATS_SEASON count.
   * 2026 is in progress: "led the league / the team in a season" questions stop
     at the last finished season.
 """
@@ -19,11 +23,15 @@ import math
 import re
 from typing import Any, Iterable
 
-from ..core import CURRENT_SEASON, FIRST_STATS_SEASON, Ctx
+from ..core import CURRENT_SEASON, FIRST_COMPLETE_STATS_SEASON, FIRST_STATS_SEASON, MISSING_STATS_GAMES, Ctx
 from ..teams import TEAMS
 
 LAST_FULL_SEASON = CURRENT_SEASON - 1
 FRANCHISES = sorted(TEAMS)
+# Scope phrase and season range of every question built on pbp / stats_* (complete data only).
+SINCE = f"since {FIRST_COMPLETE_STATS_SEASON}"
+STATS_SPAN = f"{FIRST_COMPLETE_STATS_SEASON}-{CURRENT_SEASON}"
+STATS_SPAN_FULL = f"{FIRST_COMPLETE_STATS_SEASON}-{LAST_FULL_SEASON}"
 
 
 # ---------------------------------------------------------------------------
@@ -108,9 +116,41 @@ def known(ctx: Ctx, pid: str | None) -> bool:
 
 
 def full_career(ctx: Ctx, pid: str) -> bool:
-    """True when the player's whole NFL career is inside the stats data (debut 1999 or later)."""
+    """True when the player's whole NFL career is inside the games table (debut 1999 or later).
+
+    For questions built only on `games` (starters, results). Questions built on pbp / stats_*
+    use stats_complete instead.
+    """
     r = ctx.players.get(pid)
     return bool(r) and r["rookie"] is not None and r["rookie"] >= FIRST_STATS_SEASON and r["rookie"] != 1974
+
+
+def stats_complete(ctx: Ctx, pid: str) -> bool:
+    """True when every game of the player's career is in pbp / stats_*.
+
+    That is: first season FIRST_COMPLETE_STATS_SEASON or later, or first season 1999/2000
+    and never with a team in one of the team-seasons of the MISSING_STATS_GAMES (1999 Rams
+    and Ravens; 2000 Chargers, Chiefs, Bills and Dolphins), by any roster listing (any
+    status, so a player cut before the game still counts as affected) or any stats_week row
+    for that team and season. Anyone who played in a missing game was on one of its two
+    teams that season, so for a complete player every play he was part of is present, and
+    a question anchored on him is exact without a scope phrase whoever the other player is.
+    """
+    if not full_career(ctx, pid):
+        return False
+    if ctx.players[pid]["rookie"] >= FIRST_COMPLETE_STATS_SEASON:
+        return True
+    return pid not in gap_players(ctx)
+
+
+def gap_players(ctx: Ctx) -> set[str]:
+    """pids with a roster listing or a stats_week row for a team-season of a missing game."""
+    cached = getattr(ctx, "_gap_pids", None)
+    if cached is None:
+        ensure(ctx, "x_gap_players")
+        cached = {r[0] for r in ctx.con.execute("SELECT pid FROM x_gap_players").fetchall()}
+        ctx._gap_pids = cached
+    return cached
 
 
 def short(ctx: Ctx, pid: str) -> str:
@@ -147,6 +187,37 @@ def ensure(ctx: Ctx, *names: str) -> None:
             continue
         _BUILDERS[name](ctx)
         have.add(name)
+
+
+@table("x_gap_players")
+def _x_gap_players(ctx: Ctx) -> None:
+    """Players of the team-seasons whose games are missing from pbp / stats_* (see stats_complete).
+
+    Also checks the gap itself: every game missing from pbp must be one of MISSING_STATS_GAMES,
+    from before FIRST_COMPLETE_STATS_SEASON, and a regular-season game (playoff-only questions
+    rely on that). Fewer missing games (a fixed source) is fine: the rules stay exact.
+    """
+    ids = ", ".join(f"'{g}'" for g in MISSING_STATS_GAMES)
+    missing = ctx.q("""
+        SELECT game_id, season, game_type FROM games
+        WHERE game_id NOT IN (SELECT DISTINCT game_id FROM pbp)
+           OR game_id NOT IN (SELECT DISTINCT game_id FROM stats_week WHERE game_id IS NOT NULL)
+    """)
+    for g in missing:
+        assert g["game_id"] in MISSING_STATS_GAMES, f"{g['game_id']} is missing from play-by-play: update core.MISSING_STATS_GAMES"
+        assert g["season"] < FIRST_COMPLETE_STATS_SEASON and g["game_type"] == "REG", g
+    ctx.con.execute(f"""
+        CREATE TEMP TABLE IF NOT EXISTS x_gap_team_seasons AS
+        SELECT season, home_fr AS fr FROM games WHERE game_id IN ({ids})
+        UNION SELECT season, away_fr FROM games WHERE game_id IN ({ids})
+    """)
+    assert ctx.con.execute("SELECT count(*) FROM x_gap_team_seasons").fetchone()[0] == 2 * len(MISSING_STATS_GAMES)
+    ctx.con.execute("""
+        CREATE TEMP TABLE IF NOT EXISTS x_gap_players AS
+        SELECT DISTINCT r.pid FROM rosters r JOIN x_gap_team_seasons g USING (season, fr) WHERE r.pid IS NOT NULL
+        UNION
+        SELECT DISTINCT s.pid FROM stats_week s JOIN x_gap_team_seasons g USING (season, fr) WHERE s.pid IS NOT NULL
+    """)
 
 
 @table("x_tdp")
