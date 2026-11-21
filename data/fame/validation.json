@@ -1,0 +1,1417 @@
+{
+ "report": {
+  "calibration": {
+   "n": 35,
+   "r2": 0.7250815715275488,
+   "resid_sd": 0.21140295753898436,
+   "mae": 0.1541268498744632,
+   "simple_r2": 0.32520454521135755
+  },
+  "sitelink_fit": [
+   0.8688006240126825,
+   3.1200652949195193
+  ],
+  "other_career_adjusted": [
+   [
+    "Colin Allred",
+    "politician"
+   ],
+   [
+    "Terry Crews",
+    "actor, film actor, film producer, television actor, voice actor"
+   ],
+   [
+    "Fred Dryer",
+    "actor, film actor, film director, screenwriter, television actor"
+   ],
+   [
+    "Willie Gault",
+    "actor"
+   ],
+   [
+    "Bill Goldberg",
+    "actor, film actor, film producer, professional wrestler, television actor"
+   ],
+   [
+    "Anthony Gonzalez",
+    "politician"
+   ],
+   [
+    "Brad Henke",
+    "film actor, television actor"
+   ],
+   [
+    "Josh Hokit",
+    "mixed martial arts fighter"
+   ],
+   [
+    "Suge Knight",
+    "composer, rapper, record producer"
+   ],
+   [
+    "Ed Marinaro",
+    "actor, television actor"
+   ],
+   [
+    "Matt Mitrione",
+    "mixed martial arts fighter"
+   ],
+   [
+    "Quinn Ojinnaka",
+    "professional wrestler"
+   ],
+   [
+    "Jesse Palmer",
+    "reality television participant"
+   ],
+   [
+    "William Perry",
+    "professional wrestler"
+   ],
+   [
+    "Tom Pestock",
+    "boxer, professional wrestler"
+   ],
+   [
+    "Brian Pillman",
+    "actor, professional wrestler"
+   ],
+   [
+    "Bob Sapp",
+    "actor, boxer, film actor, mixed martial arts fighter, professional wrestler"
+   ],
+   [
+    "Heath Shuler",
+    "politician"
+   ],
+   [
+    "Bubba Smith",
+    "actor, film actor, television actor"
+   ],
+   [
+    "Scott Turner",
+    "politician"
+   ],
+   [
+    "John David Washington",
+    "actor, film actor, television actor"
+   ],
+   [
+    "Brennan Williams",
+    "YouTuber, professional wrestler"
+   ]
+  ],
+  "full_model": {
+   "n": 2921,
+   "r2": 0.8472249630052939,
+   "resid_sd": 0.160146911330853,
+   "mae": 0.1211665205511676
+  },
+  "field_model": {
+   "n": 2921,
+   "r2": 0.5712702555214177,
+   "resid_sd": 0.2682774538075689,
+   "mae": 0.19953795283488163
+  },
+  "full_importance": [
+   [
+    "l_sl",
+    0.264
+   ],
+   [
+    "pos_WR",
+    -0.082
+   ],
+   [
+    "l_st",
+    0.074
+   ],
+   [
+    "pos_OL",
+    -0.068
+   ],
+   [
+    "pos_RB",
+    -0.066
+   ],
+   [
+    "active",
+    0.065
+   ],
+   [
+    "pos_DL",
+    -0.064
+   ],
+   [
+    "pos_TE",
+    -0.057
+   ],
+   [
+    "l_fppr",
+    0.048
+   ],
+   [
+    "pos_LB",
+    -0.047
+   ],
+   [
+    "l_games",
+    -0.043
+   ],
+   [
+    "pos_DB",
+    -0.042
+   ]
+  ],
+  "field_importance": [
+   [
+    "l_fppr",
+    0.249
+   ],
+   [
+    "l_games",
+    -0.12
+   ],
+   [
+    "recency",
+    -0.115
+   ],
+   [
+    "l_wav",
+    0.104
+   ],
+   [
+    "l_fppr_best",
+    -0.098
+   ],
+   [
+    "active",
+    0.087
+   ],
+   [
+    "l_snaps",
+    0.084
+   ],
+   [
+    "l_post",
+    0.081
+   ],
+   [
+    "pos_SPEC",
+    0.07
+   ],
+   [
+    "pos_WR",
+    -0.062
+   ],
+   [
+    "l_pick",
+    -0.059
+   ],
+   [
+    "l_qbstarts",
+    0.056
+   ]
+  ],
+  "measured_quantiles": {
+   "q10": 4.384921862699006,
+   "q25": 4.600150522454854,
+   "q50": 4.84282561213025,
+   "q90": 5.3889089834148765
+  },
+  "no_article_anchor": 4.047402132130719,
+  "counts": {
+   "players": 24871,
+   "wikidata": 23118,
+   "article": 21883,
+   "monthly": 35,
+   "views60_only": 2886,
+   "measured": 2921,
+   "imputed_article": 18962,
+   "imputed_item": 1235,
+   "imputed_field": 1753,
+   "match_how": {
+    "pfr": 21857,
+    "name_dob": 1238,
+    "espn": 23
+   }
+  },
+  "entity_counts": {
+   "teams": {
+    "n": 32,
+    "monthly": 32,
+    "views60": 0,
+    "imputed": 0
+   },
+   "coaches": {
+    "n": 179,
+    "monthly": 0,
+    "views60": 178,
+    "imputed": 1
+   },
+   "colleges": {
+    "n": 160,
+    "monthly": 0,
+    "views60": 160,
+    "imputed": 0
+   }
+  }
+ },
+ "dropped_matches": [
+  {
+   "pid": "384",
+   "name": "Charles Anthony",
+   "qid": "Q108051002",
+   "title": "Charles Anthony (American football)",
+   "why": "pfr id match but birth dates 1969-10-12 vs ['1952-07-10']"
+  },
+  {
+   "pid": "742",
+   "name": "Rudy Barber",
+   "qid": "Q7377576",
+   "title": "Rudy Barber",
+   "why": "pfr id match but birth dates 1971-09-21 vs ['1944-12-24']"
+  },
+  {
+   "pid": "24006",
+   "name": "Tommy Davis",
+   "qid": "Q7819345",
+   "title": "Tommy Davis (kicker)",
+   "why": "pfr id match but birth dates 1982-10-18 vs ['1934-10-13']"
+  },
+  {
+   "pid": "37349",
+   "name": "Kellen Diesch",
+   "qid": "Q111784789",
+   "title": "Kellen Diesch",
+   "why": "pfr id match but birth dates 1997-08-23 vs ['2000-01-01']"
+  },
+  {
+   "pid": "DOU173035",
+   "name": "Glenn Doughty",
+   "qid": "Q5568780",
+   "title": "Glenn Doughty",
+   "why": "pfr id match but birth dates 1947-01-30 vs ['1951-01-30']"
+  },
+  {
+   "pid": "40714",
+   "name": "Luke Felix-Fualalo",
+   "qid": "Q136735999",
+   "title": "Luke Felix-Fualalo",
+   "why": "pfr id match but birth dates 2000-02-02 vs ['2002-02-02']"
+  },
+  {
+   "pid": "20395",
+   "name": "Richmond Flowers",
+   "qid": "Q7330827",
+   "title": "Richmond Flowers Jr.",
+   "why": "pfr id match but birth dates 1978-05-04 vs ['1947-06-13']"
+  },
+  {
+   "pid": "5415",
+   "name": "Fred Ford",
+   "qid": "Q5495161",
+   "title": "Fred Ford (American football)",
+   "why": "pfr id match but birth dates 1973-01-02 vs ['1938-03-30']"
+  },
+  {
+   "pid": "23902",
+   "name": "Kevin Hobbs",
+   "qid": "Q108054109",
+   "title": null,
+   "why": "pfr id match but birth dates 1983-04-30 vs ['1986-11-08']"
+  },
+  {
+   "pid": "23484",
+   "name": "Marcus Johnson",
+   "qid": "Q3846690",
+   "title": "Marcus Johnson (offensive lineman)",
+   "why": "pfr id match but birth dates 1981-12-01 vs ['1984-07-12']"
+  },
+  {
+   "pid": "23392",
+   "name": "Mike Johnson",
+   "qid": "Q18001383",
+   "title": "Mike Johnson (cornerback)",
+   "why": "pfr id match but birth dates 1982-03-26 vs ['1943-10-07']"
+  },
+  {
+   "pid": "36137",
+   "name": "Azur Kamara",
+   "qid": "Q108055357",
+   "title": "Azur Kamara",
+   "why": "pfr id match but birth dates 1998-09-26 vs ['1996-01-01']"
+  },
+  {
+   "pid": "KIM069215",
+   "name": "Bruce Kimball",
+   "qid": "Q108053842",
+   "title": null,
+   "why": "pfr id match but birth dates 1956-08-19 vs ['1959-08-19']"
+  },
+  {
+   "pid": "31673",
+   "name": "Mike Lee",
+   "qid": "Q108055195",
+   "title": null,
+   "why": "pfr id match but birth dates 1991-06-26 vs ['1951-08-31']"
+  },
+  {
+   "pid": "40519",
+   "name": "Clarence Lewis",
+   "qid": "Q130572368",
+   "title": "Clarence Lewis (American football)",
+   "why": "pfr id match but birth dates 2000-12-08 vs ['2003-01-01']"
+  },
+  {
+   "pid": "28991",
+   "name": "Mike McCabe",
+   "qid": "Q108051118",
+   "title": null,
+   "why": "pfr id match but birth dates 1989-01-19 vs ['1991-02-13']"
+  },
+  {
+   "pid": "28318",
+   "name": "David Mims",
+   "qid": "Q108053363",
+   "title": null,
+   "why": "pfr id match but birth dates 1988-05-18 vs ['1983-07-27']"
+  },
+  {
+   "pid": "27342",
+   "name": "Michael Moore",
+   "qid": "Q6832892",
+   "title": "Michael Moore (offensive lineman)",
+   "why": "pfr id match but birth dates 1986-04-06 vs ['1976-11-01']"
+  },
+  {
+   "pid": "38593",
+   "name": "Olu Oluwatimi",
+   "qid": "Q113357075",
+   "title": "Olu Oluwatimi",
+   "why": "pfr id match but birth dates 1999-08-05 vs ['2002-01-01']"
+  },
+  {
+   "pid": "23089",
+   "name": "Ray Perkins",
+   "qid": "Q7297939",
+   "title": "Ray Perkins",
+   "why": "pfr id match but birth dates 1982-11-06 vs ['1941-02-06', '1941-11-06']"
+  },
+  {
+   "pid": "38427",
+   "name": "Thyrick Pitts",
+   "qid": "Q130358274",
+   "title": "Thyrick Pitts",
+   "why": "pfr id match but birth dates 2001-04-08 vs ['1999-04-08']"
+  },
+  {
+   "pid": "22928",
+   "name": "Keiwan Ratliff",
+   "qid": "Q3194800",
+   "title": "Keiwan Ratliff",
+   "why": "pfr id match but birth dates 1981-04-19 vs ['1974-04-19']"
+  },
+  {
+   "pid": "22928",
+   "name": "Keiwan Ratliff",
+   "qid": "Q3194800",
+   "title": "Keiwan Ratliff",
+   "why": "espn id match but birth dates 1981-04-19 vs ['1974-04-19']"
+  },
+  {
+   "pid": "26567",
+   "name": "Mike Reilly",
+   "qid": "Q6848537",
+   "title": "Mike Reilly (1960s linebacker)",
+   "why": "pfr id match but birth dates 1985-01-01 vs ['1942-03-27']"
+  },
+  {
+   "pid": "20191",
+   "name": "Kendrick Rogers",
+   "qid": "Q130378112",
+   "title": "Kendrick Rogers",
+   "why": "pfr id match but birth dates 1976-10-10 vs ['1997-08-07']"
+  },
+  {
+   "pid": "29486",
+   "name": "Tray Session",
+   "qid": "Q108055167",
+   "title": null,
+   "why": "pfr id match but birth dates 1989-07-18 vs ['1987-03-16']"
+  },
+  {
+   "pid": "26843",
+   "name": "Jack Simmons",
+   "qid": "Q14951418",
+   "title": "Jack Simmons (American football)",
+   "why": "pfr id match but birth dates 1986-02-21 vs ['1924-10-08']"
+  },
+  {
+   "pid": "20895",
+   "name": "Chris Smith",
+   "qid": "Q130341772",
+   "title": "Chris Smith (defensive tackle)",
+   "why": "pfr id match but birth dates 1979-10-09 vs ['1999-12-15']"
+  },
+  {
+   "pid": "41007",
+   "name": "Gary Smith III",
+   "qid": "Q27107120",
+   "title": "Garrison Smith",
+   "why": "pfr id match but birth dates 2001-11-01 vs ['1991-10-09']"
+  },
+  {
+   "pid": "21466",
+   "name": "Joe Smith",
+   "qid": "Q108053060",
+   "title": null,
+   "why": "pfr id match but birth dates 1979-08-26 vs ['1922-07-23']"
+  },
+  {
+   "pid": "37005",
+   "name": "Tommy Tremble",
+   "qid": "Q104848769",
+   "title": "Tommy Tremble",
+   "why": "pfr id match but birth dates 2000-06-02 vs ['1998-06-02']"
+  },
+  {
+   "pid": "37005",
+   "name": "Tommy Tremble",
+   "qid": "Q104848769",
+   "title": "Tommy Tremble",
+   "why": "espn id match but birth dates 2000-06-02 vs ['1998-06-02']"
+  },
+  {
+   "pid": "23664",
+   "name": "Jimmy Verdon",
+   "qid": "Q108053827",
+   "title": null,
+   "why": "pfr id match but birth dates 1981-11-04 vs ['1984-11-04']"
+  },
+  {
+   "pid": "26974",
+   "name": "Bobby Williams",
+   "qid": "Q28059272",
+   "title": "Bobby Williams (defensive back)",
+   "why": "pfr id match but birth dates 1985-11-26 vs ['1942-02-28']"
+  },
+  {
+   "pid": "30944",
+   "name": "Dominique Williams",
+   "qid": "Q108053407",
+   "title": null,
+   "why": "pfr id match but birth dates 1990-09-02 vs ['1992-10-06']"
+  },
+  {
+   "pid": "26616",
+   "name": "Johnny Williams",
+   "qid": "Q6267910",
+   "title": "Johnny Williams (American football)",
+   "why": "pfr id match but birth dates 1986-02-20 vs ['1927-06-30']"
+  },
+  {
+   "pid": "26445",
+   "name": "Willie Williams",
+   "qid": "Q8021361",
+   "title": "Willie Williams (cornerback, born 1942)",
+   "why": "pfr id match but birth dates 1984-09-19 vs ['1941-12-29', '1942-12-29']"
+  },
+  {
+   "pid": "38674",
+   "name": "Divaad Wilson",
+   "qid": "Q123571157",
+   "title": "Divaad Wilson",
+   "why": "pfr id match but birth dates 2000-01-26 vs ['1990-01-26']"
+  },
+  {
+   "pid": "WOO547869",
+   "name": "Pete Woods",
+   "qid": "Q121907733",
+   "title": "Peter Woods (American football)",
+   "why": "pfr id match but birth dates 1955-11-29 vs ['2005-03-05']"
+  },
+  {
+   "pid": "18418",
+   "name": "Glenn Young",
+   "qid": "Q5569192",
+   "title": "Glenn Young",
+   "why": "pfr id match but birth dates 1975-09-10 vs ['1929-12-22']"
+  },
+  {
+   "pid": "32033",
+   "name": "Yannik Cudjoe-Virgil",
+   "qid": "Q108050411,Q24151053",
+   "title": "",
+   "why": "several Wikidata people share name and birth date"
+  },
+  {
+   "pid": "30820",
+   "name": "Ricky Heimuli",
+   "qid": "Q18637450,Q108052594",
+   "title": "",
+   "why": "several Wikidata people share name and birth date"
+  },
+  {
+   "pid": "32539",
+   "name": "Ryan Brown",
+   "qid": "Q29613715",
+   "title": "Richie Brown",
+   "why": "item shared by pids ['33423', '32539']"
+  },
+  {
+   "pid": "PEL207644",
+   "name": "Joseph Pellegrini",
+   "qid": "Q14950021",
+   "title": "Joe Pellegrini (offensive lineman)",
+   "why": "item shared by pids ['PEL207644', 'PEL311466']"
+  },
+  {
+   "pid": "PEL311466",
+   "name": "Joe Pellegrini Jr.",
+   "qid": "Q14950021",
+   "title": "Joe Pellegrini (offensive lineman)",
+   "why": "item shared by pids ['PEL207644', 'PEL311466']"
+  },
+  {
+   "pid": "12925",
+   "name": "Joe Phillips",
+   "qid": "Q6211793",
+   "title": "Joe Phillips (American football)",
+   "why": "item shared by pids ['12925', 'PHI392340']"
+  },
+  {
+   "pid": "PHI392340",
+   "name": "Joe Phillips",
+   "qid": "Q6211793",
+   "title": "Joe Phillips (American football)",
+   "why": "item shared by pids ['12925', 'PHI392340']"
+  },
+  {
+   "pid": "17918",
+   "name": "Robert Williams",
+   "qid": "Q7351124",
+   "title": "Robert Williams (defensive back, born 1962)",
+   "why": "item shared by pids ['17918', 'WIL502420']"
+  },
+  {
+   "pid": "WIL502420",
+   "name": "Robert Williams",
+   "qid": "Q7351124",
+   "title": "Robert Williams (defensive back, born 1962)",
+   "why": "item shared by pids ['17918', 'WIL502420']"
+  },
+  {
+   "pid": "1886",
+   "name": "Chad Brown",
+   "qid": "Q5066181",
+   "title": "Chad Brown (linebacker)",
+   "why": "item shared by pids ['1886', '1887']"
+  },
+  {
+   "pid": "1887",
+   "name": "Chad Brown",
+   "qid": "Q5066181",
+   "title": "Chad Brown (linebacker)",
+   "why": "item shared by pids ['1886', '1887']"
+  },
+  {
+   "pid": "GRI320892",
+   "name": "Steve Griffin",
+   "qid": "Q17612357",
+   "title": "Steve Griffin",
+   "why": "item shared by pids ['GRI320892', 'GRI339768']"
+  },
+  {
+   "pid": "GRI339768",
+   "name": "Steve Griffin",
+   "qid": "Q17612357",
+   "title": "Steve Griffin",
+   "why": "item shared by pids ['GRI320892', 'GRI339768']"
+  }
+ ],
+ "face": [
+  {
+   "player": "Tom Brady",
+   "note": "",
+   "pos": "QB",
+   "years": "2000-2022",
+   "z": 6.7475328301,
+   "rank": 1,
+   "source": "monthly",
+   "views12": 3644885.0,
+   "views_all": 7290979.94117647,
+   "sitelinks": 60.0
+  },
+  {
+   "player": "Aaron Rodgers",
+   "note": "",
+   "pos": "QB",
+   "years": "2005-2026",
+   "z": 6.4966846704,
+   "rank": 3,
+   "source": "monthly",
+   "views12": 2787404.0,
+   "views_all": 3829274.7352941176,
+   "sitelinks": 37.0
+  },
+  {
+   "player": "Patrick Mahomes",
+   "note": "",
+   "pos": "QB",
+   "years": "2017-2026",
+   "z": 6.472087424,
+   "rank": 4,
+   "source": "monthly",
+   "views12": 1898974.0,
+   "views_all": 4311584.294117647,
+   "sitelinks": 36.0
+  },
+  {
+   "player": "Travis Kelce",
+   "note": "",
+   "pos": "TE",
+   "years": "2013-2026",
+   "z": 6.439995579,
+   "rank": 5,
+   "source": "monthly",
+   "views12": 3026771.0,
+   "views_all": 3072415.7647058824,
+   "sitelinks": 33.0
+  },
+  {
+   "player": "Peyton Manning",
+   "note": "",
+   "pos": "QB",
+   "years": "1998-2015",
+   "z": 6.3859789424,
+   "rank": 6,
+   "source": "monthly",
+   "views12": 1604630.0,
+   "views_all": 2929618.1470588236,
+   "sitelinks": 45.0
+  },
+  {
+   "player": "Tim Tebow",
+   "note": "Tebow",
+   "pos": "QB",
+   "years": "2010-2012",
+   "z": 6.2676394443,
+   "rank": 9,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 25.0
+  },
+  {
+   "player": "Colin Kaepernick",
+   "note": "",
+   "pos": "QB",
+   "years": "2011-2016",
+   "z": 6.2438206243,
+   "rank": 11,
+   "source": "monthly",
+   "views12": 1024438.0,
+   "views_all": 2321669.382352941,
+   "sitelinks": 36.0
+  },
+  {
+   "player": "Jerry Rice",
+   "note": "",
+   "pos": "WR",
+   "years": "1985-2004",
+   "z": 6.1837437481,
+   "rank": 13,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 38.0
+  },
+  {
+   "player": "Lamar Jackson",
+   "note": "",
+   "pos": "QB",
+   "years": "2018-2026",
+   "z": 6.1264994768,
+   "rank": 17,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 23.0
+  },
+  {
+   "player": "Josh Allen",
+   "note": "Bills QB",
+   "pos": "QB",
+   "years": "2018-2026",
+   "z": 6.093314727,
+   "rank": 23,
+   "source": "monthly",
+   "views12": 2804027.0,
+   "views_all": 956187.0882352941,
+   "sitelinks": 21.0
+  },
+  {
+   "player": "Adrian Peterson",
+   "note": "Vikings RB",
+   "pos": "RB",
+   "years": "2007-2021",
+   "z": 6.0239971853,
+   "rank": 33,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 23.0
+  },
+  {
+   "player": "Justin Tucker",
+   "note": "",
+   "pos": "K",
+   "years": "2012-2026",
+   "z": 5.9303821243,
+   "rank": 45,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 16.0
+  },
+  {
+   "player": "Randy Moss",
+   "note": "",
+   "pos": "WR",
+   "years": "1998-2012",
+   "z": 5.8982512662,
+   "rank": 52,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 19.0
+  },
+  {
+   "player": "Dan Marino",
+   "note": "",
+   "pos": "QB",
+   "years": "1983-1999",
+   "z": 5.8802936293,
+   "rank": 59,
+   "source": "monthly",
+   "views12": 548011.0,
+   "views_all": 748249.2352941176,
+   "sitelinks": 33.0
+  },
+  {
+   "player": "Chad Johnson",
+   "note": "",
+   "pos": "WR",
+   "years": "2001-2011",
+   "z": 5.8750532497,
+   "rank": 61,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 20.0
+  },
+  {
+   "player": "Johnny Manziel",
+   "note": "",
+   "pos": "QB",
+   "years": "2014-2015",
+   "z": 5.8109274052,
+   "rank": 77,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 12.0
+  },
+  {
+   "player": "Walter Payton",
+   "note": "",
+   "pos": "RB",
+   "years": "1975-1987",
+   "z": 5.7911618202,
+   "rank": 83,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 21.0
+  },
+  {
+   "player": "Saquon Barkley",
+   "note": "",
+   "pos": "RB",
+   "years": "2018-2026",
+   "z": 5.7848341292,
+   "rank": 87,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 15.0
+  },
+  {
+   "player": "Aaron Donald",
+   "note": "",
+   "pos": "DE",
+   "years": "2014-2026",
+   "z": 5.7289301857,
+   "rank": 95,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 16.0
+  },
+  {
+   "player": "Lawrence Taylor",
+   "note": "",
+   "pos": "OLB",
+   "years": "1981-1993",
+   "z": 5.6812868427,
+   "rank": 116,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 26.0
+  },
+  {
+   "player": "Justin Jefferson",
+   "note": "",
+   "pos": "WR",
+   "years": "2020-2026",
+   "z": 5.6708325928,
+   "rank": 120,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 15.0
+  },
+  {
+   "player": "Barry Sanders",
+   "note": "",
+   "pos": "RB",
+   "years": "1989-1998",
+   "z": 5.5830412557,
+   "rank": 160,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 20.0
+  },
+  {
+   "player": "Jason Kelce",
+   "note": "",
+   "pos": "C",
+   "years": "2011-2023",
+   "z": 5.5717209514,
+   "rank": 162,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 15.0
+  },
+  {
+   "player": "Tyler Lockett",
+   "note": "mid-level starter",
+   "pos": "WR",
+   "years": "2015-2025",
+   "z": 5.4489957296,
+   "rank": 235,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 8.0
+  },
+  {
+   "player": "Ryan Leaf",
+   "note": "",
+   "pos": "QB",
+   "years": "1998-2001",
+   "z": 5.4467476255,
+   "rank": 237,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 8.0
+  },
+  {
+   "player": "Chase Daniel",
+   "note": "backup QB",
+   "pos": "QB",
+   "years": "2009-2022",
+   "z": 5.2271258932,
+   "rank": 519,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 7.0
+  },
+  {
+   "player": "Josh Hines-Allen",
+   "note": "Jaguars edge, same name",
+   "pos": "DE",
+   "years": "2019-2026",
+   "z": 5.1614830844,
+   "rank": 647,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 9.0
+  },
+  {
+   "player": "Johnny Hekker",
+   "note": "punter",
+   "pos": "P",
+   "years": "2012-2026",
+   "z": 5.101232111,
+   "rank": 779,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 7.0
+  },
+  {
+   "player": "Jonnu Smith",
+   "note": "mid-level starter",
+   "pos": "TE",
+   "years": "2017-2026",
+   "z": 5.0680172892,
+   "rank": 854,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 7.0
+  },
+  {
+   "player": "Jakobi Meyers",
+   "note": "mid-level starter",
+   "pos": "WR",
+   "years": "2019-2026",
+   "z": 5.0463661748,
+   "rank": 913,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 6.0
+  },
+  {
+   "player": "Morgan Cox",
+   "note": "long snapper",
+   "pos": "LS",
+   "years": "2010-2026",
+   "z": 4.8923177284,
+   "rank": 1369,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 9.0
+  },
+  {
+   "player": "Adrian Peterson",
+   "note": "Bears RB, same name",
+   "pos": "RB",
+   "years": "2002-2009",
+   "z": 4.8651101399,
+   "rank": 1469,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 6.0
+  },
+  {
+   "player": "Jon Dorenbos",
+   "note": "long snapper (also a magician)",
+   "pos": "LS",
+   "years": "2003-2016",
+   "z": 4.8478164933,
+   "rank": 1530,
+   "source": "imputed_article",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 6.0
+  },
+  {
+   "player": "Dalton Risner",
+   "note": "starting guard",
+   "pos": "G",
+   "years": "2019-2026",
+   "z": 4.7028548749,
+   "rank": 2222,
+   "source": "views60",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 6.0
+  },
+  {
+   "player": "Nate Newton",
+   "note": "1990s Pro Bowl guard",
+   "pos": "G",
+   "years": "1986-1999",
+   "z": 4.5789503242,
+   "rank": 3085,
+   "source": "imputed_article",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 6.0
+  },
+  {
+   "player": "Ruben Brown",
+   "note": "1990s Pro Bowl guard",
+   "pos": "G",
+   "years": "1995-2007",
+   "z": 4.4280224553,
+   "rank": 4648,
+   "source": "imputed_article",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 5.0
+  },
+  {
+   "player": "Zach Wood",
+   "note": "long snapper",
+   "pos": "LS",
+   "years": "2017-2026",
+   "z": 4.2749795589,
+   "rank": 7018,
+   "source": "imputed_article",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 2.0
+  },
+  {
+   "player": "Tim Krumrie",
+   "note": "1980s nose tackle",
+   "pos": "DT",
+   "years": "1983-1994",
+   "z": 3.4504806604,
+   "rank": 21442,
+   "source": "imputed_article",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": 1.0
+  },
+  {
+   "player": "Michael Reid",
+   "note": "one-game call-up, no article",
+   "pos": "SAF",
+   "years": "2025-2026",
+   "z": 3.0873104848,
+   "rank": 23698,
+   "source": "imputed_field",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": null
+  },
+  {
+   "player": "Mohamed Ibrahim",
+   "note": "one-game call-up, no article",
+   "pos": "RB",
+   "years": "2023-2023",
+   "z": 2.8736586889,
+   "rank": 24841,
+   "source": "imputed_field",
+   "views12": null,
+   "views_all": null,
+   "sitelinks": null
+  }
+ ],
+ "suspicious": [
+  {
+   "pid": "SIM593235",
+   "name": "O.J. Simpson",
+   "pos": "RB",
+   "rookie": 1974,
+   "last": 1979,
+   "how": "pfr",
+   "title": "O. J. Simpson",
+   "z": 6.6843405273,
+   "z_field": 4.8037990572,
+   "gap": 1.8805414701
+  },
+  {
+   "pid": "27713",
+   "name": "Aaron Hernandez",
+   "pos": "TE",
+   "rookie": 2010,
+   "last": 2012,
+   "how": "pfr",
+   "title": "Aaron Hernandez",
+   "z": 6.3425366822,
+   "z_field": 4.7690542509,
+   "gap": 1.5734824313
+  },
+  {
+   "pid": "16479",
+   "name": "Pat Tillman",
+   "pos": "S",
+   "rookie": 1998,
+   "last": 2001,
+   "how": "pfr",
+   "title": "Pat Tillman",
+   "z": 5.9879489162,
+   "z_field": 4.5850078945,
+   "gap": 1.4029410217
+  },
+  {
+   "pid": "11493",
+   "name": "Joe Montana",
+   "pos": "QB",
+   "rookie": 1979,
+   "last": 1994,
+   "how": "pfr",
+   "title": "Joe Montana",
+   "z": 6.0643711864,
+   "z_field": 4.8693124639,
+   "gap": 1.1950587225
+  },
+  {
+   "pid": "BRA301078",
+   "name": "Terry Bradshaw",
+   "pos": "QB",
+   "rookie": 1974,
+   "last": 1983,
+   "how": "pfr",
+   "title": "Terry Bradshaw",
+   "z": 6.0699969881,
+   "z_field": 4.9407273208,
+   "gap": 1.1292696673
+  },
+  {
+   "pid": "PAY646009",
+   "name": "Sean Payton",
+   "pos": "QB",
+   "rookie": 1987,
+   "last": 1987,
+   "how": "pfr",
+   "title": "Sean Payton",
+   "z": 5.7265835728,
+   "z_field": 4.6492174727,
+   "gap": 1.0773661001
+  },
+  {
+   "pid": "26999",
+   "name": "Michael Oher",
+   "pos": "OT",
+   "rookie": 2009,
+   "last": 2016,
+   "how": "pfr",
+   "title": "Michael Oher",
+   "z": 5.9314135657,
+   "z_field": 4.8780751686,
+   "gap": 1.0533383971
+  },
+  {
+   "pid": "9490",
+   "name": "Gary Kubiak",
+   "pos": "QB",
+   "rookie": 1983,
+   "last": 1991,
+   "how": "pfr",
+   "title": "Gary Kubiak",
+   "z": 5.4341126373,
+   "z_field": 4.3887127908,
+   "gap": 1.0453998465
+  },
+  {
+   "pid": "31398",
+   "name": "Michael Sam",
+   "pos": "DE",
+   "rookie": 2014,
+   "last": 2014,
+   "how": "pfr",
+   "title": "Michael Sam",
+   "z": 5.5604630079,
+   "z_field": 4.5406270309,
+   "gap": 1.019835977
+  },
+  {
+   "pid": "3641",
+   "name": "Terry Crews",
+   "pos": "LB",
+   "rookie": 1991,
+   "last": 1996,
+   "how": "pfr",
+   "title": "Terry Crews",
+   "z": 5.4817877789,
+   "z_field": 4.5072177422,
+   "gap": 0.9745700367
+  },
+  {
+   "pid": "29597",
+   "name": "Justin Tucker",
+   "pos": "K",
+   "rookie": 2012,
+   "last": 2026,
+   "how": "pfr",
+   "title": "Justin Tucker",
+   "z": 5.9303821243,
+   "z_field": 4.9594154906,
+   "gap": 0.9709666337
+  },
+  {
+   "pid": "JAC631960",
+   "name": "Bo Jackson",
+   "pos": "RB",
+   "rookie": 1987,
+   "last": 1990,
+   "how": "pfr",
+   "title": "Bo Jackson",
+   "z": 5.7041029339,
+   "z_field": 4.7749616428,
+   "gap": 0.9291412911
+  },
+  {
+   "pid": "6808",
+   "name": "Jim Harbaugh",
+   "pos": "QB",
+   "rookie": 1987,
+   "last": 2001,
+   "how": "pfr",
+   "title": "Jim Harbaugh",
+   "z": 6.0570216515,
+   "z_field": 5.1317315372,
+   "gap": 0.9252901143
+  },
+  {
+   "pid": "NAM415291",
+   "name": "Joe Namath",
+   "pos": "QB",
+   "rookie": 1974,
+   "last": 1977,
+   "how": "pfr",
+   "title": "Joe Namath",
+   "z": 5.8205578971,
+   "z_field": 4.8968427082,
+   "gap": 0.9237151889
+  },
+  {
+   "pid": "2565",
+   "name": "Dan Campbell",
+   "pos": "TE",
+   "rookie": 1999,
+   "last": 2009,
+   "how": "pfr",
+   "title": "Dan Campbell",
+   "z": 5.5189996554,
+   "z_field": 4.6026034301,
+   "gap": 0.9163962253
+  },
+  {
+   "pid": "GOL047503",
+   "name": "Bill Goldberg",
+   "pos": "DT",
+   "rookie": 1992,
+   "last": 1994,
+   "how": "pfr",
+   "title": "Bill Goldberg",
+   "z": 5.3164201192,
+   "z_field": 4.4018557038,
+   "gap": 0.9145644154
+  },
+  {
+   "pid": "26869",
+   "name": "Jovan Belcher",
+   "pos": "ILB",
+   "rookie": 2009,
+   "last": 2012,
+   "how": "pfr",
+   "title": "Jovan Belcher",
+   "z": 5.4498875167,
+   "z_field": 4.5637396504,
+   "gap": 0.8861478663
+  },
+  {
+   "pid": "27656",
+   "name": "Rob Gronkowski",
+   "pos": "TE",
+   "rookie": 2010,
+   "last": 2021,
+   "how": "pfr",
+   "title": "Rob Gronkowski",
+   "z": 6.2518069718,
+   "z_field": 5.3664919543,
+   "gap": 0.8853150175
+  },
+  {
+   "pid": "39228",
+   "name": "Louis Rees-Zammit",
+   "pos": "RB",
+   "rookie": 2024,
+   "last": 2024,
+   "how": "pfr",
+   "title": "Louis Rees-Zammit",
+   "z": 5.218665691,
+   "z_field": 4.3401086895,
+   "gap": 0.8785570015
+  },
+  {
+   "pid": "36888",
+   "name": "Damar Hamlin",
+   "pos": "SAF",
+   "rookie": 2021,
+   "last": 2026,
+   "how": "pfr",
+   "title": "Damar Hamlin",
+   "z": 5.7479338245,
+   "z_field": 4.8722657235,
+   "gap": 0.8756681011
+  },
+  {
+   "pid": "22027",
+   "name": "Kliff Kingsbury",
+   "pos": "QB",
+   "rookie": 2003,
+   "last": 2005,
+   "how": "pfr",
+   "title": "Kliff Kingsbury",
+   "z": 5.4298438109,
+   "z_field": 4.5542401438,
+   "gap": 0.8756036671
+  },
+  {
+   "pid": "PAY738296",
+   "name": "Walter Payton",
+   "pos": "RB",
+   "rookie": 1975,
+   "last": 1987,
+   "how": "pfr",
+   "title": "Walter Payton",
+   "z": 5.7911618202,
+   "z_field": 4.9261546112,
+   "gap": 0.865007209
+  },
+  {
+   "pid": "27150",
+   "name": "Julian Edelman",
+   "pos": "WR",
+   "rookie": 2009,
+   "last": 2020,
+   "how": "pfr",
+   "title": "Julian Edelman",
+   "z": 5.9503123395,
+   "z_field": 5.1089355474,
+   "gap": 0.8413767921
+  },
+  {
+   "pid": "27876",
+   "name": "Tim Tebow",
+   "pos": "QB",
+   "rookie": 2010,
+   "last": 2012,
+   "how": "pfr",
+   "title": "Tim Tebow",
+   "z": 6.2676394443,
+   "z_field": 5.4381066324,
+   "gap": 0.8295328119
+  },
+  {
+   "pid": "26326",
+   "name": "Colt Brennan",
+   "pos": "QB",
+   "rookie": 2008,
+   "last": 2009,
+   "how": "pfr",
+   "title": "Colt Brennan",
+   "z": 5.3627987414,
+   "z_field": 4.5508322637,
+   "gap": 0.8119664777
+  }
+ ]
+}

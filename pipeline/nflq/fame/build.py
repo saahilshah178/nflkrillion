@@ -37,7 +37,8 @@ from .model import Ridge, cv_stats
 from .net import FAME_CACHE
 
 OUT = DATA / "fame"
-QUEUE = FAME_CACHE / "pv_queue.txt"
+QUEUE = FAME_CACHE / "pv_queue.txt"  # monthly series (slow host): most valuable first
+QUEUE_BULK = FAME_CACHE / "b60_queue.txt"  # 60-day bulk pull: everything
 W12, WALL = 0.35, 0.65
 FLOOR = 50.0
 SITELINK_NUDGE = 0.15
@@ -146,23 +147,24 @@ def write_queue(st: dict[str, Any], seed: int = 7) -> list[str]:
     titled = titled.sort_values("prio", ascending=False)
     ranked = list(dict.fromkeys(titled.title))
     rng = np.random.default_rng(seed)
-    tail = ranked[400:]
-    sample = [tail[i] for i in sorted(rng.choice(len(tail), size=min(150, len(tail)), replace=False))] if tail else []
-    order: list[str] = []
+    tail = ranked[150:]
+    sample = [tail[i] for i in rng.choice(len(tail), size=min(200, len(tail)), replace=False)] if tail else []
     sset = set(sample)
-    head = [t for t in ranked if t not in sset]
-    si = 0
-    for i, t in enumerate(head):
-        order.append(t)
-        if i % 4 == 3 and si < len(sample):
-            order.append(sample[si])
-            si += 1
-    order += sample[si:]
-    ents = list(st["teams"].title) + [t for t in st["colleges"].title if isinstance(t, str)] + \
+    head = [t for t in ranked[150:] if t not in sset]
+    inter: list[str] = []
+    for i in range(max(len(head), len(sample))):
+        inter += head[i : i + 1] + sample[i : i + 1]
+    ents = [t for t in st["colleges"].title if isinstance(t, str)] + \
         [t for t in st["coaches"].sort_values("games", ascending=False).title if isinstance(t, str)]
-    final = list(dict.fromkeys(ents[:32] + order[:150] + ents[32:] + order[150:]))
+    teams = list(st["teams"].title)
+    col_t = [t for t in st["colleges"].title if isinstance(t, str)]
+    coach_t = [t for t in st["coaches"].sort_values("games", ascending=False).title if isinstance(t, str)]
+    monthly = list(dict.fromkeys(teams + ranked[:150] + col_t[:50] + coach_t[:30] + inter + ents))
+    bulk = list(dict.fromkeys(teams + ranked[:150] + ents + ranked[150:]))
     QUEUE.parent.mkdir(parents=True, exist_ok=True)
-    QUEUE.write_text("\n".join(final) + "\n")
+    QUEUE.write_text("\n".join(monthly) + "\n")
+    QUEUE_BULK.write_text("\n".join(bulk) + "\n")
+    final = monthly
     return final
 
 
@@ -170,7 +172,7 @@ def fetch(minutes: float) -> None:
     """Run the monthly and bulk fetchers side by side (different hosts) for up to `minutes`."""
     ts = [
         threading.Thread(target=pageviews.run, args=(QUEUE, minutes)),
-        threading.Thread(target=bulk60.run, args=(QUEUE, minutes)),
+        threading.Thread(target=bulk60.run, args=(QUEUE_BULK, minutes)),
     ]
     for t in ts:
         t.start()
@@ -242,7 +244,8 @@ def composite(st: dict[str, Any]) -> dict[str, Any]:
 
     # Regression for the unmeasured.
     y = df.z[measured].to_numpy()
-    web_cols = list(X.columns)
+    # article length is only known for fetched titles, so it cannot be used to impute the rest
+    web_cols = [c for c in X.columns if c != "l_len"]
     field_cols = [c for c in X.columns if c not in ("l_sl", "l_st", "has_item", "has_article", "l_len")]
     full = Ridge(3.0).fit(X.loc[measured, web_cols], y)
     field = Ridge(3.0).fit(X.loc[measured, field_cols], y)
@@ -259,11 +262,17 @@ def composite(st: dict[str, Any]) -> dict[str, Any]:
     nothing = um & df.qid.isna().to_numpy()
     df.loc[art, "z"] = full.predict(X[art])
     df.loc[art, "source"] = "imputed_article"
-    # No English article: nobody reads about them. Predict as if they had one, then penalise.
-    df.loc[item_only, "z"] = np.minimum(full.predict(X[item_only].assign(has_article=1.0)) - 0.4, q25)
-    df.loc[item_only, "source"] = "imputed_item"
-    df.loc[nothing, "z"] = np.minimum(field.predict(X[nothing]) - 0.6, q10)
-    df.loc[nothing, "source"] = "imputed_field"
+    # No English article: nobody reads about them on Wikipedia, and English Wikipedia covers nearly
+    # everyone who played a regular-season game, so these sit below the measured distribution:
+    # start from its 1st percentile, step down, and spread by on-field prominence.
+    q01 = float(np.quantile(y, 0.01))
+    report["no_article_anchor"] = q01
+    zf_all = field.predict(X[field_cols])
+    for mask, step, name in ((item_only, 0.6, "imputed_item"), (nothing, 1.0, "imputed_field")):
+        if mask.any():
+            dev = zf_all[mask] - np.median(zf_all[mask])
+            df.loc[mask, "z"] = np.minimum(q01 - step + 0.6 * dev, q10)
+            df.loc[mask, "source"] = name
     df["z"] = df.z.clip(lower=1.0)
     df["z_field"] = field.predict(X[field_cols])
     df["measured"] = measured.astype(int)
@@ -307,10 +316,43 @@ def composite(st: dict[str, Any]) -> dict[str, Any]:
 # Aliases
 # ---------------------------------------------------------------------------
 
+# Well-known nicknames Wikidata lacks: (name, position, a season played, aliases).
+EXTRA_ALIASES = [
+    ("Calvin Johnson", "WR", 2012, ["Megatron"]),
+    ("Terrell Owens", "WR", 2004, ["T.O."]),
+    ("Ben Roethlisberger", "QB", 2010, ["Big Ben"]),
+    ("Brian Dawkins", "S", 2005, ["Weapon X"]),
+    ("Darrelle Revis", "CB", 2010, ["Revis Island"]),
+    ("Jerome Bettis", "RB", 2000, ["The Bus"]),
+    ("Steve Smith", "WR", 2008, ["Steve Smith Sr."]),
+    ("Michael Strahan", "DE", 2001, ["Stray"]),
+    ("Rob Gronkowski", "TE", 2015, ["Gronk"]),
+    ("Christian Okoye", "RB", 1989, ["The Nigerian Nightmare"]),
+    ("Craig Heyward", "RB", 1993, ["Ironhead"]),
+    ("Ed Jones", "DE", 1980, ["Too Tall Jones"]),
+    ("Joe Greene", "DT", 1979, ["Mean Joe Greene"]),
+    ("DeSean Jackson", "WR", 2010, ["D-Jax"]),
+    ("Antonio Brown", "WR", 2016, ["AB"]),
+    ("Saquon Barkley", "RB", 2024, ["Saquads"]),
+    ("Patrick Mahomes", "QB", 2022, ["Showtime"]),
+    ("Johnny Manziel", "QB", 2014, ["Johnny Football"]),
+    ("Robert Griffin", "QB", 2012, ["RG3", "RGIII", "Robert Griffin III"]),
+    ("Fred Taylor", "RB", 2003, ["Fragile Fred"]),
+    ("Ickey Woods", "RB", 1989, ["Ickey"]),
+    ("Deacon Jones", "DE", 1974, ["Secretary of Defense"]),
+    ("Kenny Stabler", "QB", 1977, ["The Snake"]),
+    ("Tony Gonzalez", "TE", 2005, ["Tony G"]),
+    ("Earl Campbell", "RB", 1980, ["The Tyler Rose"]),
+    ("DK Metcalf", "WR", 2021, ["D. K. Metcalf"]),
+    ("A.J. Brown", "WR", 2023, ["AJ Brown"]),
+    ("CeeDee Lamb", "WR", 2023, ["Cee Dee Lamb"]),
+    ("Michael Vick", "QB", 2010, ["Mike Vick"]),
+]
+
 _JUNK = re.compile(r"[0-9()\[\]/@:]|^[A-Z]\.?\s?[A-Z]\.?$")
 
 
-def build_aliases(df: pd.DataFrame, offline: bool) -> dict[str, list[str]]:
+def build_aliases(df: pd.DataFrame, offline: bool, resolver: Any = None) -> dict[str, list[str]]:
     have = df[df.qid.notna()]
     raw = wd.aliases(have.qid, offline)
     by_pid: dict[str, list[str]] = {}
@@ -333,8 +375,11 @@ def build_aliases(df: pd.DataFrame, offline: bool) -> dict[str, list[str]]:
                     continue  # full legal name with middle names
                 if set(toks) < real_toks:
                     continue  # just a surname or first name
-                if kind != "nickname" and len(toks) >= 4:
-                    continue
+                if kind != "nickname" and len(toks) >= 3:
+                    continue  # legal names with middle names
+                rt = real.split()
+                if len(toks) >= 2 and len(rt) >= 2 and toks[-1] == rt[-1] and toks[0][0] == rt[0][0]:
+                    continue  # Joseph Mixon for Joe Mixon: formal spelling of the same name
                 if all_names.get(n, 0) and n != real:
                     continue  # another player's actual name
                 if any(norm_name(k) == n for k in keep):
@@ -347,7 +392,16 @@ def build_aliases(df: pd.DataFrame, offline: bool) -> dict[str, list[str]]:
         k2 = [k for k in keep if counts[norm_name(k)] == 1]
         if k2:
             by_pid[pid] = k2
-    return by_pid
+    if resolver is not None:
+        for name, pos, year, extra in EXTRA_ALIASES:
+            pid = resolver.find(name, pos=pos, year=year)
+            if not pid or not extra:
+                continue
+            cur = by_pid.setdefault(pid, [])
+            for e in extra:
+                if norm_name(e) not in {norm_name(c) for c in cur} and norm_name(e) != norm_name(df.loc[df.pid == pid, "name"].iloc[0]):
+                    cur.append(e)
+    return {k: v for k, v in by_pid.items() if v}
 
 
 # ---------------------------------------------------------------------------
@@ -401,7 +455,7 @@ def main(argv: list[str] | None = None) -> None:
         fetch(a.minutes)
         write_queue(st)
     res = composite(st)
-    al = build_aliases(res["players"], a.offline)
+    al = build_aliases(res["players"], a.offline, ctx.resolver)
     write_outputs(res, al)
     from .validate import report as vreport
 

@@ -72,7 +72,7 @@ def fetch_one(title: str, end: str) -> tuple[int, dict[str, int]]:
 
 
 def summarize(months: dict[str, int], end: str | None = None) -> tuple[float, float]:
-    """(trailing 12 full months, mean annual views since 2015-07) from a month dict."""
+    """(trailing 12 full months, mean annual views since 2015-07 or article creation) from a month dict."""
     y, m = (int(end[:4]), int(end[4:6])) if end else last_full_month()
     last12 = []
     for _ in range(12):
@@ -82,7 +82,10 @@ def summarize(months: dict[str, int], end: str | None = None) -> tuple[float, fl
             y, m = y - 1, 12
     v12 = float(sum(months.get(k, 0) for k in last12))
     ey, em = (int(end[:4]), int(end[4:6])) if end else last_full_month()
-    n_months = (ey - 2015) * 12 + (em - 7) + 1
+    # average over the months the article existed (the API returns nothing before creation)
+    first = min((k for k, v in months.items() if v > 0), default="201507")
+    fy, fm = int(first[:4]), int(first[4:6])
+    n_months = max((ey - fy) * 12 + (em - fm) + 1, 1)
     total = float(sum(months.values()))
     return v12, total / n_months * 12
 
