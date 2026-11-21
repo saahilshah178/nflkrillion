@@ -33,7 +33,7 @@ from . import quality as ql
 from .core import DATA, QuestionDraft, load_families, make_ctx
 from .universe import FILE_NAMES, Universe, build_universes, universe_file
 
-SHARD_TARGET = 125  # questions per shard (100-150)
+SHARD_TARGET = 140  # max questions per shard; large banks land at ~100-140
 
 
 def log(msg: str) -> None:

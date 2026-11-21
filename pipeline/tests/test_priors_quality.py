@@ -121,9 +121,9 @@ def test_build_question_sorted_and_deterministic():
 def test_shard_plan_stable():
     ids = [f"q:{i:04d}" for i in range(380)]
     count, plan = shard_plan(list(reversed(ids)))
-    assert count == 4
+    assert count == 3
     sizes = [sum(1 for v in plan.values() if v == s) for s in range(count)]
-    assert all(90 <= s <= 150 for s in sizes)
+    assert all(100 <= s <= 150 for s in sizes)
     assert plan == shard_plan(ids)[1]
     assert [plan[i] for i in sorted(ids)] == sorted(plan[i] for i in ids)  # contiguous by sorted id
 
