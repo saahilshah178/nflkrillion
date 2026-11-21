@@ -15,7 +15,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
-from . import fame as fm
+from . import fame_table as fm
 from .core import RAW, REPO, Ctx, norm_name
 from .teams import TEAMS
 

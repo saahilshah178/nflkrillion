@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  createDailyScheduler,
   DAILY_MIN_QUALITY,
   FAMILY_COOLDOWN_DAYS,
+  FAMILY_GROUPS,
+  GROUP_COOLDOWN_DAYS,
+  OPENER_EXCLUDED_GROUPS,
+  OPENER_MIN_QUALITY,
   QUESTION_COOLDOWN_DAYS,
   SLOT_DIFFICULTIES,
+  createDailyScheduler,
 } from "./daily";
 import { dateForDayIndex } from "./dates";
 import { hashString } from "./hash";
@@ -70,7 +74,7 @@ describe("daily selection on a 2,000-question bank", () => {
     }
   });
 
-  it("never repeats a question within 120 days nor a family within a week", () => {
+  it("never repeats a question within the cooldown nor a family within a week", () => {
     const lastQ = new Map<string, number>();
     const lastF = new Map<string, number>();
     days.forEach((ids, day) => {
@@ -176,5 +180,55 @@ describe("daily selection on a tiny bank", () => {
 
   it("serves what it can from fewer than five questions", () => {
     expect(createDailyScheduler(tiny.slice(0, 3)).picksForDay(0)).toHaveLength(3);
+  });
+});
+
+describe("family groups and the opening play", () => {
+  // A bank where look-alike families (the "qb-defense" group) hold most of the eligible questions.
+  const families = ["sacked-by", "sacked-qb", "threw-int-to", "intercepted-qb", "td-from-qb", "qb-started-for", "season-feat", "curated", "played-both", "coach-of", "first-round-team", "college-players"];
+  const categories: Record<string, ManifestEntry["category"]> = {
+    "sacked-by": "connections", "sacked-qb": "connections", "threw-int-to": "connections", "intercepted-qb": "connections",
+    "td-from-qb": "connections", "qb-started-for": "games", "season-feat": "stats", curated: "awards",
+    "played-both": "teams", "coach-of": "coaches", "first-round-team": "draft", "college-players": "college",
+  };
+  const bank: ManifestEntry[] = [];
+  for (let i = 0; i < 1200; i++) {
+    // Half the bank is the four "qb-defense" families, the rest is spread over eight others.
+    const family = i % 2 === 0 ? families[(i / 2) % 4] : families[4 + (((i - 1) / 2) % 8)];
+    bank.push({
+      id: `${family}:${i}`,
+      shard: 0,
+      family,
+      category: categories[family],
+      entityType: family === "coach-of" ? "coach" : "player",
+      difficulty: ((Math.floor(i / 16) % 4) + 1) as ManifestEntry["difficulty"],
+      quality: 70 + ((i * 7) % 25),
+      n: 40,
+    });
+  }
+  const byId = new Map(bank.map((e) => [e.id, e]));
+  const scheduler = createDailyScheduler(bank);
+  const days = Array.from({ length: 120 }, (_, d) => scheduler.picksForDay(d).map((id) => byId.get(id)!));
+  const group = (e: ManifestEntry) => FAMILY_GROUPS[e.family] ?? e.family;
+
+  it("uses each group at most once a day", () => {
+    for (const qs of days) expect(new Set(qs.map(group)).size).toBe(qs.length);
+  });
+
+  it("rests crowded groups between appearances", () => {
+    let last = -Infinity;
+    days.forEach((qs, day) => {
+      if (!qs.some((q) => group(q) === "qb-defense")) return;
+      expect(day - last).toBeGreaterThanOrEqual(GROUP_COOLDOWN_DAYS["qb-defense"]);
+      last = day;
+    });
+    expect(last).toBeGreaterThan(0); // the group still gets played
+  });
+
+  it("opens every drive with a marquee question from an allowed group", () => {
+    for (const [opener] of days) {
+      expect(opener.quality).toBeGreaterThanOrEqual(OPENER_MIN_QUALITY);
+      expect(OPENER_EXCLUDED_GROUPS.has(group(opener))).toBe(false);
+    }
   });
 });

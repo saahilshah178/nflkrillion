@@ -1,7 +1,7 @@
 """Build the question bank and the entity universe from every registered family.
 
     python -m nflq.build                      # all families -> data/bank, data/universe
-    python -m nflq.build --only team-qb-starters first-overall-picks
+    python -m nflq.build --only qb-started-for first-overall-picks
     python -m nflq.build --out /tmp/golong    # write somewhere else (tests)
     python -m nflq.build --skip-broken        # drop a family that raises instead of failing
 

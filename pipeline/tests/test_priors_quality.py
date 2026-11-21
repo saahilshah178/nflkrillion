@@ -7,7 +7,7 @@ from nflq import priors as pr
 from nflq import quality as ql
 from nflq.build import Built, build_question, check_draft, shard_plan
 from nflq.core import Answer, QuestionDraft, _college_ok, _first_ok
-from nflq.fame import FameTable, fame_to_score, onfield_player_z, soft_cap
+from nflq.fame_table import FameTable, fame_to_score, onfield_player_z, soft_cap
 from nflq.universe import Universe, auto_alts, clean_name
 
 

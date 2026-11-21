@@ -4,7 +4,7 @@
  * Every server computes the same five questions for a date from the manifest
  * alone (plus the optional overrides file). The schedule is built by walking
  * forward from GAME_EPOCH one day at a time, so constraints that depend on
- * history (no repeats within 120 days, families at most about once a week) are
+ * history (no repeats within QUESTION_COOLDOWN_DAYS, families at most about once a week) are
  * enforced identically everywhere. The walk is memoised per process.
  *
  * Each slot takes the candidate with the lowest (penalty, hash(date, id), id).
@@ -14,11 +14,14 @@
  *
  *   1. no question repeats within QUESTION_COOLDOWN_DAYS (least recent wins if forced)
  *   2. five different families in a day
- *   3. quality >= DAILY_MIN_QUALITY (higher quality wins if forced)
- *   4. at most one non-player question per day
- *   5. at least four different categories per day (at most one shared category)
- *   6. no family used within FAMILY_COOLDOWN_DAYS
- *   7. the difficulty ramp SLOT_DIFFICULTIES (closest difficulty wins if forced)
+ *   3. five different family groups in a day (FAMILY_GROUPS: families that feel alike)
+ *   4. quality >= DAILY_MIN_QUALITY (higher quality wins if forced)
+ *   5. at most one non-player question per day
+ *   6. at least four different categories per day (at most one shared category)
+ *   7. groups in GROUP_COOLDOWN_DAYS rest between appearances
+ *   8. the opening play is a marquee question (OPENER_MIN_QUALITY, not an excluded group)
+ *   9. no family used within FAMILY_COOLDOWN_DAYS
+ *  10. the difficulty ramp SLOT_DIFFICULTIES (closest difficulty wins if forced)
  *
  * Stability: the tie-break is a hash of the date and the question id, never an
  * array position, so reordering the manifest or adding questions that are not
@@ -36,8 +39,63 @@ import { hashString, mix2 } from "./hash";
 import type { ManifestEntry } from "./types";
 
 export const DAILY_MIN_QUALITY = 70;
-export const QUESTION_COOLDOWN_DAYS = 120;
+export const QUESTION_COOLDOWN_DAYS = 80;
 export const FAMILY_COOLDOWN_DAYS = 7;
+/** The first play of the day sets the tone: only the strongest questions open a drive. */
+export const OPENER_MIN_QUALITY = 80;
+
+/**
+ * Families that feel alike to a player, even when their categories differ.
+ * A day uses each group at most once; a family not listed is its own group.
+ */
+export const FAMILY_GROUPS: Readonly<Record<string, string>> = {
+  "sacked-by": "qb-defense",
+  "sacked-qb": "qb-defense",
+  "threw-int-to": "qb-defense",
+  "intercepted-qb": "qb-defense",
+  "pick-six-of-qb": "qb-defense",
+  "td-from-qb": "qb-receiver",
+  "td-to-receiver": "qb-receiver",
+  "td-from-both-qbs": "qb-receiver",
+  "played-both": "roster",
+  "team-position": "roster",
+  "sb-roster": "roster",
+  "notable-team-roster": "roster",
+  "team-jersey": "roster",
+  "position-jersey": "roster",
+  "one-team-career": "roster",
+  journeyman: "roster",
+  "first-overall-picks": "first-round",
+  "top-picks": "first-round",
+  "team-top10-picks": "first-round",
+  "first-round-team": "first-round",
+  "first-round-year": "first-round",
+  "first-round-position": "first-round",
+  "first-round-college": "first-round",
+  "college-players": "college",
+  "college-position": "college",
+  "college-producers": "college",
+  "coach-of": "coach",
+  "coach-playoffs": "coach",
+  "coach-career": "coach",
+  "coach-beat-coach-playoffs": "coach",
+  "qb-started-for": "qb-games",
+  "qb-playoff-start-for": "qb-games",
+  "qb-playoffs": "qb-games",
+  "qb-beat-qb-playoffs": "qb-games",
+  "qb-franchises": "qb-games",
+  "qb-thanksgiving": "qb-games",
+  "team-season-feat": "team-stats",
+  "team-leader": "team-stats",
+  "team-td-pass": "team-stats",
+};
+/**
+ * Groups that would otherwise crowd the schedule (they hold a large share of
+ * the eligible bank): days that must pass before the group appears again.
+ */
+export const GROUP_COOLDOWN_DAYS: Readonly<Record<string, number>> = { "qb-defense": 3 };
+/** Groups that never open a drive. */
+export const OPENER_EXCLUDED_GROUPS: ReadonlySet<string> = new Set(["qb-defense"]);
 /** Allowed difficulties per play, easiest first. */
 export const SLOT_DIFFICULTIES: readonly (readonly number[])[] = [[1, 2], [2], [3], [3, 4], [4]];
 
@@ -45,10 +103,13 @@ export const SLOT_DIFFICULTIES: readonly (readonly number[])[] = [[1, 2], [2], [
 const P_REPEAT = 1e13;
 const P_REPEAT_PER_DAY = 1e10;
 const P_SAME_FAMILY_TODAY = 1e10 / 2; // still far above all lower tiers combined
+const P_SAME_GROUP_TODAY = 1e9;
 const P_LOW_QUALITY = 1e8;
 const P_LOW_QUALITY_PER_POINT = 1e6;
 const P_EXTRA_NON_PLAYER = 1e7 / 2;
 const P_CATEGORY = 1e6 / 2;
+const P_GROUP_RECENT = 2.5e5;
+const P_OPENER = 1e5;
 const P_FAMILY_RECENT = 1e4;
 const P_FAMILY_RECENT_PER_DAY = 1e3;
 const P_DIFFICULTY = 5e3;
@@ -59,6 +120,7 @@ interface Candidate {
   /** Dense integer keys so the hot loop does no string hashing. */
   index: number;
   family: number;
+  group: number;
   category: number;
 }
 
@@ -97,6 +159,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
   const byId = new Map<string, ManifestEntry>();
   for (const e of entries) if (!byId.has(e.id)) byId.set(e.id, e);
   const familyIds = new Map<string, number>();
+  const groupIds = new Map<string, number>();
   const categoryIds = new Map<string, number>();
   const dense = (map: Map<string, number>, key: string) => {
     let v = map.get(key);
@@ -108,6 +171,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     hash: hashString(entry.id),
     index,
     family: dense(familyIds, entry.family),
+    group: dense(groupIds, FAMILY_GROUPS[entry.family] ?? entry.family),
     category: dense(categoryIds, entry.category),
   }));
   const candidateById = new Map(candidates.map((c) => [c.entry.id, c]));
@@ -124,6 +188,13 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
   const days: string[][] = [];
   const lastQuestionDay = new Int32Array(candidates.length).fill(NEVER);
   const lastFamilyDay = new Int32Array(familyIds.size).fill(NEVER);
+  const lastGroupDay = new Int32Array(groupIds.size).fill(NEVER);
+  const groupCooldown = new Int32Array(groupIds.size);
+  const openerExcluded = new Uint8Array(groupIds.size);
+  for (const [name, id] of groupIds) {
+    groupCooldown[id] = GROUP_COOLDOWN_DAYS[name] ?? 0;
+    if (OPENER_EXCLUDED_GROUPS.has(name)) openerExcluded[id] = 1;
+  }
 
   function record(day: number, ids: readonly string[]) {
     for (const id of ids) {
@@ -131,6 +202,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
       if (!c) continue;
       lastQuestionDay[c.index] = day;
       lastFamilyDay[c.family] = day;
+      lastGroupDay[c.group] = day;
     }
   }
 
@@ -138,7 +210,10 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
   interface DayContext {
     day: number;
     slot: readonly number[];
+    /** True for the first play of the day. */
+    opener: boolean;
     families: Uint8Array;
+    groups: Uint8Array;
     categories: Uint8Array;
     hasNonPlayer: boolean;
     /** Two picks already share a category. */
@@ -147,16 +222,27 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
 
   function context(day: number, slot: readonly number[], picks: readonly Candidate[]): DayContext {
     const families = new Uint8Array(familyIds.size);
+    const groups = new Uint8Array(groupIds.size);
     const categories = new Uint8Array(categoryIds.size);
     let hasNonPlayer = false;
     let distinct = 0;
     for (const q of picks) {
       families[q.family] = 1;
+      groups[q.group] = 1;
       if (!categories[q.category]) distinct++;
       categories[q.category] = 1;
       if (q.entry.entityType !== "player") hasNonPlayer = true;
     }
-    return { day, slot, families, categories, hasNonPlayer, hasSharedCategory: distinct < picks.length };
+    return {
+      day,
+      slot,
+      opener: picks.length === 0,
+      families,
+      groups,
+      categories,
+      hasNonPlayer,
+      hasSharedCategory: distinct < picks.length,
+    };
   }
 
   function penalty(c: Candidate, ctx: DayContext): number {
@@ -165,10 +251,13 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     const sinceQ = ctx.day - lastQuestionDay[c.index];
     if (sinceQ < QUESTION_COOLDOWN_DAYS) p += P_REPEAT + (QUESTION_COOLDOWN_DAYS - sinceQ) * P_REPEAT_PER_DAY;
     if (ctx.families[c.family]) p += P_SAME_FAMILY_TODAY;
+    else if (ctx.groups[c.group]) p += P_SAME_GROUP_TODAY;
     if (e.quality < DAILY_MIN_QUALITY) p += P_LOW_QUALITY + (DAILY_MIN_QUALITY - e.quality) * P_LOW_QUALITY_PER_POINT;
     if (ctx.hasNonPlayer && e.entityType !== "player") p += P_EXTRA_NON_PLAYER;
     // A day may share one category between two plays (>= 4 distinct of 5), not more.
     if (ctx.hasSharedCategory && ctx.categories[c.category]) p += P_CATEGORY;
+    if (ctx.day - lastGroupDay[c.group] < groupCooldown[c.group]) p += P_GROUP_RECENT;
+    if (ctx.opener && (e.quality < OPENER_MIN_QUALITY || openerExcluded[c.group])) p += P_OPENER;
     const sinceF = ctx.day - lastFamilyDay[c.family];
     if (sinceF < FAMILY_COOLDOWN_DAYS) p += P_FAMILY_RECENT + (FAMILY_COOLDOWN_DAYS - sinceF) * P_FAMILY_RECENT_PER_DAY;
     const dist = difficultyDistance(e.difficulty, ctx.slot);

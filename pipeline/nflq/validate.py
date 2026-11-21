@@ -208,9 +208,9 @@ MEMBERSHIP: list[tuple[str, list[str], list[str]]] = [
     ("team-top10-picks:cin", [BURROW], [PEYTON]),
     ("team-top10-picks:chi", [COVERT], [BRADY]),
     ("team-top10-picks:ne", [BLEDSOE], [BRADY]),
-    ("team-qb-starters:dal", [DAK, ROMO, AIKMAN], [BRADY, PEYTON]),
-    ("team-qb-starters:ne", [BRADY, BLEDSOE], [PEYTON, DAK]),
-    ("team-qb-starters:gb", [RODGERS, FAVRE], [BRADY]),
+    ("qb-started-for:dal", [DAK, ROMO, AIKMAN], [BRADY, PEYTON]),
+    ("qb-started-for:ne", [BRADY, BLEDSOE], [PEYTON, DAK]),
+    ("qb-started-for:gb", [RODGERS, FAVRE], [BRADY]),
     ("qb-starts:dal", [DAK, ROMO], [BRADY]),
     ("td-from-qb:19596", [GRONK, MOSS, EDELMAN, WELKER], [BRADY, PEYTON]),
     ("season-playoff-teams:2007", ["NE", "NYG", "GB", "IND"], ["MIA"]),
@@ -218,16 +218,14 @@ MEMBERSHIP: list[tuple[str, list[str], list[str]]] = [
 ]
 # (question id, top answer must be one of these): priors must put the household names first
 TOP_ANSWER: list[tuple[str, list[str]]] = [
-    ("team-qb-starters:dal", [DAK, ROMO, AIKMAN]),
-    ("team-qb-starters:ne", [BRADY]),
+    ("qb-started-for:dal", [DAK, ROMO, AIKMAN]),
+    ("qb-started-for:ne", [BRADY]),
     ("first-overall-picks", [PEYTON, CAM, ELI, BURROW, AIKMAN, "33106"]),
 ]
 # (question id, SQL returning the exact answer set) for families whose definition is one query
 EXACT: list[tuple[str, str]] = [
     ("first-overall-picks", "SELECT pid FROM draft WHERE pick = 1 AND pid IS NOT NULL"),
     ("team-top10-picks:chi", "SELECT pid FROM draft WHERE pick <= 10 AND fr = 'CHI' AND pid IS NOT NULL"),
-    ("team-qb-starters:dal", "SELECT home_qb_pid FROM games WHERE home_fr = 'DAL' AND home_qb_pid IS NOT NULL "
-                             "UNION SELECT away_qb_pid FROM games WHERE away_fr = 'DAL' AND away_qb_pid IS NOT NULL"),
     ("season-playoff-teams:2015", "SELECT home_fr FROM games WHERE season = 2015 AND game_type <> 'REG' "
                                   "UNION SELECT away_fr FROM games WHERE season = 2015 AND game_type <> 'REG'"),
 ]

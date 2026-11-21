@@ -5,18 +5,16 @@ from __future__ import annotations
 
 import json
 import shutil
-import sys
-import types
 from pathlib import Path
 
 import pytest
 
 from nflq import build as nb
-from nflq import core, fame, universe
+from nflq import core, fame_table as fame, universe
 from nflq.core import Answer, QuestionDraft
 from nflq.validate import validate
 
-FAMS = ["first-overall-picks", "team-qb-starters", "team-top10-picks", "season-playoff-teams"]
+FAMS = ["first-overall-picks", "qb-started-for", "team-top10-picks", "season-playoff-teams"]
 COACHES = [("bill-belichick", "Bill Belichick", "Head coach", []), ("andy-reid", "Andy Reid", "Head coach", []),
            ("sean-payton", "Sean Payton", "Head coach", []), ("mike-tomlin", "Mike Tomlin", "Head coach", []),
            ("john-harbaugh", "John Harbaugh", "Head coach", []), ("pete-carroll", "Pete Carroll", "Head coach", []),
@@ -24,14 +22,12 @@ COACHES = [("bill-belichick", "Bill Belichick", "Head coach", []), ("andy-reid",
 
 
 def _stub_modules(monkeypatch):
-    coaches = types.ModuleType("nflq.coaches")
-    coaches.coach_id = lambda name: core.slugify(name)
-    coaches.coach_universe = lambda ctx: COACHES
-    colleges = types.ModuleType("nflq.colleges")
-    colleges.college_id = lambda raw: core.slugify(raw) or None
-    colleges.college_universe = lambda ctx: [("michigan", "Michigan", "Big Ten", []), ("alabama", "Alabama", "SEC", ["Bama"])]
-    monkeypatch.setitem(sys.modules, "nflq.coaches", coaches)
-    monkeypatch.setitem(sys.modules, "nflq.colleges", colleges)
+    """Swap the coach and college universes for small fixed ones (the real modules stay importable)."""
+    from nflq import coaches, colleges
+
+    monkeypatch.setattr(coaches, "coach_universe", lambda ctx: COACHES)
+    monkeypatch.setattr(colleges, "college_universe",
+                        lambda ctx: [("michigan", "Michigan", "Big Ten", []), ("alabama", "Alabama", "SEC", ["Bama"])])
 
 
 @pytest.fixture()
@@ -109,7 +105,7 @@ def test_full_build(env, capsys):
     ids = [e["id"] for e in man["questions"]]
     assert "test-unknown" not in ids  # unknown entity id -> rejected
     assert "test-dupe-set" not in ids and "first-overall-picks" in ids  # identical set -> lower quality dropped
-    assert "team-qb-starters:dal" in ids  # stable ids from the family
+    assert "qb-started-for:dal" in ids  # stable ids from the family
     assert set(json.loads(a["universe/coaches.json"])["cols"]) == {"id", "name", "sub", "fame", "alt"}
     assert {r[0] for r in json.loads(a["universe/colleges.json"])["rows"]} == {"michigan", "alabama"}
 
@@ -129,7 +125,7 @@ def test_full_build(env, capsys):
     legends_q = shard["test-legends:qb"]
     assert {x[0] for x in legends_q["answers"]} >= {"x-jim-brown", "x-johnny-unitas"}
     assert shard["test-legend-coaches"]["answers"][0][0] == "bill-belichick"
-    assert shard["team-qb-starters:dal"]["answers"][0][0] in {"33077", "21678", "104"}
+    assert shard["qb-started-for:dal"]["answers"][0][0] in {"33077", "21678", "104"}
     assert validate(out, quiet=True) == 0
 
 

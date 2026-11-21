@@ -12,37 +12,6 @@ _ROUND = {"WC": "Wild Card round", "DIV": "Divisional round", "CON": "Conference
 _ROUND_ORDER = {"WC": 1, "DIV": 2, "CON": 3, "SB": 4}
 
 
-@family("team-qb-starters")
-def team_qb_starters(ctx: Ctx):
-    """Name a quarterback who started a game for <team> since 1999 (salience by starts)."""
-    rows = ctx.q("""
-        SELECT fr, pid, count(*) AS starts, min(season) AS first, max(season) AS last FROM (
-            SELECT home_fr AS fr, home_qb_pid AS pid, season FROM games
-            UNION ALL SELECT away_fr, away_qb_pid, season FROM games
-        ) WHERE pid IS NOT NULL AND fr IS NOT NULL
-        GROUP BY fr, pid ORDER BY fr, pid
-    """)
-    by_team: dict[str, list[dict]] = {}
-    for r in rows:
-        by_team.setdefault(r["fr"], []).append(r)
-    for fr in sorted(by_team):
-        answers = []
-        for r in by_team[fr]:
-            span = str(r["first"]) if r["first"] == r["last"] else f"{r['first']}-{r['last']}"
-            starts = r["starts"]
-            answers.append(Answer(r["pid"], f"{starts} start{'s' if starts != 1 else ''}, {span}",
-                                  salience=(starts / 8) ** 0.5))
-        yield QuestionDraft(
-            id=f"team-qb-starters:{fr.lower()}",
-            prompt=f"Name a quarterback who started a game for the {team_nick(fr)} since {FIRST_STATS_SEASON}.",
-            note=f"Regular season and playoffs, {FIRST_STATS_SEASON}-{CURRENT_SEASON}",
-            family="team-qb-starters",
-            category="games",
-            answers=answers,
-            base_quality=84,
-        )
-
-
 @family("team-top10-picks")
 def team_top10_picks(ctx: Ctx):
     """Name a player <team> drafted in the top 10 since 1980."""
