@@ -1,4 +1,4 @@
-"""Season and career statistical feats and league leaders (regular season, 2001-2026).
+"""Season and career statistical feats and league leaders (regular season, 2001 to date).
 
 Source: x_season = stats_season (nflverse regular-season player totals; a traded
 player's season is summed across his teams) from FIRST_COMPLETE_STATS_SEASON, since
@@ -11,10 +11,9 @@ from __future__ import annotations
 from collections import defaultdict
 
 from ..core import FIRST_COMPLETE_STATS_SEASON, Answer, Ctx, QuestionDraft, family
-from ._common import (LAST_FULL_SEASON, SINCE, STATS_SPAN, STATS_SPAN_FULL, ensure, known, margin_sal, num, recency_sal,
-                      span, table)
+from ._common import (LAST_FULL_SEASON, SINCE, STATS_SPAN_FULL, ensure, known, margin_sal, num, recency_sal, span,
+                      stats_span, table)
 
-NOTE = f"Regular season, {STATS_SPAN}"
 FIRST = FIRST_COMPLETE_STATS_SEASON
 
 # key, SQL value expression, threshold, extra filter, prompt, unit, base quality
@@ -71,6 +70,10 @@ SEASON_SPECS: list[tuple[str, str, float, str, str, str, int]] = [
 # thresholds, plus every 5,000-yard, 40-TD, 1,900-yard rushing, 1,500-yard receiving and
 # 15-sack season. Seasons of 2025-26 were not audited. A correction can move a season across a
 # threshold (marked IN / OUT) or only fix the number shown in the answer detail and the leaders.
+# Also audited for the per-team 10-sack questions (team-season-feat, x_pts): every player-team
+# season since 2001 of 9.5 or 10 sacks in the data whose answer depends on it, plus the 10.5 and 11
+# ones whose career total disagrees with Pro-Football-Reference (draft table). Seasons whose
+# player's career total in the data equals the official career total were accepted as is.
 # (name, position, season, column, value in stats_season, official value)
 OFFICIAL_SEASON_TOTALS: list[tuple[str, str, int, str, float, float]] = [
     ("Shawne Merriman", "LB", 2006, "def_sacks", 16.5, 17.0),     # IN sacks:17 (led the NFL with 17)
@@ -86,16 +89,29 @@ OFFICIAL_SEASON_TOTALS: list[tuple[str, str, int, str, float, float]] = [
     # 342; Stafford about 60 too many): both seasons stay over 5,000, the numbers shown are official.
     ("Drew Brees", "QB", 2011, "passing_yards", 5535, 5476),      # detail only
     ("Matthew Stafford", "QB", 2011, "passing_yards", 5100, 5038),  # detail only
+    # per-team 10-sack audit
+    ("Bobby McCray", "DE", 2006, "def_sacks", 9.5, 10.0),         # IN team sacks:10:jax (career-high 10)
+    ("Raheem Brock", "DE", 2010, "def_sacks", 10.0, 9.0),         # OUT of team sacks:10:sea (9 sacks)
+    ("Robert Geathers", "DE", 2006, "def_sacks", 10.0, 10.5),     # detail only (10.5)
 ]
+
+
+def official_corrections(ctx: Ctx) -> list[tuple[str, int, str, float, float]]:
+    """OFFICIAL_SEASON_TOTALS resolved to pids: [(pid, season, column, value in the data, official)]."""
+    out = []
+    for name, pos, season, col, have, official in OFFICIAL_SEASON_TOTALS:
+        pid = ctx.resolver.find(name, pos=pos, year=season)
+        assert pid, name
+        out.append((pid, season, col, have, official))
+    return out
 
 
 @table("x_season")
 def _x_season(ctx: Ctx) -> None:
     """stats_season from FIRST_COMPLETE_STATS_SEASON with OFFICIAL_SEASON_TOTALS applied."""
     ctx.con.execute(f"CREATE TEMP TABLE IF NOT EXISTS x_season AS SELECT * FROM stats_season WHERE season >= {FIRST}")
-    for name, pos, season, col, have, official in OFFICIAL_SEASON_TOTALS:
-        pid = ctx.resolver.find(name, pos=pos, year=season)
-        assert pid, name
+    for pid, season, col, have, official in official_corrections(ctx):
+        name = ctx.name(pid)
         got = ctx.con.execute(f"SELECT {col} FROM x_season WHERE pid = ? AND season = ?", [pid, season]).fetchall()
         assert len(got) == 1 and float(got[0][0]) in (float(have), float(official)), (
             f"{name} {season} {col}: stats_season has {got}, expected {have}: re-check OFFICIAL_SEASON_TOTALS")
@@ -143,7 +159,7 @@ def season_feat(ctx: Ctx):
         yield QuestionDraft(
             id=f"season-feat:{key}:{_thr_id(thr)}",
             prompt=prompt,
-            note=NOTE + ("; minimum 300 attempts" if key == "cmp-pct" else "")
+            note=f"Regular season, {stats_span(ctx)}" + ("; minimum 300 attempts" if key == "cmp-pct" else "")
             + ("; tackles as credited in play-by-play" if key == "solo-tackles" else ""),
             family="season-feat",
             category="stats",
@@ -167,9 +183,8 @@ CAREER_SPECS: list[tuple[str, str, float, str, str, int]] = [
 ]
 
 
-# The family key and question ids keep "1999" (ids are permanent); the scope is FIRST_COMPLETE_STATS_SEASON.
-@family("career-since-1999")
-def career_since_1999(ctx: Ctx):
+@family("career-since-2001")
+def career_since_2001(ctx: Ctx):
     """Totals since 2001 (for players who debuted earlier, only their 2001+ seasons count)."""
     ensure(ctx, "x_season")
     for key, col, thr, prompt, unit, q in CAREER_SPECS:
@@ -179,10 +194,10 @@ def career_since_1999(ctx: Ctx):
             GROUP BY pid HAVING sum({col}) >= {thr}
         """)
         yield QuestionDraft(
-            id=f"career-since-1999:{key}:{_thr_id(thr)}",
+            id=f"career-since-2001:{key}:{_thr_id(thr)}",
             prompt=prompt,
-            note=NOTE + f"; seasons before {FIRST} do not count",
-            family="career-since-1999",
+            note=f"Regular season, {stats_span(ctx)}; seasons before {FIRST} do not count",
+            family="career-since-2001",
             category="stats",
             answers=[Answer(r["pid"], f"{_fmt(float(r['v']), unit)}, {span(r['a'], r['b'])}", margin_sal(float(r["v"]), thr, hi=4))
                      for r in rows if known(ctx, r["pid"])],

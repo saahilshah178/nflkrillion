@@ -15,22 +15,30 @@ Scoping conventions used by every family built on these tables:
     anchor's career is in the data (stats_complete); otherwise the prompt says SINCE
     and only plays from FIRST_COMPLETE_STATS_SEASON count.
   * 2026 is in progress: "led the league / the team in a season" questions stop
-    at the last finished season.
+    at the last finished season. Any other note whose span includes the current
+    season says how far the data goes ("2001 through Week 11 of 2026", to_now),
+    computed from the games table, never a literal week.
+  * Franchises are named for the era: prompts use team_prompt ("Washington" for a
+    span that includes the Redskins / Football Team years), details use team_then
+    ("2012 Redskins", "vs Football Team").
+  * Prompts about one named player use anchor_name, which adds "Sr." or a short
+    qualifier when the name is shared (see anchor_name).
 """
 from __future__ import annotations
 
+import csv
 import math
 import re
 from typing import Any, Iterable
 
-from ..core import CURRENT_SEASON, FIRST_COMPLETE_STATS_SEASON, FIRST_STATS_SEASON, MISSING_STATS_GAMES, Ctx
-from ..teams import TEAMS
+from ..core import CURRENT_SEASON, DATA, FIRST_COMPLETE_STATS_SEASON, FIRST_STATS_SEASON, MISSING_STATS_GAMES, Ctx, norm_name
+from ..membership import nick_then
+from ..teams import TEAMS, team_nick
 
 LAST_FULL_SEASON = CURRENT_SEASON - 1
 FRANCHISES = sorted(TEAMS)
 # Scope phrase and season range of every question built on pbp / stats_* (complete data only).
 SINCE = f"since {FIRST_COMPLETE_STATS_SEASON}"
-STATS_SPAN = f"{FIRST_COMPLETE_STATS_SEASON}-{CURRENT_SEASON}"
 STATS_SPAN_FULL = f"{FIRST_COMPLETE_STATS_SEASON}-{LAST_FULL_SEASON}"
 
 
@@ -65,6 +73,30 @@ def years_list(seasons: Iterable[int], limit: int = 4) -> str:
     if len(s) <= limit:
         return ", ".join(str(x) for x in s)
     return f"{len(s)}x, {s[0]}-{s[-1] % 100:02d}" if s[0] // 100 == s[-1] // 100 else f"{len(s)}x, {s[0]}-{s[-1]}"
+
+
+def runs(seasons: Iterable[int]) -> list[tuple[int, int]]:
+    """[2003, 2004, 2005, 2011] -> [(2003, 2005), (2011, 2011)]."""
+    s = sorted(set(seasons))
+    out: list[list[int]] = []
+    for x in s:
+        if out and x == out[-1][1] + 1:
+            out[-1][1] = x
+        else:
+            out.append([x, x])
+    return [(a, b) for a, b in out]
+
+
+def seasons_text(seasons: Iterable[int], max_runs: int = 3) -> str:
+    """Seasons without hiding gaps: [1999, 2000, 2001, 2018, 2019] -> "1999-2001, 2018-19".
+
+    More than max_runs separate stretches are counted instead: "13 seasons, 2001-21".
+    """
+    r = runs(seasons)
+    if len(r) <= max_runs:
+        return ", ".join(span(a, b) for a, b in r)
+    n = sum(b - a + 1 for a, b in r)
+    return f"{n} seasons, {span(r[0][0], r[-1][1])}"
 
 
 def roman(n: int) -> str:
@@ -102,8 +134,205 @@ def recency_sal(season: int, lo: float = 0.5, hi: float = 2.0) -> float:
     return round(lo + (hi - lo) * max(0.0, min(1.0, t)), 3)
 
 
+def sentence(text: str) -> str:
+    """End a prompt with one period ("... sacked by Joey Porter Sr." keeps its abbreviation's)."""
+    return text if text.endswith(".") else text + "."
+
+
 def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+# ---------------------------------------------------------------------------
+# How far the data goes in the season in progress
+# ---------------------------------------------------------------------------
+
+
+def data_week(ctx: Ctx) -> int | None:
+    """Last week of CURRENT_SEASON with a finished game in `games` (None before Week 1)."""
+    if not hasattr(ctx, "_data_week"):
+        r = ctx.q("SELECT max(week) AS w FROM games WHERE season = ?", [CURRENT_SEASON])
+        ctx._data_week = r[0]["w"] if r else None
+    return ctx._data_week
+
+
+def to_now(ctx: Ctx, first: int) -> str:
+    """Season span from `first` to the last data in the current season:
+    "1999 through Week 11 of 2026" (or "1999-2025" before the current season starts)."""
+    w = data_week(ctx)
+    if w is None:
+        return span(first, CURRENT_SEASON - 1) if first < CURRENT_SEASON else str(first)
+    if first >= CURRENT_SEASON:
+        return f"{CURRENT_SEASON} through Week {w}"
+    return f"{first} through Week {w} of {CURRENT_SEASON}"
+
+
+def season_span(ctx: Ctx, a: int, b: int) -> str:
+    """a-b, saying how far the data goes when b is the current season."""
+    if b >= CURRENT_SEASON:
+        return to_now(ctx, a)
+    return f"{a}-{b}" if a != b else str(a)
+
+
+def stats_span(ctx: Ctx) -> str:
+    """Span of every question built on pbp / stats_*: "2001 through Week 11 of 2026"."""
+    return to_now(ctx, FIRST_COMPLETE_STATS_SEASON)
+
+
+# ---------------------------------------------------------------------------
+# Franchise names for an era
+# ---------------------------------------------------------------------------
+
+
+def team_then(fr: str, a: int, b: int | None = None) -> str:
+    """Nickname for a season (or a span of seasons) in details: "Redskins" in 2012,
+    "Football Team" in 2021; a span across Washington's names gives "Washington"."""
+    b = a if b is None else b
+    n1, n2 = nick_then(fr, a), nick_then(fr, b)
+    if n1 == n2:
+        return n1
+    return "Washington" if fr == "WAS" else team_nick(fr)
+
+
+def team_prompt(fr: str, first: int, last: int = CURRENT_SEASON) -> str:
+    """Franchise as named in a prompt covering seasons first..last: "the Steelers", and
+    "Washington" when the span includes the Redskins / Football Team years."""
+    nick = team_then(fr, first, last)
+    return nick if nick == "Washington" else f"the {nick}"
+
+
+# ---------------------------------------------------------------------------
+# Names of anchor players in prompts
+# ---------------------------------------------------------------------------
+
+# A same-name player with at least this fame z (data/fame/players.csv, log10 annual pageviews)
+# makes a name ambiguous enough to qualify in a prompt.
+AMBIGUOUS_FAME_Z = 3.6
+# Fathers whose same-name son ("Jr." / "II") also played in the NFL, checked by hand. A "Jr." in
+# the players table is not proof: Darrell Jackson Jr. (Jets, 2026) is Dexter Jackson's nephew,
+# not the Seahawks receiver's son, and Jason Taylor II's father is not the Dolphins' Jason Taylor.
+VERIFIED_FATHERS = {"antoine winfield", "asante samuel", "joey porter", "marvin harrison", "patrick surtain",
+                    "frank gore", "kellen winslow", "michael pittman", "mark ingram"}
+
+_POS_WORD = {
+    "QB": "quarterback", "RB": "running back", "FB": "fullback", "HB": "running back", "WR": "wide receiver",
+    "TE": "tight end", "T": "offensive tackle", "OT": "offensive tackle", "G": "guard", "OG": "guard",
+    "C": "center", "OL": "offensive lineman", "DE": "defensive end", "DT": "defensive tackle",
+    "NT": "nose tackle", "DL": "defensive lineman", "LB": "linebacker", "OLB": "linebacker",
+    "ILB": "linebacker", "MLB": "linebacker", "CB": "cornerback", "DB": "defensive back", "S": "safety",
+    "FS": "safety", "SS": "safety", "SAF": "safety", "K": "kicker", "P": "punter", "LS": "long snapper",
+}
+_GEN = re.compile(r"\s+(Jr\.?|Sr\.?|II|III|IV|V)$")
+
+
+def _fame_z() -> dict[str, float]:
+    path = DATA / "fame" / "players.csv"
+    out: dict[str, float] = {}
+    if path.exists():
+        with path.open(encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                try:
+                    out[r["pid"]] = float(r["z"])
+                except (KeyError, TypeError, ValueError):
+                    pass
+    return out
+
+
+def fame_z(ctx: Ctx, pid: str) -> float | None:
+    if not hasattr(ctx, "_fame_z"):
+        ctx._fame_z = _fame_z()
+    return ctx._fame_z.get(pid)
+
+
+def _by_norm(ctx: Ctx) -> dict[str, list[str]]:
+    if not hasattr(ctx, "_by_norm"):
+        d: dict[str, list[str]] = {}
+        for p, r in ctx.players.items():
+            d.setdefault(norm_name(r["name"] or ""), []).append(p)
+        ctx._by_norm = d
+    return ctx._by_norm
+
+
+def main_team(ctx: Ctx, pid: str) -> tuple[str, int, int] | None:
+    """(franchise, first season, last season) of the team a player played the most games for
+    (stats_week, 1999+), falling back to roster seasons."""
+    if not hasattr(ctx, "_main_team"):
+        rows = ctx.q("""
+            SELECT pid, fr, count(*) AS n, min(season) AS a, max(season) AS b FROM stats_week
+            WHERE pid IS NOT NULL AND fr IS NOT NULL GROUP BY ALL
+        """)
+        rost = ctx.q("""
+            SELECT pid, fr, count(*) AS n, min(season) AS a, max(season) AS b FROM rosters
+            WHERE pid IS NOT NULL GROUP BY ALL
+        """)
+        best: dict[str, tuple] = {}
+        for src, rs in ((1, rows), (0, rost)):
+            for r in rs:
+                key = (src, r["n"], -r["a"], r["fr"])
+                if r["pid"] not in best or key > best[r["pid"]][0]:
+                    best[r["pid"]] = (key, (r["fr"], r["a"], r["b"]))
+        ctx._main_team = {p: v[1] for p, v in best.items()}
+    return ctx._main_team.get(pid)
+
+
+def main_pos(ctx: Ctx, pid: str) -> str:
+    """Position he is listed at most often on depth charts (rosters.depth_pos), else players.pos."""
+    if not hasattr(ctx, "_main_pos"):
+        rows = ctx.q("""
+            SELECT pid, depth_pos, count(*) AS n FROM rosters
+            WHERE pid IS NOT NULL AND depth_pos IS NOT NULL GROUP BY ALL
+        """)
+        best: dict[str, tuple[int, str]] = {}
+        for r in rows:
+            if r["pid"] not in best or (r["n"], r["depth_pos"]) > best[r["pid"]]:
+                best[r["pid"]] = (r["n"], r["depth_pos"])
+        ctx._main_pos = {p: v[1] for p, v in best.items()}
+    return (ctx._main_pos.get(pid) or ctx.players[pid].get("pos") or "").upper()
+
+
+def qualifier(ctx: Ctx, pid: str) -> str:
+    """"Chiefs defensive tackle": position and the team he played the most games for."""
+    pos = _POS_WORD.get(main_pos(ctx, pid), "player")
+    mt = main_team(ctx, pid)
+    return f"{team_then(mt[0], mt[1], mt[2])} {pos}" if mt else pos
+
+
+def anchor_name(ctx: Ctx, pid: str) -> str:
+    """Name of the player a prompt is about, made unambiguous.
+
+    * A father whose son of the same name is in the players table gets "Sr."
+      ("Antoine Winfield Sr."): the son has a later rookie season and a "Jr." / "II"
+      suffix, and the pair is in VERIFIED_FATHERS.
+    * Otherwise, when another player with the same normalised name has fame z of at
+      least AMBIGUOUS_FAME_Z, a short parenthetical: "Chris Jones (Chiefs defensive
+      tackle)" - position plus the team he played the most games for, named for the era.
+    Names come from ctx.name, so display-name overrides apply.
+    """
+    nm = ctx.name(pid)
+    if _GEN.search(nm):  # already "Jr." / "Sr." / "III": unambiguous as written
+        return nm
+    me = ctx.players[pid]
+    others = [o for o in _by_norm(ctx).get(norm_name(me["name"] or ""), []) if o != pid]
+    if not others:
+        return nm
+    if norm_name(me["name"] or "") in VERIFIED_FATHERS:
+        for o in others:
+            on = ctx.players[o]["name"] or ""
+            if re.search(r"\s(Jr\.?|II)$", on) and (ctx.players[o]["rookie"] or 0) > (me["rookie"] or 0):
+                return f"{nm} Sr."
+    if any((fame_z(ctx, o) or 0.0) >= AMBIGUOUS_FAME_Z for o in others):
+        return f"{nm} ({qualifier(ctx, pid)})"
+    return nm
+
+
+def qualified_anchors(ctx: Ctx, pids: Iterable[str]) -> list[tuple[str, str]]:
+    """[(plain name, prompt name)] for the anchors anchor_name changes (for review)."""
+    out = []
+    for p in sorted(set(pids), key=lambda x: ctx.name(x)):
+        a = anchor_name(ctx, p)
+        if a != ctx.name(p):
+            out.append((ctx.name(p), a))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -392,7 +621,8 @@ def _x_starts(ctx: Ctx) -> None:
     """One row per (game, team): starting QB, coach, opponent, result. 1999+, REG and playoffs.
 
     res: 'W', 'L' or 'T'.  playoff: game_type <> 'REG'.
-    qb / opp_qb come from x_qb_start; coach from x_coach_games (games.csv with known gaps patched).
+    qb / opp_qb come from x_qb_start; coach from x_coach_games (games.csv with known gaps patched);
+    coach2 / opp_coach2 = the absent head coach credited with an acting coach's game (else NULL).
     """
     ensure(ctx, "x_coach_games", "x_qb_start")
     ctx.con.execute("""
@@ -408,7 +638,7 @@ def _x_starts(ctx: Ctx) -> None:
         )
         SELECT s.*, q.qb, oq.qb AS opp_qb, game_type <> 'REG' AS playoff,
                CASE WHEN pts > opp_pts THEN 'W' WHEN pts < opp_pts THEN 'L' ELSE 'T' END AS res,
-               c.coach, oc.coach AS opp_coach
+               c.coach, oc.coach AS opp_coach, c.credited AS coach2, oc.credited AS opp_coach2
         FROM s
         LEFT JOIN x_qb_start q ON q.game_id = s.game_id AND q.fr = s.fr
         LEFT JOIN x_qb_start oq ON oq.game_id = s.game_id AND oq.fr = s.opp
@@ -419,17 +649,24 @@ def _x_starts(ctx: Ctx) -> None:
 
 @table("x_coach_games")
 def _x_coach_games(ctx: Ctx) -> None:
-    """(game_id, fr, coach_id, coach name) with the interim-coach gaps of games.csv patched."""
-    from ..coaches import coach_game_rows
+    """(game_id, fr, coach_id, coach name, credited) with the interim / acting gaps of games.csv
+    patched. credited = the absent head coach the league credits, on acting-coach games only."""
+    from ..coaches import coach_game_rows, credited_coach_rows
 
-    rows = coach_game_rows(ctx)
-    ctx.con.execute("CREATE TEMP TABLE IF NOT EXISTS x_coach_games (game_id VARCHAR, fr VARCHAR, coach VARCHAR, coach_name VARCHAR)")
-    ctx.con.executemany("INSERT INTO x_coach_games VALUES (?, ?, ?, ?)", rows)
+    cred = {(g, fr): cid for g, fr, cid, _ in credited_coach_rows(ctx)}
+    rows = [(g, fr, cid, nm, cred.get((g, fr))) for g, fr, cid, nm in coach_game_rows(ctx)]
+    ctx.con.execute("CREATE TEMP TABLE IF NOT EXISTS x_coach_games "
+                    "(game_id VARCHAR, fr VARCHAR, coach VARCHAR, coach_name VARCHAR, credited VARCHAR)")
+    ctx.con.executemany("INSERT INTO x_coach_games VALUES (?, ?, ?, ?, ?)", rows)
 
 
 @table("x_pts")
 def _x_pts(ctx: Ctx) -> None:
-    """Player-team-season regular-season totals from stats_week (splits traded players by team)."""
+    """Player-team-season regular-season totals from stats_week (splits traded players by team).
+
+    The season_stats.OFFICIAL_SEASON_TOTALS corrections are applied too (each corrected
+    season was spent with one team, which is asserted).
+    """
     ctx.con.execute("""
         CREATE TEMP TABLE IF NOT EXISTS x_pts AS
         SELECT pid, fr, season, count(*) AS games,
@@ -445,3 +682,9 @@ def _x_pts(ctx: Ctx) -> None:
         WHERE season_type = 'REG' AND pid IS NOT NULL AND fr IS NOT NULL
         GROUP BY pid, fr, season
     """)
+    from .season_stats import official_corrections
+
+    for pid, season, col, have, official in official_corrections(ctx):
+        got = ctx.con.execute(f"SELECT {col} FROM x_pts WHERE pid = ? AND season = ?", [pid, season]).fetchall()
+        assert len(got) == 1 and float(got[0][0]) in (float(have), float(official)), (pid, season, col, got)
+        ctx.con.execute(f"UPDATE x_pts SET {col} = ? WHERE pid = ? AND season = ?", [official, pid, season])

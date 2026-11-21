@@ -1,4 +1,4 @@
-"""Single-game feats, rookie seasons and age feats (2001-2026; young starters 1999-2026).
+"""Single-game feats, rookie seasons and age feats (2001 to date; young starters 1999 to date).
 
 Everything built on stats_week / stats_season / pbp starts at FIRST_COMPLETE_STATS_SEASON
 (1999 and 2000 miss whole games, core.MISSING_STATS_GAMES); the young-starter question
@@ -13,13 +13,14 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from ..core import CURRENT_SEASON, FIRST_COMPLETE_STATS_SEASON, FIRST_STATS_SEASON, Answer, Ctx, QuestionDraft, family
-from ..teams import team_nick
-from ._common import SINCE, STATS_SPAN, known, margin_sal, num, plural, sal, span
+from ..core import FIRST_COMPLETE_STATS_SEASON, FIRST_STATS_SEASON, Answer, Ctx, QuestionDraft, family
+from ._common import SINCE, known, margin_sal, num, plural, sal, stats_span, team_then, to_now
 
 FIRST = FIRST_COMPLETE_STATS_SEASON
-NOTE = f"Regular season and playoffs, {STATS_SPAN}"
-GAMES_NOTE = f"Regular season and playoffs, {FIRST_STATS_SEASON}-{CURRENT_SEASON}"  # games table only
+
+
+def _note(ctx: Ctx) -> str:
+    return f"Regular season and playoffs, {stats_span(ctx)}"
 
 # key, SQL expression, threshold, extra filter, prompt, unit, base quality
 GAME_SPECS = [
@@ -83,7 +84,7 @@ def game_feat(ctx: Ctx):
         answers = []
         for p, rs in by.items():
             best = max(rs, key=lambda r: (r["v"], r["season"]))
-            opp = f" vs {team_nick(best['opp_fr'])}" if best["opp_fr"] else ""
+            opp = f" vs {team_then(best['opp_fr'], best['season'])}" if best["opp_fr"] else ""
             d = f"{_v(best['v'])} {unit}{opp}, {best['season']}" + (" playoffs" if best["season_type"] == "POST" else "")
             if len(rs) > 1:
                 d += f" ({len(rs)}x)"
@@ -91,7 +92,7 @@ def game_feat(ctx: Ctx):
         yield QuestionDraft(
             id=f"game-feat:{key}:{thr}",
             prompt=prompt,
-            note=NOTE,
+            note=_note(ctx),
             family="game-feat",
             category="stats",
             answers=answers,
@@ -122,10 +123,10 @@ def rookie_season(ctx: Ctx):
         yield QuestionDraft(
             id=f"rookie-season:{key}:{thr}",
             prompt=prompt,
-            note=f"Regular season, {STATS_SPAN}; rookie season as listed in league data",
+            note=f"Regular season, {stats_span(ctx)}; rookie season as listed in league data",
             family="rookie-season",
             category="stats",
-            answers=[Answer(r["pid"], f"{_v(r['v'])} {unit} in {r['season']} ({team_nick(r['fr'])})" if r["fr"]
+            answers=[Answer(r["pid"], f"{_v(r['v'])} {unit} in {r['season']} ({team_then(r['fr'], r['season'])})" if r["fr"]
                             else f"{_v(r['v'])} {unit} in {r['season']}",
                             margin_sal(float(r["v"]), thr)) for r in rows if known(ctx, r["pid"])],
             base_quality=q,
@@ -160,7 +161,7 @@ def age_feat(ctx: Ctx):
         yield QuestionDraft(
             id=f"age-feat:{key}",
             prompt=prompt,
-            note=NOTE + "; age on the day of the game",
+            note=_note(ctx) + "; age on the day of the game",
             family="age-feat",
             category="stats",
             answers=[Answer(r["pid"], f"{plural(r['n'], unit, unit + ('es' if unit.endswith('s') else 's'))} at {thr}+, oldest at {r['age']} ({r['b']})",
@@ -178,7 +179,7 @@ def age_feat(ctx: Ctx):
     yield QuestionDraft(
         id="age-feat:qb-start-under-22",
         prompt=f"Name a quarterback who started a game before his 22nd birthday since {FIRST_STATS_SEASON}.",
-        note=GAMES_NOTE + "; age on the day of the game",
+        note=f"Regular season and playoffs, {to_now(ctx, FIRST_STATS_SEASON)}; age on the day of the game",  # games only
         family="age-feat",
         category="games",
         answers=[Answer(r["pid"], f"{plural(r['n'], 'start')} before 22, first on {r['first_gd']}", sal(r["n"], 3))

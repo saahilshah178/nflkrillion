@@ -1,23 +1,23 @@
-"""Franchise-specific statistical questions for all 32 teams (2001-2026).
+"""Franchise-specific statistical questions for all 32 teams (2001 to date).
 
 From FIRST_COMPLETE_STATS_SEASON: 1999 and 2000 miss whole games (core.MISSING_STATS_GAMES).
 
-Season totals are per player AND team (summed from stats_week), so a player
-traded mid-season only counts what he did for that franchise.
+Season totals are per player AND team (x_pts, summed from stats_week), so a player
+traded mid-season only counts what he did for that franchise. x_pts carries the
+season_stats.OFFICIAL_SEASON_TOTALS corrections, which include a hand audit of every
+player-team season of 9.5 to 10 sacks since 2001 (the 10-sack questions).
 """
 from __future__ import annotations
 
 from collections import defaultdict
 
 from ..core import FIRST_COMPLETE_STATS_SEASON, Answer, Ctx, QuestionDraft, family
-from ..teams import team_nick
-from ._common import (FRANCHISES, LAST_FULL_SEASON, SINCE, STATS_SPAN, STATS_SPAN_FULL, ensure, known, margin_sal, num,
-                      plural, recency_sal, sal, span)
+from ._common import (FRANCHISES, LAST_FULL_SEASON, SINCE, STATS_SPAN_FULL, ensure, known, margin_sal, num, plural,
+                      recency_sal, sal, seasons_text, span, stats_span, team_prompt)
 
 FIRST = FIRST_COMPLETE_STATS_SEASON
-NOTE = f"Regular season, {STATS_SPAN}; only games for that franchise count"
 
-# key, column, threshold, prompt template ({team} = "the Steelers", {since} = SINCE), unit, base quality
+# key, column, threshold, prompt template ({team} = "the Steelers" / "Washington", {since} = SINCE), unit, base quality
 TEAM_SEASON_SPECS = [
     ("rush-yds", "rushing_yards", 1000, "Name a player with a 1,000-yard rushing season for {team} {since}.", "rush yds", 86),
     ("rec-yds", "receiving_yards", 1000, "Name a player with a 1,000-yard receiving season for {team} {since}.", "rec yds", 86),
@@ -58,8 +58,8 @@ def team_season_feat(ctx: Ctx):
                 answers.append(Answer(p, d, round(min(6.0, margin_sal(float(best["v"]), thr) * (1 + 0.35 * (len(rs) - 1))), 3)))
             yield QuestionDraft(
                 id=f"team-season-feat:{key}:{thr}:{fr.lower()}",
-                prompt=tmpl.format(team=f"the {team_nick(fr)}", since=SINCE),
-                note=NOTE,
+                prompt=tmpl.format(team=team_prompt(fr, FIRST), since=SINCE),
+                note=f"Regular season, {stats_span(ctx)}; only games for that franchise count",
                 family="team-season-feat",
                 category="stats",
                 answers=answers,
@@ -95,7 +95,7 @@ def team_leader(ctx: Ctx):
                 answers.append(Answer(p, d, round(min(6.0, s), 3)))
             yield QuestionDraft(
                 id=f"team-leader:{key}:{fr.lower()}",
-                prompt=f"Name a player who led the {team_nick(fr)} in {phrase} in a season {SINCE}.",
+                prompt=f"Name a player who led {team_prompt(fr, FIRST, LAST_FULL_SEASON)} in {phrase} in a season {SINCE}.",
                 note=f"Regular season, {STATS_SPAN_FULL}; ties count",
                 family="team-leader",
                 category="stats",
@@ -115,11 +115,11 @@ def team_td_pass(ctx: Ctx):
     for fr in FRANCHISES:
         yield QuestionDraft(
             id=f"team-td-pass:{fr.lower()}",
-            prompt=f"Name a player who threw a touchdown pass for the {team_nick(fr)} {SINCE}.",
-            note=f"Regular season and playoffs, {STATS_SPAN}",
+            prompt=f"Name a player who threw a touchdown pass for {team_prompt(fr, FIRST)} {SINCE}.",
+            note=f"Regular season and playoffs, {stats_span(ctx)}",
             family="team-td-pass",
             category="stats",
-            answers=[Answer(p, f"{plural(len(ss), 'TD pass', 'TD passes')}, {span(min(ss), max(ss))}", sal(len(ss), 10))
+            answers=[Answer(p, f"{plural(len(ss), 'TD pass', 'TD passes')}, {seasons_text(ss)}", sal(len(ss), 10))
                      for p, ss in by[fr].items()],
             base_quality=82,
         )

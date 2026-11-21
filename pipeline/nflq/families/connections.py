@@ -14,9 +14,15 @@ from collections import defaultdict
 from itertools import combinations
 
 from ..core import FIRST_COMPLETE_STATS_SEASON, Answer, Ctx, QuestionDraft, family
-from ._common import SINCE, ensure, known, num, plural, sal, short, span, stats_complete
+from ._common import SINCE, anchor_name, sentence, ensure, fame_z, known, num, plural, sal, season_span, short, span, stats_complete
 
 SCOPE_PENALTY = 8  # quality penalty of the scoped form
+
+# Defender-anchored questions (answer: "a quarterback") are fine now and then but never marquee:
+# only defenders with a real body of work qualify (about 35 pass rushers, about 28 ball hawks),
+# and their base quality stays below the quarterback- and receiver-anchored families.
+SACKED_BY_MIN, SACKED_BY_MIN_QBS = 90, 40  # sacks (half sacks count), different passers sacked
+THREW_INT_TO_MIN, THREW_INT_TO_MIN_QBS = 34, 20  # interceptions, different passers intercepted
 
 
 def _anchored(ctx: Ctx, sql: str):
@@ -34,8 +40,8 @@ def _anchored(ctx: Ctx, sql: str):
             yield anchor, recent[anchor], f" {SINCE}", SCOPE_PENALTY
 
 
-def _note(a: int, b: int) -> str:
-    return f"Regular season and playoffs, {a}-{b}" if a != b else f"Regular season and playoffs, {a}"
+def _note(ctx: Ctx, a: int, b: int) -> str:
+    return f"Regular season and playoffs, {season_span(ctx, a, b)}"
 
 
 def _fame_quality(volume: float, tiers: list[tuple[float, int]]) -> int:
@@ -78,13 +84,14 @@ def td_from_qb(ctx: Ctx):
         if len(recs) < (12 if not scope else 15) or (scope and tds < 60):
             continue
         a, b = _span_of(recs)
-        nm, sn = ctx.name(qb), short(ctx, qb)
+        nm, sn = anchor_name(ctx, qb), short(ctx, qb)
         q = _fame_quality(tds, [(300, 92), (200, 89), (120, 85), (70, 78), (35, 72), (0, 66)]) - pen
         yield QuestionDraft(
             id=f"td-from-qb:{qb}",
-            prompt=f"Name a player who caught a touchdown pass from {nm}{scope}.",
-            note=_note(a, b),
+            prompt=sentence(f"Name a player who caught a touchdown pass from {nm}{scope}"),
+            note=_note(ctx, a, b),
             family="td-from-qb",
+            anchor=qb,
             category="connections",
             answers=[
                 Answer(r, f"{plural(int(d['n']), 'TD catch', 'TD catches')} from {sn}", sal(d["n"], 4))
@@ -102,13 +109,14 @@ def td_to_receiver(ctx: Ctx):
         if len(qbs) < 6 or tds < 25:
             continue
         a, b = _span_of(qbs)
-        nm, sn = ctx.name(rec), short(ctx, rec)
+        nm, sn = anchor_name(ctx, rec), short(ctx, rec)
         q = _fame_quality(tds, [(100, 88), (70, 85), (50, 80), (35, 74), (0, 68)]) - pen
         yield QuestionDraft(
             id=f"td-to-receiver:{rec}",
-            prompt=f"Name a player who threw a touchdown pass to {nm}{scope}.",
-            note=_note(a, b),
+            prompt=sentence(f"Name a player who threw a touchdown pass to {nm}{scope}"),
+            note=_note(ctx, a, b),
             family="td-to-receiver",
+            anchor=rec,
             category="connections",
             answers=[
                 Answer(p, f"{plural(int(d['n']), 'TD pass', 'TD passes')} to {sn}", sal(d["n"], 4))
@@ -164,9 +172,10 @@ def td_from_both(ctx: Ctx):
             s1, s2 = ctx.name(p1).split()[0], ctx.name(p2).split()[0]
         yield QuestionDraft(
             id=f"td-from-both-qbs:{p1}:{p2}",
-            prompt=f"Name a player who caught touchdown passes from both {ctx.name(p1)} and {ctx.name(p2)}{scope}.",
-            note=_note(a, b),
+            prompt=sentence(f"Name a player who caught touchdown passes from both {anchor_name(ctx, p1)} and {anchor_name(ctx, p2)}{scope}"),
+            note=_note(ctx, a, b),
             family="td-from-both-qbs",
+            anchor=min((p1, p2), key=lambda p: (fame_z(ctx, p) or 0.0, p)),  # the less famous one
             category="connections",
             answers=[
                 Answer(r, f"{int(links[p1][r]['n'])} from {s1}, {int(links[p2][r]['n'])} from {s2}",
@@ -192,13 +201,14 @@ def intercepted_qb(ctx: Ctx):
         if len(picks) < 20 or n_int < (60 if scope else 35):
             continue
         a, b = _span_of(picks)
-        nm, sn = ctx.name(qb), short(ctx, qb)
+        nm, sn = anchor_name(ctx, qb), short(ctx, qb)
         q = _fame_quality(n_int, [(150, 84), (100, 80), (60, 74), (0, 66)]) - pen
         yield QuestionDraft(
             id=f"intercepted-qb:{qb}",
-            prompt=f"Name a player who intercepted a pass from {nm}{scope}.",
-            note=_note(a, b),
+            prompt=sentence(f"Name a player who intercepted a pass from {nm}{scope}"),
+            note=_note(ctx, a, b),
             family="intercepted-qb",
+            anchor=qb,
             category="connections",
             answers=[
                 Answer(p, f"{plural(int(d['n']), 'INT')} of {sn}", sal(d["n"], 1.5))
@@ -218,13 +228,14 @@ def sacked_qb(ctx: Ctx):
         if len(sackers) < 30 or total < (150 if scope else 100):
             continue
         a, b = _span_of(sackers)
-        nm, sn = ctx.name(qb), short(ctx, qb)
+        nm, sn = anchor_name(ctx, qb), short(ctx, qb)
         q = _fame_quality(total, [(350, 84), (250, 80), (150, 74), (0, 66)]) - pen
         yield QuestionDraft(
             id=f"sacked-qb:{qb}",
-            prompt=f"Name a player who sacked {nm}{scope}.",
-            note=_note(a, b) + "; half sacks count",
+            prompt=sentence(f"Name a player who sacked {nm}{scope}"),
+            note=_note(ctx, a, b) + "; half sacks count",
             family="sacked-qb",
+            anchor=qb,
             category="connections",
             answers=[
                 Answer(p, f"{num(d['n'])} {'sack' if d['n'] == 1 else 'sacks'} of {sn}", sal(d["n"], 1.5))
@@ -242,12 +253,13 @@ def pick_six_of_qb(ctx: Ctx):
         if ctx.players[qb]["pos"] != "QB" or len(picks) < 7:
             continue
         a, b = _span_of(picks)
-        nm = ctx.name(qb)
+        nm = anchor_name(ctx, qb)
         yield QuestionDraft(
             id=f"pick-six-of-qb:{qb}",
-            prompt=f"Name a player who returned a {nm} interception for a touchdown{scope}.",
-            note=_note(a, b),
+            prompt=sentence(f"Name a player who returned a {nm} interception for a touchdown{scope}"),
+            note=_note(ctx, a, b),
             family="pick-six-of-qb",
+            anchor=qb,
             category="connections",
             answers=[
                 Answer(p, str(d["a"]) if d["n"] == 1 else f"{int(d['n'])} pick-sixes, {span(d['a'], d['b'])}",
@@ -264,18 +276,19 @@ def threw_int_to(ctx: Ctx):
     ensure(ctx, "x_int")
     for dfn, qbs, scope, pen in _anchored(ctx, "SELECT picker, passer, season, 1.0 FROM x_int"):
         n_int = sum(d["n"] for d in qbs.values())
-        if len(qbs) < 15 or n_int < 25:
+        if len(qbs) < THREW_INT_TO_MIN_QBS or n_int < THREW_INT_TO_MIN:
             continue
         a, b = _span_of(qbs)
         sn = short(ctx, dfn)
         yield QuestionDraft(
             id=f"threw-int-to:{dfn}",
-            prompt=f"Name a player who threw an interception to {ctx.name(dfn)}{scope}.",
-            note=_note(a, b),
+            prompt=sentence(f"Name a player who threw an interception to {anchor_name(ctx, dfn)}{scope}"),
+            note=_note(ctx, a, b),
             family="threw-int-to",
+            anchor=dfn,
             category="connections",
             answers=[Answer(p, f"{plural(int(d['n']), 'INT')} to {sn}", sal(d["n"], 1.5)) for p, d in qbs.items()],
-            base_quality=_fame_quality(n_int, [(50, 80), (35, 76), (0, 70)]) - pen,
+            base_quality=_fame_quality(n_int, [(50, 76), (40, 74), (0, 72)]) - pen,
         )
 
 
@@ -285,17 +298,18 @@ def sacked_by(ctx: Ctx):
     ensure(ctx, "x_sack")
     for rusher, qbs, scope, pen in _anchored(ctx, "SELECT who, qb, season, w FROM x_sack"):
         total = sum(d["n"] for d in qbs.values())
-        if total < 60 or len(qbs) < 25:
+        if total < SACKED_BY_MIN or len(qbs) < SACKED_BY_MIN_QBS:
             continue
         a, b = _span_of(qbs)
         sn = short(ctx, rusher)
         yield QuestionDraft(
             id=f"sacked-by:{rusher}",
-            prompt=f"Name a player who was sacked by {ctx.name(rusher)}{scope}.",
-            note=_note(a, b) + "; half sacks count",
+            prompt=sentence(f"Name a player who was sacked by {anchor_name(ctx, rusher)}{scope}"),
+            note=_note(ctx, a, b) + "; half sacks count",
             family="sacked-by",
+            anchor=rusher,
             category="connections",
             answers=[Answer(p, f"{num(d['n'])} {'sack' if d['n'] == 1 else 'sacks'} by {sn}", sal(d["n"], 1.5))
                      for p, d in qbs.items()],
-            base_quality=_fame_quality(total, [(120, 82), (90, 78), (0, 72)]) - pen,
+            base_quality=_fame_quality(total, [(130, 76), (110, 74), (0, 72)]) - pen,
         )
