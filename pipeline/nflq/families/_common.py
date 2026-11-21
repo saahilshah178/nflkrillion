@@ -194,7 +194,7 @@ def _x_sack(ctx: Ctx) -> None:
     """Sack credits: one row per credited defender, w = 1.0 or 0.5 (half sacks).
 
     Regular season and playoffs, 1999+. Verified to equal stats_season def_sacks.
-    Team (uncredited) sacks are dropped.
+    Team (uncredited) sacks are dropped. qb is NULL on one 2001 play whose passer id is missing.
     """
     ctx.con.execute("""
         CREATE TEMP TABLE IF NOT EXISTS x_sack AS
@@ -202,7 +202,7 @@ def _x_sack(ctx: Ctx) -> None:
             SELECT season, season_type, week, game_id, play_id, pid(passer_player_id) AS qb,
                    pid(sack_player_id) AS s1, pid(half_sack_1_player_id) AS h1,
                    pid(half_sack_2_player_id) AS h2, fr(defteam, season) AS def
-            FROM pbp WHERE sack = 1 AND passer_player_id IS NOT NULL
+            FROM pbp WHERE sack = 1
         )
         SELECT season, season_type, week, game_id, play_id, qb, s1 AS who, 1.0 AS w, def FROM s WHERE s1 IS NOT NULL
         UNION ALL SELECT season, season_type, week, game_id, play_id, qb, h1, 0.5, def FROM s WHERE h1 IS NOT NULL

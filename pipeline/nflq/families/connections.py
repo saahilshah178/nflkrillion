@@ -236,8 +236,8 @@ def pick_six_of_qb(ctx: Ctx):
             family="pick-six-of-qb",
             category="connections",
             answers=[
-                Answer(p, ", ".join(str(s) for s in [d["a"]] + ([d["b"]] if d["b"] != d["a"] else []))
-                       if d["n"] <= 2 else f"{int(d['n'])} pick-sixes", sal(d["n"], 1))
+                Answer(p, str(d["a"]) if d["n"] == 1 else f"{int(d['n'])} pick-sixes, {span(d['a'], d['b'])}",
+                       sal(d["n"], 1))
                 for p, d in picks.items()
             ],
             base_quality=70 - pen,
