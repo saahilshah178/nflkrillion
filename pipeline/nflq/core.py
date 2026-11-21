@@ -69,6 +69,7 @@ the data covers):
 """
 from __future__ import annotations
 
+import difflib
 import importlib
 import os
 import pkgutil
@@ -189,6 +190,7 @@ def build_db(force: bool = False) -> Path:
         LEFT JOIN players p2 ON p2.esb_id = d.gsis_id AND d.gsis_id <> ''
         LEFT JOIN players p3 ON p3.pfr_id = d.pfr_player_id AND d.pfr_player_id <> ''
     """)
+    fix_draft_pids(con)
 
     con.execute(f"""
         CREATE TABLE games AS
@@ -232,6 +234,148 @@ def build_db(force: bool = False) -> Path:
     con.close()
     tmp.replace(DB_PATH)
     return DB_PATH
+
+
+_NICK = {
+    "jim": "james", "jimmy": "james", "jimbo": "james", "jamie": "james", "mike": "michael",
+    "mick": "michael", "bill": "william", "billy": "william", "will": "william", "willie": "william",
+    "bob": "robert", "bobby": "robert", "rob": "robert", "robbie": "robert", "bert": "robert",
+    "tony": "anthony", "chris": "christopher", "kit": "christopher", "dan": "daniel", "danny": "daniel",
+    "dave": "david", "davey": "david", "joe": "joseph", "joey": "joseph", "zack": "zachary",
+    "zach": "zachary", "zak": "zachary", "matt": "matthew", "tom": "thomas", "tommy": "thomas",
+    "nick": "nicholas", "jake": "jacob", "jack": "john", "johnny": "john", "jon": "jonathan",
+    "ed": "edward", "eddie": "edward", "ted": "edward", "fred": "frederick", "freddie": "frederick",
+    "rick": "richard", "ricky": "richard", "rich": "richard", "dick": "richard", "greg": "gregory",
+    "steve": "stephen", "ken": "kenneth", "kenny": "kenneth", "larry": "lawrence", "andy": "andrew",
+    "drew": "andrew", "pat": "patrick", "sam": "samuel", "ben": "benjamin", "charlie": "charles",
+    "chuck": "charles", "chas": "charles", "jerry": "gerald", "gerry": "gerald", "tim": "timothy",
+    "ron": "ronald", "ronnie": "ronald", "don": "donald", "donnie": "donald", "doug": "douglas",
+    "alex": "alexander", "al": "albert", "vince": "vincent", "terry": "terrence", "art": "arthur",
+    "walt": "walter", "harry": "harold", "hank": "henry", "gene": "eugene", "lenny": "leonard",
+    "len": "leonard", "phil": "phillip", "ray": "raymond", "reggie": "reginald", "russ": "russell",
+    "stan": "stanley", "nate": "nathan",
+}
+
+
+def _first_ok(a: str, b: str) -> bool:
+    """Do two normalised first names plausibly name the same person?"""
+    if not a or not b:
+        return False
+    if a == b or a[:3] == b[:3]:
+        return True
+    ca, cb = _NICK.get(a, a), _NICK.get(b, b)
+    return ca == cb or ca[:3] == cb[:3] or difflib.SequenceMatcher(None, a, b).ratio() >= 0.8
+
+
+def _college_ok(draft_college: str | None, player_college: str | None) -> bool | None:
+    """True / False when both are known, None when either is missing.
+
+    "Southern Miss" matches "Southern Mississippi", "Fresno St." matches
+    "Fresno State; Hinds CC": every token of the shorter name is a prefix of
+    (or prefixed by) a token of the longer one.
+    """
+    if not draft_college or not player_college:
+        return None
+    a = norm_name(draft_college.replace("St.", "State")).split()
+    for part in player_college.split(";"):
+        b = norm_name(part.replace("St.", "State")).split()
+        if not a or not b:
+            continue
+        short, long_ = (a, b) if len(a) <= len(b) else (b, a)
+        if all(any(t2.startswith(t1) or t1.startswith(t2) for t2 in long_) for t1 in short):
+            return True
+    return False
+
+
+def match_draft_pids(con: duckdb.DuckDBPyConnection) -> dict[tuple[int, int], str]:
+    """Find pids for draft picks the id joins missed (different or missing pfr id).
+
+    For each unmatched pick, candidates are players with the same last name who
+    are not linked to any other pick and whose rookie season is within
+    [season-1, season+3]. Evidence is scored: exact draft slot recorded on the
+    player row (+3), compatible first name (+2, required unless the slot
+    matches), college (+2 / -2), position group (+1), last season within a
+    year (+1, or -1 when more than 4 apart). The best candidate is accepted
+    with a score of at least 4 (6 for picks with no NFL games) and a lead of
+    2 over the runner-up. Returns {(season, pick): pid}.
+    """
+    picks = con.execute(
+        "SELECT season, pick, name, pos, college, games, last_season FROM draft WHERE pid IS NULL"
+    ).fetchall()
+    taken = {r[0] for r in con.execute("SELECT DISTINCT pid FROM draft WHERE pid IS NOT NULL").fetchall()}
+    by_last: dict[str, list[tuple]] = {}
+    for row in con.execute(
+        "SELECT pid, name, first_name, last_name, pos, college, rookie, last, draft_year, draft_pick "
+        "FROM players ORDER BY pid"
+    ).fetchall():
+        if row[0] in taken:
+            continue
+        keys = {norm_name(row[3] or "").split(" ")[-1], norm_name(row[1] or "").split(" ")[-1]}
+        for k in keys - {""}:
+            by_last.setdefault(k, []).append(row)
+    fixes: dict[tuple[int, int], str] = {}
+    used: set[str] = set()
+    for season, pick, name, pos, college, games, last_season in sorted(picks, key=lambda r: (r[0], r[1])):
+        toks = norm_name(name or "").split()
+        if len(toks) < 2:
+            continue
+        scored = []
+        for pid, pname, first, _last, ppos, pcol, rookie, plast, dyear, dpick in by_last.get(toks[-1], []):
+            if pid in used or rookie is None or not (season - 1 <= rookie <= season + 3):
+                continue
+            slot = dyear == season and dpick == pick
+            ptoks = norm_name(pname or "").split()
+            fok = _first_ok(toks[0], ptoks[0] if ptoks else "") or _first_ok(toks[0], norm_name(first or ""))
+            col = _college_ok(college, pcol)
+            same_pos = bool(pos_group(pos)) and pos_group(pos) == pos_group(ppos)
+            gap = abs(plast - last_season) if last_season is not None and plast is not None else None
+            # a nickname we cannot map ("Rocket" Ismail) still matches on school + position + career
+            if not (fok or slot or (col and same_pos and gap is not None and gap <= 1)):
+                continue
+            score = 3 * slot + 2 * fok + (2 if col else -2 if col is False else 0) + same_pos
+            if gap is not None:
+                score += 1 if gap <= 1 else -1 if gap > 4 else 0
+            scored.append((score, pid))
+        if not scored:
+            continue
+        scored.sort(key=lambda t: (-t[0], t[1]))
+        best, pid = scored[0]
+        runner = scored[1][0] if len(scored) > 1 else -99
+        need = 6 if not games else 4
+        if best >= need and best - runner >= 2:
+            fixes[(season, pick)] = pid
+            used.add(pid)
+    # name changes no rule can bridge (draft name -> name in players)
+    for (season, pick, dname), pname in _DRAFT_RENAMES.items():
+        if (season, pick) in fixes or (season, pick) not in {(r[0], r[1]) for r in picks}:
+            continue
+        row = con.execute(
+            "SELECT pid FROM players WHERE name = ? AND rookie BETWEEN ? AND ?", [pname, season - 1, season + 3]
+        ).fetchall()
+        if len(row) == 1 and row[0][0] not in taken and row[0][0] not in used:
+            fixes[(season, pick)] = row[0][0]
+            used.add(row[0][0])
+    return fixes
+
+
+_DRAFT_RENAMES = {
+    (1996, 80, "Karim Abdul-Jabbar"): "Abdul-Karim al-Jabbar",
+    (1996, 46, "Israel Ifeanyi"): "Israel Ifeanyichukwu",
+}
+
+
+def fix_draft_pids(con: duckdb.DuckDBPyConnection) -> int:
+    """Apply match_draft_pids to the draft table in place. Returns the number of picks fixed."""
+    fixes = match_draft_pids(con)
+    if fixes:
+        con.execute("CREATE TEMP TABLE _draft_fix (season INT, pick INT, pid VARCHAR)")
+        con.executemany("INSERT INTO _draft_fix VALUES (?, ?, ?)", [(s, p, v) for (s, p), v in sorted(fixes.items())])
+        con.execute(
+            "UPDATE draft SET pid = f.pid FROM _draft_fix f "
+            "WHERE draft.season = f.season AND draft.pick = f.pick AND draft.pid IS NULL"
+        )
+        con.execute("DROP TABLE _draft_fix")
+    return len(fixes)
 
 
 def connect() -> duckdb.DuckDBPyConnection:
