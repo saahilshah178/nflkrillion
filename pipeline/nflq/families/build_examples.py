@@ -6,7 +6,9 @@ nobody else registers.
 from __future__ import annotations
 
 from ..core import CURRENT_SEASON, FIRST_STATS_SEASON, Answer, Ctx, QuestionDraft, family
-from ..teams import TEAMS, team_nick
+from ..membership import full_then
+from ..teams import TEAMS, team_full
+from .draft_picks import draft_team, team_pick_answer, team_pick_rows, traded_picks_note
 
 _ROUND = {"WC": "Wild Card round", "DIV": "Divisional round", "CON": "Conference title game", "SB": "Super Bowl"}
 _ROUND_ORDER = {"WC": 1, "DIV": 2, "CON": 3, "SB": 4}
@@ -16,12 +18,12 @@ _ROUND_ORDER = {"WC": 1, "DIV": 2, "CON": 3, "SB": 4}
 def team_top10_picks(ctx: Ctx):
     """Name a player <team> drafted in the top 10 since 1980."""
     rows = ctx.q("""
-        SELECT fr, pid, season, pick, w_av FROM draft
+        SELECT fr, pid, season, round, pick, w_av FROM draft
         WHERE pick <= 10 AND pid IS NOT NULL AND fr IS NOT NULL ORDER BY fr, season, pick
     """)
-    by_team: dict[str, list[dict]] = {}
-    for r in rows:
-        by_team.setdefault(r["fr"], []).append(r)
+    # A pick traded before he played for the team that drafted him counts for both teams
+    # (Eli Manning: Chargers and Giants), see draft_picks.RIGHTS_TRADES.
+    by_team = team_pick_rows(ctx, rows)
     for fr in sorted(by_team):
         seen: set[str] = set()
         answers = []
@@ -29,11 +31,12 @@ def team_top10_picks(ctx: Ctx):
             if r["pid"] in seen:  # drafted twice by the same team: keep the first
                 continue
             seen.add(r["pid"])
-            answers.append(Answer(r["pid"], f"Pick {r['pick']}, {r['season']}"))
+            answers.append(team_pick_answer(r, f"Pick {r['pick']}, {r['season']}", 1.0))
+        traded = traded_picks_note(ctx, by_team[fr])
         yield QuestionDraft(
             id=f"team-top10-picks:{fr.lower()}",
-            prompt=f"Name a player the {team_nick(fr)} drafted in the top 10 since 1980.",
-            note=f"1980-{CURRENT_SEASON} drafts, picks 1-10",
+            prompt=f"Name a player {draft_team(fr, 1980)} drafted in the top 10 since 1980.",
+            note=f"1980-{CURRENT_SEASON} drafts, picks 1-10" + (f".{traded}" if traded else ""),
             family="team-top10-picks",
             category="draft",
             answers=answers,
@@ -65,6 +68,9 @@ def season_playoff_teams(ctx: Ctx):
         answers = []
         for r in by_season[season]:
             detail = "Won the Super Bowl" if r["champ"] else f"Lost in the {_ROUND[names[r['rnd']]]}"
+            then = full_then(r["fr"], season)
+            if then != team_full(r["fr"]):  # the franchise had another name then
+                detail += f" (as the {then})"
             answers.append(Answer(r["fr"], detail, salience=1.0 + 0.5 * (r["rnd"] - 1) + (1.0 if r["champ"] else 0)))
         yield QuestionDraft(
             id=f"season-playoff-teams:{season}",

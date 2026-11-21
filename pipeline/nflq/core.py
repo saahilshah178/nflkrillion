@@ -78,7 +78,10 @@ the data covers):
     Dolphins) by rosters or stats_week. See families/_common.stats_complete.
     Never claim career or all-time totals for anyone else.
   * rosters are complete with ids from 2000 -> team membership questions say
-    "since 2000" (or later).
+    "since 2000" (or later). Membership ("played for") is decided in
+    nflq.membership, which also reads the 2002-2015 weekly rosters
+    (RAW/weekly_roster_<season>.csv, game-day active weeks): a season spent
+    only on a reserve list does not count.
   * draft data starts in 1980.
   * the current season (2026) is in progress.
 """
@@ -103,6 +106,10 @@ CACHE = Path(os.environ.get("NFL_CACHE_DIR", REPO / ".cache" / "nfl"))
 RAW = CACHE / "raw"
 DB_PATH = CACHE / "nfl.duckdb"
 DATA = REPO / "data"
+# Hand-checked display names for players whose nflverse display_name is not the name fans use
+# ("Mike Vick" -> "Michael Vick"). Applied to Ctx.players / Ctx.name (prompts) and to the player
+# universe, which keeps the nflverse name as a search alternate. See display_names().
+DISPLAY_NAMES_PATH = REPO / "pipeline" / "curated" / "display_names.json"
 
 FIRST_STATS_SEASON = 1999  # first season in games / pbp / stats_* (games is complete from here)
 # Regular-season games absent from pbp, stats_week, stats_season and stats_post
@@ -567,6 +574,24 @@ class Resolver:
         return max(cands, key=lambda c: c["last"] - c["rookie"])["pid"]
 
 
+_DISPLAY_NAMES: dict[str, str] | None = None
+
+
+def display_names() -> dict[str, str]:
+    """pid -> display name override, from pipeline/curated/display_names.json.
+
+    Each entry: {"id": pid, "name": name to show, "nflverse": the display_name it replaces,
+    "why": one line}. Only clear cases: the name the player is known by everywhere.
+    """
+    global _DISPLAY_NAMES
+    if _DISPLAY_NAMES is None:
+        import json
+
+        entries = json.loads(DISPLAY_NAMES_PATH.read_text(encoding="utf-8")) if DISPLAY_NAMES_PATH.exists() else []
+        _DISPLAY_NAMES = {e["id"]: e["name"] for e in entries}
+    return _DISPLAY_NAMES
+
+
 # ---------------------------------------------------------------------------
 # Context handed to every family
 # ---------------------------------------------------------------------------
@@ -592,9 +617,16 @@ class Ctx:
 
     @property
     def players(self) -> dict[str, dict[str, Any]]:
-        """pid -> player row (name, pos, pos_group, rookie, last, college, ...)."""
+        """pid -> player row (name, pos, pos_group, rookie, last, college, ...).
+
+        `name` is the curated display name where one exists (display_names()), so prompts say
+        "Michael Vick"; SQL on the players table still sees the nflverse name.
+        """
         if self._players is None:
             self._players = {r["pid"]: r for r in self.q("SELECT * FROM players")}
+            for pid, name in display_names().items():  # "Mike Vick" -> "Michael Vick"
+                if pid in self._players:
+                    self._players[pid]["name"] = name
         return self._players
 
     def name(self, pid: str) -> str:

@@ -21,11 +21,12 @@ from typing import Any
 
 from ..colleges import college_name, player_schools
 from ..core import Answer, Ctx, QuestionDraft, family, slugify
-from ..membership import GROUPS, clamp, membership
+from ..membership import GROUPS, clamp, code_then, membership
 from ..teams import TEAMS
-from .draft_picks import draft_rows, draft_team
+from .draft_picks import draft_rows, draft_team, team_pick_rows, traded_picks_note
 
-PLAYER_NOTE = ("Played in the NFL in 2000-2026 (in-season roster or a game; practice squad doesn't count). "
+PLAYER_NOTE = ("Played in the NFL in 2000-2026: a game or a game-day roster spot (active or inactive); "
+               "injured reserve without playing, practice squad and offseason-only stints don't count. "
                "Any college the player attended counts, transfers included.")
 
 
@@ -52,7 +53,7 @@ def _players_by_school(ctx: Ctx) -> dict[str, list[tuple[str, int]]]:
 def _career(ctx: Ctx, pid: str) -> tuple[list[int], list[str]]:
     teams = membership(ctx).teams_of(pid)
     seasons = sorted({s for ss in teams.values() for s in ss})
-    order = sorted(teams, key=lambda f: teams[f][0])
+    order = [code_then(f, teams[f][0]) for f in sorted(teams, key=lambda f: teams[f][0])]
     return seasons, order
 
 
@@ -195,10 +196,12 @@ def college_producers(ctx: Ctx):
     yield from q("probowl-qb:since1980", "Name a college that produced a Pro Bowl quarterback drafted since 1980.",
                  "Quarterbacks drafted 1980-2026 who made at least one Pro Bowl; school as listed at the draft.",
                  [r for r in rows if r["grp"] == "QB" and r["probowls"] > 0], 76)
-    # A team's first-round picks.
+    # A team's first-round picks (a pick traded before he played for the drafting team counts for both).
+    by_team = team_pick_rows(ctx, [r for r in rows if r["round"] == 1])
     for fr in sorted(TEAMS):
         for key, lo, hi, phrase in (("since1980", 1980, 2026, "since 1980"), ("since2000", 2000, 2026, "since 2000")):
-            scope = [r for r in rows if r["fr"] == fr and r["round"] == 1 and lo <= r["season"] <= hi]
+            scope = [r for r in by_team.get(fr, []) if lo <= r["season"] <= hi]
             yield from q(f"team-r1:{fr.lower()}:{key}",
                          f"Name a college that produced a first-round pick of {draft_team(fr, lo)} {phrase}.",
-                         note.format(lo=lo, hi=hi) + " Picks the team made itself.", scope, 62 if key == "since1980" else 58)
+                         note.format(lo=lo, hi=hi) + " Picks the team made itself." + traded_picks_note(ctx, scope),
+                         scope, 62 if key == "since1980" else 58)

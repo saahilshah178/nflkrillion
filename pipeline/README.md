@@ -37,9 +37,13 @@ two drafts share a question id, or when validation fails. Nothing is written on 
 2. **Universes** (`nflq/universe.py`): every `players` row plus curated pre-1974 legends
    (`pipeline/curated/legends.json`, ids `x-<slug>`), the 32 teams, and coaches / colleges when
    `nflq.coaches` / `nflq.colleges` exist (skipped otherwise). Display names are cleaned
-   ("Kenneth Murray, Jr." -> "Kenneth Murray Jr."). `alt` = `data/fame/aliases.json` plus the
-   nflverse football name when it differs ("Mike Vick" -> "Michael Vick") and a dropped
-   generational suffix ("Ted Ginn" -> "Ted Ginn Jr."). Rows are sorted by fame, then id.
+   ("Kenneth Murray, Jr." -> "Kenneth Murray Jr.") or, for a few players known by another name,
+   replaced by `pipeline/curated/display_names.json` ("Mike Vick" -> "Michael Vick"; the same name
+   is used in prompts through `ctx.players` / `ctx.name`). `alt` = the replaced nflverse name,
+   `data/fame/aliases.json`, the nflverse football name when it differs, a dropped generational
+   suffix ("Ted Ginn" -> "Ted Ginn Jr.") and the draft-table spelling when it differs ("Pat
+   Johnson" was drafted as "Patrick Johnson"), unless that is a clearly more famous player's
+   name. Rows are sorted by fame, then id.
 3. **Fame** (`nflq/fame.py`): one `z` per entity on the scale log10(annual English Wikipedia
    pageviews). Taken from `data/fame/{players,teams,coaches,colleges}.csv` when the entity is
    there; otherwise an on-field estimate on the same scale (per entity, so a pid missing from the
@@ -84,6 +88,11 @@ Answer sets must be exactly right, so every prompt or note states the seasons it
   or the 2000 Chargers, Chiefs, Bills or Dolphins (any roster listing or `stats_week` row). Then
   every play he was part of is counted, whoever was on the other side. Other anchors get
   "... since 2001" with plays from 2001 only, under the scoped form's thresholds.
+* Team membership ("played for", `nflq/membership.py`) is complete from 2000. A season counts
+  with a game for the team or a game-day roster spot; a season only on a reserve list (injured
+  reserve, PUP, suspension) does not. Before 2016 the season rosters give one end-of-season status
+  per player-team, so 2002-2015 use the nflverse weekly rosters (`weekly_roster_<y>.csv`, fetched
+  by `nflq.download`) for game-day active weeks; 2000-2001 have no weekly data and rely on games.
 * Known source errors near a threshold are corrected by hand: `OFFICIAL_SEASON_TOTALS` in
   `families/season_stats.py` (season totals) and `NOT_OFFICIAL_GAMES` in
   `families/game_stats.py` (single games).
@@ -153,14 +162,14 @@ common, i.e. worth 18+ yards before anyone has played).
 ```python
 # pipeline/nflq/families/my_family.py
 from ..core import Answer, Ctx, QuestionDraft, family
-from ..teams import team_nick
+from .team_rosters import the_team   # "Washington", not "the Commanders", for 1999-2026
 
 @family("team-qb-starters")
 def gen(ctx: Ctx):
     for fr, rows in ...:
         yield QuestionDraft(
             id=f"team-qb-starters:{fr.lower()}",   # lowercase, stable forever: [a-z0-9][a-z0-9:._-]*
-            prompt=f"Name a quarterback who started a game for the {team_nick(fr)} since 1999.",
+            prompt=f"Name a quarterback who started a game for {the_team(fr)} since 1999.",
             note="Regular season and playoffs, 1999-2026",
             family="team-qb-starters", category="games", entity_type="player",
             answers=[Answer(pid, "155 starts, 2016-2026", salience=(starts / 8) ** 0.5) ...],
@@ -173,6 +182,9 @@ def gen(ctx: Ctx):
   ids are lowercase (`:dal`); player ids are pids.
 * Answer ids must exist in the universe of `entity_type` (player pid, team abbreviation, coach
   slug, college slug) or the whole draft is rejected.
+* Name teams as they were for the whole scope: `team_rosters.the_team` (2000+: "Washington"),
+  `draft_picks.draft_team` (from 1980: "the Titans or Houston Oilers"), `membership.nick_then` /
+  `full_then` / `code_then` for one season in details ("Redskins", "St. Louis Rams", "OAK").
 * `salience` says how strongly an answer belongs to *this* question (starts, catches, years);
   keep it within 0.25-6 (the build clamps to 0.2-6). Leave it at 1.0 when all answers are equal.
 * `base_quality` is how good the question is for the daily game before shape adjustments;

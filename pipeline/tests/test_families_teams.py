@@ -20,7 +20,7 @@ MY_FAMILIES = [
     "first-round-team", "first-round-year", "first-round-position", "top-picks", "first-round-college",
     "late-round-stars", "mr-irrelevant",
     "college-players", "college-position", "college-producers",
-    "combine-feats",
+    "combine-feats", "team-top10-picks",
 ]
 
 # Players whose names are shared, pinned by id.
@@ -128,7 +128,7 @@ def test_played_both(bank, pid):
     has(bank, "played-both:dal:lv", pid("Amari Cooper"))
     # Amari Cooper re-signed with the Raiders in 2025 but retired before the season.
     lv = [a for a in bank["played-both:dal:lv"].answers if a.id == pid("Amari Cooper")][0]
-    assert "LV 2015-18" in lv.detail and "2025" not in lv.detail
+    assert "OAK 2015-18" in lv.detail and "2025" not in lv.detail  # details use the codes of the time
     # Darnell Dockett signed with the 49ers in 2015 and tore an ACL in camp.
     lacks(bank, "played-both:ari:sf", pid("Darnell Dockett"))
     # Same-name players stay apart.
@@ -141,6 +141,55 @@ def test_played_both(bank, pid):
     # Relocations: one franchise each.
     has(bank, "played-both:la:ne", pid("Brandin Cooks"))
     lacks(bank, "played-both:la:ne", pid("Kurt Warner"))  # Warner: Rams 1998-2003 then NYG, ARI
+
+
+# ---------------------------------------------------------------------------
+# The "played for" rule: reserve-list-only seasons (audit, defect A)
+# ---------------------------------------------------------------------------
+
+
+def test_reserve_only_seasons_do_not_count(bank, ctx, pid):
+    from nflq.membership import membership
+    m = membership(ctx)
+    # Never played for Houston: on reserve (PUP, then IR) all of 2002, the Texans' first season.
+    assert "HOU" not in m.teams_of(pid("Tony Boselli"))
+    lacks(bank, "played-both:hou:jax", pid("Tony Boselli"))
+    # Brady Quinn's 2013 Jets and Rams rows are reserve rows with no game and no game-day active week.
+    assert set(m.teams_of(pid("Brady Quinn"))) == {"CLE", "DEN", "KC"}
+    lacks(bank, "journeyman:qb:5", pid("Brady Quinn"))
+    # Robert Edwards spent 2000 on New England's reserve list (knee injury in 1999), then played for Miami in 2002.
+    assert m.teams_of(pid("Robert Edwards")) == {"MIA": [2002]}
+    lacks(bank, "played-both:mia:ne", pid("Robert Edwards"))
+    assert m.teams_of(pid("Eric Crouch")) == {}  # left the Rams' camp in 2002
+    assert "JAX" not in m.teams_of(pid("Carnell Lake"))  # 2000 on injured reserve
+    assert "DEN" not in m.teams_of(pid("Dale Carter"))  # suspended for 2000
+    lacks(bank, "played-both:bal:den", pid("Dale Carter"))
+    # Jersey questions only see counted seasons: no number for a season on reserve.
+    assert not [r for r in m.rows if r["pid"] == pid("Tony Boselli") and r["fr"] == "HOU"]
+
+
+def test_reserve_after_playing_still_counts(bank, ctx, pid):
+    from nflq.membership import membership
+    m = membership(ctx)
+    # Active weeks 1-4 of 2007 (game-day active list), then injured reserve; no stat ever recorded.
+    assert m.teams_of(pid("Luke Petitgout"))["TB"] == [2007]
+    has(bank, "played-both:nyg:tb", pid("Luke Petitgout"))
+    assert 2005 in m.teams_of(pid("Flozell Adams"))["DAL"]  # five games, then injured reserve
+    assert 2008 in m.teams_of(pid("Brady Quinn"))["CLE"]  # three starts, then injured reserve
+    # Mid-season moves: every team counts (2010: Patriots, Vikings, Titans; 2013: Cardinals, then Steelers).
+    assert {f for f, ss in m.teams_of(pid("Randy Moss")).items() if 2010 in ss} == {"NE", "MIN", "TEN"}
+    has(bank, "played-both:min:ten", pid("Randy Moss"))
+    assert 2013 in m.teams_of("25392")["ARI"]  # Levi Brown
+    # Released mid-season, but on the game-day active list first (Jaguars, then Rams in 2007).
+    assert m.teams_of(pid("Todd Bouman"))["JAX"][0] == 2007 and m.teams_of(pid("Todd Bouman"))["LA"] == [2007]
+
+
+def test_rule_notes_match(bank):
+    for d in bank.values():
+        if d.family in ("played-both", "team-position", "sb-roster", "notable-team-roster", "one-team-career",
+                        "journeyman", "team-jersey", "position-jersey", "college-players", "college-position"):
+            assert "injured reserve" in d.note and "practice" in d.note.lower(), (d.id, d.note)
+            assert "in-season roster" not in d.note, d.id
 
 
 def test_texans_start_2002(ctx):
@@ -229,8 +278,54 @@ def test_draft(bank, pid):
     has(bank, "top-picks:pick2", pid("Lawrence Taylor"), pid("Ryan Leaf"))
     has(bank, "first-round-position:qb:1990s", pid("Peyton Manning"), pid("Ryan Leaf"))
     assert "Titans or Houston Oilers" in bank["first-round-team:ten:since1980"].prompt
+    assert bank["team-top10-picks:ten"].prompt == "Name a player the Titans or Houston Oilers drafted in the top 10 since 1980."
+    assert bank["team-top10-picks:was"].prompt == "Name a player Washington drafted in the top 10 since 1980."
+    for d in bank.values():  # Oilers picks (1980-96) are in scope: the prompt must name both
+        if d.category == "draft" and re.search(r":ten(:|$)", d.id) and not d.id.endswith(("2000s", "2010s", "2020s", "since2000",
+                                                                          "since2010")):
+            assert "Titans or Houston Oilers" in d.prompt, d.id
     # Draft rows missing a pid in the source are linked by name when unambiguous (Chad Brown 1993 r2).
     has(bank, "late-round-stars:probowl:r2", "1887")
+
+
+def _answer(bank, qid, answer_id):
+    hit = [a for a in bank[qid].answers if a.id == answer_id]
+    assert hit, f"{answer_id} missing from {qid}"
+    return hit[0]
+
+
+def test_draft_day_trades(bank, ctx, pid):
+    from nflq.families.draft_picks import NOT_RIGHTS_TRADES, RIGHTS_TRADES, rights_trade_candidates
+    # every pick the data flags has been reviewed by hand
+    assert set(rights_trade_candidates(ctx)) == set(RIGHTS_TRADES) | set(NOT_RIGHTS_TRADES)
+    eli, rivers = pid("Eli Manning"), pid("Philip Rivers")
+    a = _answer(bank, "first-round-team:nyg:since1980", eli)
+    assert a.detail == "No. 1, 2004; picked by the Chargers, traded to the Giants" and a.salience >= 1
+    a = _answer(bank, "first-round-team:nyg:since1980", rivers)
+    assert a.detail == "No. 4, 2004; traded to the Chargers on draft day" and a.salience < 0.5
+    a = _answer(bank, "first-round-team:lac:since1980", rivers)
+    assert a.detail == "No. 4, 2004; picked by the Giants, traded to the Chargers" and a.salience >= 1
+    a = _answer(bank, "first-round-team:lac:since1980", eli)
+    assert a.detail == "No. 1, 2004; traded to the Giants on draft day" and a.salience < 0.5
+    has(bank, "first-round-team:nyg:2000s", eli, rivers)
+    has(bank, "team-top10-picks:nyg", eli, rivers)
+    has(bank, "team-top10-picks:lac", eli, rivers)
+    has(bank, "college-producers:team-r1:nyg:since1980", "ole-miss", "nc-state")
+    assert "Eli Manning (Chargers to Giants, 2004)" in bank["first-round-team:nyg:since1980"].note
+    # Elway: picked by the (Baltimore) Colts, traded to Denver a week later; Chris Hinton went the other way.
+    elway = pid("John Elway")
+    has(bank, "first-round-team:ind:1980s", elway)
+    assert _answer(bank, "first-round-team:ind:1980s", elway).salience < 0.5
+    assert _answer(bank, "first-round-team:den:since1980", elway).detail == \
+        "No. 1, 1983; picked by the Colts, traded to the Broncos"
+    has(bank, "team-top10-picks:den", elway, pid("Chris Hinton"))
+    has(bank, "team-top10-picks:la", pid("Jim Everett"))  # Oilers pick, 1986
+    has(bank, "team-top10-picks:sea", pid("Kelly Stouffer"))  # Cardinals pick, 1987
+    has(bank, "first-round-team:det:1990s", pid("Kelvin Pritchett"))  # Cowboys pick, 1991
+    lacks(bank, "first-round-team:lv:1980s", pid("Bo Jackson"))  # re-entered the draft: not a trade
+    lacks(bank, "first-round-team:no:1980s", pid("Bruce Clark"))  # CFL first, rights traded in 1982
+    # year- and position-based questions are unaffected
+    assert _answer(bank, "first-round-year:2004", eli).detail == "No. 1, 2004, Chargers"
 
 
 def test_first_round_college(bank, pid):
@@ -303,7 +398,44 @@ def test_college_producers(bank):
 def test_combine(bank, pid):
     has(bank, "combine-feats:forty:4.35", pid("John Ross"), pid("Xavier Worthy"), pid("Brandin Echols"))
     lacks(bank, "combine-feats:forty:4.35", pid("Tyreek Hill"), pid("Deion Sanders"))
-    has(bank, "combine-feats:forty:qb:4.60", pid("Mike Vick"))
+    has(bank, "combine-feats:forty:qb:4.60", pid("Michael Vick"))
     for d in bank.values():
         if d.family == "combine-feats":
             assert "since 2000" in d.prompt
+
+
+# ---------------------------------------------------------------------------
+# Names
+# ---------------------------------------------------------------------------
+
+
+def test_display_names(ctx):
+    from nflq import universe
+    vick = "20245"
+    assert ctx.name(vick) == "Michael Vick"
+    u = universe.build_players(ctx, universe.load_legends())
+    rows = {r[0]: r for r in u.rows}
+    assert rows[vick][1] == "Michael Vick" and "Mike Vick" in rows[vick][6]
+    assert rows["27145"][1] == "Pat McAfee" and "Patrick McAfee" in rows["27145"][6]
+    # draft-table spelling as a search alternate (Ravens WR drafted as "Patrick Johnson")
+    assert rows["8598"][1] == "Pat Johnson" and "Patrick Johnson" in rows["8598"][6]
+    assert rows["28997"][1] == "Jordan Morris" and "Jordan Bernstine" in rows["28997"][6]
+    # ... but not when it is a clearly more famous player's name: the draft table's "Todd Collins" for
+    # Todd F. Collins (LB) stays the quarterback's
+    lb = [r for r in u.rows if r[1] == "Todd F. Collins"]
+    assert lb and "Todd Collins" not in lb[0][6]
+    for pid_, row in rows.items():
+        names = {row[1].lower()}
+        for alt in row[6]:
+            assert alt.lower() not in names, (pid_, alt)
+            names.add(alt.lower())
+
+
+def test_era_names_in_details(ctx):
+    fams = core.load_families()
+    teams = {d.id: d for d in fams["season-playoff-teams"](ctx)}
+    det = {a.id: a.detail for a in teams["season-playoff-teams:2001"].answers}
+    assert det["LA"] == "Lost in the Super Bowl (as the St. Louis Rams)"
+    assert det["NE"] == "Won the Super Bowl"
+    det = {a.id: a.detail for a in teams["season-playoff-teams:2007"].answers}
+    assert det["WAS"].endswith("(as the Washington Redskins)") and det["LAC"].endswith("(as the San Diego Chargers)")
