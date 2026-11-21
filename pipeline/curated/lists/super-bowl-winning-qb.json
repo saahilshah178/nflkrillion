@@ -1,0 +1,263 @@
+{
+ "id": "super-bowl-winning-qb",
+ "prompt": "Name a quarterback who started and won a Super Bowl.",
+ "note": "Starting quarterbacks of Super Bowl winners, I-LX (1966-2025 seasons)",
+ "category": "games",
+ "base_quality": 90,
+ "as_of": "Super Bowl LX (February 2026)",
+ "verification": "Written game by game from knowledge (number, season, teams, score, starting QBs, MVP). Count check: Super Bowls I-LX = 60 games. 1999-2025 starting QBs and results cross-checked against the games table (game_type SB, home_qb/away_qb). Super Bowl LIX (Eagles 40-22 Chiefs, MVP Jalen Hurts) and LX (Seahawks 29-13 Patriots, Sam Darnold vs Drake Maye, MVP Kenneth Walker III) confirmed by web search. Count check: 60 wins across the listed starters. Super Bowl V counts Johnny Unitas (the starter; Earl Morrall finished).",
+ "answers": [
+  {
+   "name": "Bart Starr",
+   "pos": "QB",
+   "year": 1967,
+   "detail": "2x: Super Bowls I, II (Packers)",
+   "salience": 1.6
+  },
+  {
+   "name": "Joe Namath",
+   "pos": "QB",
+   "year": 1968,
+   "detail": "Super Bowl III (Jets)",
+   "salience": 1.0
+  },
+  {
+   "name": "Len Dawson",
+   "pos": "QB",
+   "year": 1969,
+   "detail": "Super Bowl IV (Chiefs)",
+   "salience": 1.0
+  },
+  {
+   "name": "Johnny Unitas",
+   "pos": "QB",
+   "year": 1970,
+   "detail": "Super Bowl V (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "Roger Staubach",
+   "pos": "QB",
+   "year": 1977,
+   "detail": "2x: Super Bowls VI, XII (Cowboys)",
+   "salience": 1.6
+  },
+  {
+   "name": "Bob Griese",
+   "pos": "QB",
+   "year": 1973,
+   "detail": "2x: Super Bowls VII, VIII (Dolphins)",
+   "salience": 1.6
+  },
+  {
+   "name": "Terry Bradshaw",
+   "pos": "QB",
+   "year": 1979,
+   "detail": "4x: Super Bowls IX, X, XIII, XIV (Steelers)",
+   "salience": 2.8
+  },
+  {
+   "name": "Ken Stabler",
+   "pos": "QB",
+   "year": 1976,
+   "detail": "Super Bowl XI (Raiders)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jim Plunkett",
+   "pos": "QB",
+   "year": 1983,
+   "detail": "2x: Super Bowls XV, XVIII (Raiders)",
+   "salience": 1.6
+  },
+  {
+   "name": "Joe Montana",
+   "pos": "QB",
+   "year": 1989,
+   "detail": "4x: Super Bowls XVI, XIX, XXIII, XXIV (49ers)",
+   "salience": 2.8
+  },
+  {
+   "name": "Joe Theismann",
+   "pos": "QB",
+   "year": 1982,
+   "detail": "Super Bowl XVII (Washington)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jim McMahon",
+   "pos": "QB",
+   "year": 1985,
+   "detail": "Super Bowl XX (Bears)",
+   "salience": 1.0
+  },
+  {
+   "name": "Phil Simms",
+   "pos": "QB",
+   "year": 1986,
+   "detail": "Super Bowl XXI (Giants)",
+   "salience": 1.0
+  },
+  {
+   "name": "Doug Williams",
+   "pos": "QB",
+   "year": 1987,
+   "detail": "Super Bowl XXII (Washington)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jeff Hostetler",
+   "pos": "QB",
+   "year": 1990,
+   "detail": "Super Bowl XXV (Giants)",
+   "salience": 1.0
+  },
+  {
+   "name": "Mark Rypien",
+   "pos": "QB",
+   "year": 1991,
+   "detail": "Super Bowl XXVI (Washington)",
+   "salience": 1.0
+  },
+  {
+   "name": "Troy Aikman",
+   "pos": "QB",
+   "year": 1995,
+   "detail": "3x: Super Bowls XXVII, XXVIII, XXX (Cowboys)",
+   "salience": 2.2
+  },
+  {
+   "name": "Steve Young",
+   "pos": "QB",
+   "year": 1994,
+   "detail": "Super Bowl XXIX (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Brett Favre",
+   "pos": "QB",
+   "year": 1996,
+   "detail": "Super Bowl XXXI (Packers)",
+   "salience": 1.0
+  },
+  {
+   "name": "John Elway",
+   "pos": "QB",
+   "year": 1998,
+   "detail": "2x: Super Bowls XXXII, XXXIII (Broncos)",
+   "salience": 1.6
+  },
+  {
+   "name": "Kurt Warner",
+   "pos": "QB",
+   "year": 1999,
+   "detail": "Super Bowl XXXIV (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Trent Dilfer",
+   "pos": "QB",
+   "year": 2000,
+   "detail": "Super Bowl XXXV (Ravens)",
+   "salience": 1.0
+  },
+  {
+   "name": "Tom Brady",
+   "pos": "QB",
+   "year": 2020,
+   "detail": "7x: Super Bowls XXXVI, XXXVIII, XXXIX, XLIX, LI, LIII (Patriots); LV (Buccaneers)",
+   "salience": 4.0
+  },
+  {
+   "name": "Brad Johnson",
+   "pos": "QB",
+   "year": 2002,
+   "detail": "Super Bowl XXXVII (Buccaneers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ben Roethlisberger",
+   "pos": "QB",
+   "year": 2008,
+   "detail": "2x: Super Bowls XL, XLIII (Steelers)",
+   "salience": 1.6
+  },
+  {
+   "name": "Peyton Manning",
+   "pos": "QB",
+   "year": 2015,
+   "detail": "2x: Super Bowls XLI (Colts); 50 (Broncos)",
+   "salience": 1.85
+  },
+  {
+   "name": "Eli Manning",
+   "pos": "QB",
+   "year": 2011,
+   "detail": "2x: Super Bowls XLII, XLVI (Giants)",
+   "salience": 1.6
+  },
+  {
+   "name": "Drew Brees",
+   "pos": "QB",
+   "year": 2009,
+   "detail": "Super Bowl XLIV (Saints)",
+   "salience": 1.0
+  },
+  {
+   "name": "Aaron Rodgers",
+   "pos": "QB",
+   "year": 2010,
+   "detail": "Super Bowl XLV (Packers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Joe Flacco",
+   "pos": "QB",
+   "year": 2012,
+   "detail": "Super Bowl XLVII (Ravens)",
+   "salience": 1.0
+  },
+  {
+   "name": "Russell Wilson",
+   "pos": "QB",
+   "year": 2013,
+   "detail": "Super Bowl XLVIII (Seahawks)",
+   "salience": 1.0
+  },
+  {
+   "name": "Nick Foles",
+   "pos": "QB",
+   "year": 2017,
+   "detail": "Super Bowl LII (Eagles)",
+   "salience": 1.25
+  },
+  {
+   "name": "Patrick Mahomes",
+   "pos": "QB",
+   "year": 2023,
+   "detail": "3x: Super Bowls LIV, LVII, LVIII (Chiefs)",
+   "salience": 2.45
+  },
+  {
+   "name": "Matthew Stafford",
+   "pos": "QB",
+   "year": 2021,
+   "detail": "Super Bowl LVI (Rams)",
+   "salience": 1.25
+  },
+  {
+   "name": "Jalen Hurts",
+   "pos": "QB",
+   "year": 2024,
+   "detail": "Super Bowl LIX (Eagles)",
+   "salience": 1.25
+  },
+  {
+   "name": "Sam Darnold",
+   "pos": "QB",
+   "year": 2025,
+   "detail": "Super Bowl LX (Seahawks)",
+   "salience": 1.25
+  }
+ ]
+}

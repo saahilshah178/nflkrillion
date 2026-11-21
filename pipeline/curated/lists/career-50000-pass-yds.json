@@ -1,0 +1,95 @@
+{
+ "id": "career-50000-pass-yds",
+ "prompt": "Name a quarterback with 50,000 career passing yards.",
+ "note": "Regular season, through the 2025 season",
+ "category": "stats",
+ "base_quality": 84,
+ "as_of": "2025 season",
+ "verification": "Career totals through the 2025 season from the draft table's career columns minus 2026 stats_season rows, matched against sums of stats_season (1999-2025) for players who debuted in 1999 or later; players outside the draft table (pre-1980 draftees, supplemental and undrafted players) from knowledge, with undrafted 1999+ players summed from stats_season. Closest below: Warren Moon 49,325 (from knowledge), Joe Flacco 48,176 and Russell Wilson 46,966 (database). Philip Rivers' 2025 return (Colts, 544 yds) included.",
+ "answers": [
+  {
+   "name": "Tom Brady",
+   "pos": "QB",
+   "year": 2010,
+   "detail": "89,214 pass yds",
+   "salience": 2.57
+  },
+  {
+   "name": "Drew Brees",
+   "pos": "QB",
+   "year": 2010,
+   "detail": "80,358 pass yds",
+   "salience": 2.21
+  },
+  {
+   "name": "Peyton Manning",
+   "pos": "QB",
+   "year": 2010,
+   "detail": "71,940 pass yds",
+   "salience": 1.88
+  },
+  {
+   "name": "Brett Favre",
+   "pos": "QB",
+   "year": 2000,
+   "detail": "71,838 pass yds",
+   "salience": 1.87
+  },
+  {
+   "name": "Aaron Rodgers",
+   "pos": "QB",
+   "year": 2015,
+   "detail": "66,274 pass yds",
+   "salience": 1.65
+  },
+  {
+   "name": "Matthew Stafford",
+   "pos": "QB",
+   "year": 2015,
+   "detail": "64,516 pass yds",
+   "salience": 1.58
+  },
+  {
+   "name": "Ben Roethlisberger",
+   "pos": "QB",
+   "year": 2010,
+   "detail": "64,088 pass yds",
+   "salience": 1.56
+  },
+  {
+   "name": "Philip Rivers",
+   "pos": "QB",
+   "year": 2010,
+   "detail": "63,984 pass yds",
+   "salience": 1.56
+  },
+  {
+   "name": "Matt Ryan",
+   "pos": "QB",
+   "year": 2015,
+   "detail": "62,792 pass yds",
+   "salience": 1.51
+  },
+  {
+   "name": "Dan Marino",
+   "pos": "QB",
+   "year": 1990,
+   "detail": "61,361 pass yds",
+   "salience": 1.45
+  },
+  {
+   "name": "Eli Manning",
+   "pos": "QB",
+   "year": 2010,
+   "detail": "57,023 pass yds",
+   "salience": 1.28
+  },
+  {
+   "name": "John Elway",
+   "pos": "QB",
+   "year": 1990,
+   "detail": "51,475 pass yds",
+   "salience": 1.06
+  }
+ ]
+}

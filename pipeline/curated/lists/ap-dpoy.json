@@ -1,0 +1,313 @@
+{
+ "id": "ap-dpoy",
+ "prompt": "Name a player who has won the AP NFL Defensive Player of the Year award.",
+ "note": "Associated Press Defensive Player of the Year, 1971-2025 seasons",
+ "category": "awards",
+ "base_quality": 88,
+ "as_of": "2025 season",
+ "verification": "Written season by season from knowledge; count check 55 seasons = 55 awards. 1971, 1973, 1975, 1976, 1978, 1983 and 1989 winners confirmed by web search; 2024 Patrick Surtain II and 2025 Myles Garrett (unanimous) confirmed by web search.",
+ "answers": [
+  {
+   "name": "Alan Page",
+   "pos": "DT",
+   "year": 1971,
+   "detail": "1971 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Joe Greene",
+   "pos": "DT",
+   "year": 1974,
+   "detail": "1972, 1974 (Steelers)",
+   "salience": 1.5
+  },
+  {
+   "name": "Dick Anderson",
+   "pos": "S",
+   "year": 1973,
+   "detail": "1973 (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "Mel Blount",
+   "pos": "CB",
+   "year": 1975,
+   "detail": "1975 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jack Lambert",
+   "pos": "LB",
+   "year": 1976,
+   "detail": "1976 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Harvey Martin",
+   "pos": "DE",
+   "year": 1977,
+   "detail": "1977 (Cowboys)",
+   "salience": 1.0
+  },
+  {
+   "name": "Randy Gradishar",
+   "pos": "LB",
+   "year": 1978,
+   "detail": "1978 (Broncos)",
+   "salience": 1.0
+  },
+  {
+   "name": "Lee Roy Selmon",
+   "pos": "DE",
+   "year": 1979,
+   "detail": "1979 (Buccaneers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Lester Hayes",
+   "pos": "CB",
+   "year": 1980,
+   "detail": "1980 (Raiders)",
+   "salience": 1.0
+  },
+  {
+   "name": "Lawrence Taylor",
+   "pos": "LB",
+   "year": 1986,
+   "detail": "1981, 1982, 1986 (Giants)",
+   "salience": 2.0
+  },
+  {
+   "name": "Doug Betters",
+   "pos": "DE",
+   "year": 1983,
+   "detail": "1983 (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "Kenny Easley",
+   "pos": "S",
+   "year": 1984,
+   "detail": "1984 (Seahawks)",
+   "salience": 1.0
+  },
+  {
+   "name": "Mike Singletary",
+   "pos": "LB",
+   "year": 1988,
+   "detail": "1985, 1988 (Bears)",
+   "salience": 1.5
+  },
+  {
+   "name": "Reggie White",
+   "pos": "DE",
+   "year": 1998,
+   "detail": "1987 (Eagles); 1998 (Packers)",
+   "salience": 1.5
+  },
+  {
+   "name": "Keith Millard",
+   "pos": "DT",
+   "year": 1989,
+   "detail": "1989 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Bruce Smith",
+   "pos": "DE",
+   "year": 1996,
+   "detail": "1990, 1996 (Bills)",
+   "salience": 1.5
+  },
+  {
+   "name": "Pat Swilling",
+   "pos": "LB",
+   "year": 1991,
+   "detail": "1991 (Saints)",
+   "salience": 1.0
+  },
+  {
+   "name": "Cortez Kennedy",
+   "pos": "DT",
+   "year": 1992,
+   "detail": "1992 (Seahawks)",
+   "salience": 1.0
+  },
+  {
+   "name": "Rod Woodson",
+   "pos": "CB",
+   "year": 1993,
+   "detail": "1993 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Deion Sanders",
+   "pos": "CB",
+   "year": 1994,
+   "detail": "1994 (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Bryce Paup",
+   "pos": "LB",
+   "year": 1995,
+   "detail": "1995 (Bills)",
+   "salience": 1.0
+  },
+  {
+   "name": "Dana Stubblefield",
+   "pos": "DT",
+   "year": 1997,
+   "detail": "1997 (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Warren Sapp",
+   "pos": "DT",
+   "year": 1999,
+   "detail": "1999 (Buccaneers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ray Lewis",
+   "pos": "LB",
+   "year": 2003,
+   "detail": "2000, 2003 (Ravens)",
+   "salience": 1.5
+  },
+  {
+   "name": "Michael Strahan",
+   "pos": "DE",
+   "year": 2001,
+   "detail": "2001 (Giants)",
+   "salience": 1.0
+  },
+  {
+   "name": "Derrick Brooks",
+   "pos": "LB",
+   "year": 2002,
+   "detail": "2002 (Buccaneers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ed Reed",
+   "pos": "S",
+   "year": 2004,
+   "detail": "2004 (Ravens)",
+   "salience": 1.0
+  },
+  {
+   "name": "Brian Urlacher",
+   "pos": "LB",
+   "year": 2005,
+   "detail": "2005 (Bears)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jason Taylor",
+   "pos": "DE",
+   "year": 2006,
+   "detail": "2006 (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "Bob Sanders",
+   "pos": "S",
+   "year": 2007,
+   "detail": "2007 (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "James Harrison",
+   "pos": "LB",
+   "year": 2008,
+   "detail": "2008 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Charles Woodson",
+   "pos": "CB",
+   "year": 2009,
+   "detail": "2009 (Packers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Troy Polamalu",
+   "pos": "S",
+   "year": 2010,
+   "detail": "2010 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Terrell Suggs",
+   "pos": "LB",
+   "year": 2011,
+   "detail": "2011 (Ravens)",
+   "salience": 1.0
+  },
+  {
+   "name": "J.J. Watt",
+   "pos": "DE",
+   "year": 2015,
+   "detail": "2012, 2014, 2015 (Texans)",
+   "salience": 2.25
+  },
+  {
+   "name": "Luke Kuechly",
+   "pos": "LB",
+   "year": 2013,
+   "detail": "2013 (Panthers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Khalil Mack",
+   "pos": "DE",
+   "year": 2016,
+   "detail": "2016 (Raiders)",
+   "salience": 1.25
+  },
+  {
+   "name": "Aaron Donald",
+   "pos": "DT",
+   "year": 2020,
+   "detail": "2017, 2018, 2020 (Rams)",
+   "salience": 2.25
+  },
+  {
+   "name": "Stephon Gilmore",
+   "pos": "CB",
+   "year": 2019,
+   "detail": "2019 (Patriots)",
+   "salience": 1.25
+  },
+  {
+   "name": "T.J. Watt",
+   "pos": "LB",
+   "year": 2021,
+   "detail": "2021 (Steelers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Nick Bosa",
+   "pos": "DE",
+   "year": 2022,
+   "detail": "2022 (49ers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Myles Garrett",
+   "pos": "DE",
+   "year": 2025,
+   "detail": "2023, 2025 (Browns)",
+   "salience": 1.75
+  },
+  {
+   "name": "Patrick Surtain II",
+   "pos": "CB",
+   "year": 2024,
+   "detail": "2024 (Broncos)",
+   "salience": 1.25,
+   "id": "36874"
+  }
+ ]
+}

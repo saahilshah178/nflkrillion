@@ -1,0 +1,102 @@
+{
+ "id": "pass-40td-season",
+ "prompt": "Name a quarterback who threw 40 or more touchdown passes in a single NFL season.",
+ "note": "Regular season, all-time through the 2025 season (23 seasons by 13 quarterbacks)",
+ "category": "stats",
+ "base_quality": 86,
+ "as_of": "2025 season",
+ "verification": "Written from knowledge. 2000-2025 cross-checked against stats_season (every 40+ season matches; closest misses at 39: Culpepper 2004, Brady 2011, Rodgers 2012, Brees 2013, Manning 2014, Luck 2018). The database undercounts 1999 (Kurt Warner 38 vs the official 41), so 1999 is from knowledge. Pre-1999: only Dan Marino 1984 and 1986. 2025 Matthew Stafford 46 from the database.",
+ "answers": [
+  {
+   "name": "Dan Marino",
+   "pos": "QB",
+   "year": 1986,
+   "detail": "48 TD passes in 1984 (Dolphins); 44 TD passes in 1986 (Dolphins)",
+   "salience": 1.5
+  },
+  {
+   "name": "Kurt Warner",
+   "pos": "QB",
+   "year": 1999,
+   "detail": "41 TD passes in 1999 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Peyton Manning",
+   "pos": "QB",
+   "year": 2013,
+   "detail": "49 TD passes in 2004 (Colts); 55 TD passes in 2013 (Broncos)",
+   "salience": 1.5
+  },
+  {
+   "name": "Tom Brady",
+   "pos": "QB",
+   "year": 2021,
+   "detail": "50 TD passes in 2007 (Patriots); 40 TD passes in 2020 (Buccaneers); 43 TD passes in 2021 (Buccaneers)",
+   "salience": 2.0
+  },
+  {
+   "name": "Drew Brees",
+   "pos": "QB",
+   "year": 2012,
+   "detail": "46 TD passes in 2011 (Saints); 43 TD passes in 2012 (Saints)",
+   "salience": 1.5
+  },
+  {
+   "name": "Aaron Rodgers",
+   "pos": "QB",
+   "year": 2020,
+   "detail": "45 TD passes in 2011 (Packers); 40 TD passes in 2016 (Packers); 48 TD passes in 2020 (Packers)",
+   "salience": 2.0
+  },
+  {
+   "name": "Matthew Stafford",
+   "pos": "QB",
+   "year": 2025,
+   "detail": "41 TD passes in 2011 (Lions); 41 TD passes in 2021 (Rams); 46 TD passes in 2025 (Rams)",
+   "salience": 2.0
+  },
+  {
+   "name": "Andrew Luck",
+   "pos": "QB",
+   "year": 2014,
+   "detail": "40 TD passes in 2014 (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "Patrick Mahomes",
+   "pos": "QB",
+   "year": 2022,
+   "detail": "50 TD passes in 2018 (Chiefs); 41 TD passes in 2022 (Chiefs)",
+   "salience": 1.5
+  },
+  {
+   "name": "Russell Wilson",
+   "pos": "QB",
+   "year": 2020,
+   "detail": "40 TD passes in 2020 (Seahawks)",
+   "salience": 1.0
+  },
+  {
+   "name": "Joe Burrow",
+   "pos": "QB",
+   "year": 2024,
+   "detail": "43 TD passes in 2024 (Bengals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Lamar Jackson",
+   "pos": "QB",
+   "year": 2024,
+   "detail": "41 TD passes in 2024 (Ravens)",
+   "salience": 1.0
+  },
+  {
+   "name": "Baker Mayfield",
+   "pos": "QB",
+   "year": 2024,
+   "detail": "41 TD passes in 2024 (Buccaneers)",
+   "salience": 1.0
+  }
+ ]
+}

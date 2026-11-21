@@ -1,0 +1,202 @@
+{
+ "id": "ap-comeback",
+ "prompt": "Name a player who has won the AP NFL Comeback Player of the Year award since 1998.",
+ "note": "Associated Press Comeback Player of the Year, 1998-2025 seasons (2005 shared); earlier comeback awards by other outlets not included",
+ "category": "awards",
+ "base_quality": 75,
+ "as_of": "2025 season",
+ "verification": "Written season by season from knowledge; count check 28 seasons + 1 shared year = 29 awards. 1998-2008 confirmed by web search (including the 2005 Bruschi/Steve Smith split and Pennington's two wins); 2024 Joe Burrow and 2025 Christian McCaffrey confirmed by web search.",
+ "answers": [
+  {
+   "name": "Doug Flutie",
+   "pos": "QB",
+   "year": 1998,
+   "detail": "1998 (Bills)",
+   "salience": 1.0
+  },
+  {
+   "name": "Bryant Young",
+   "pos": "DT",
+   "year": 1999,
+   "detail": "1999 (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Joe Johnson",
+   "pos": "DE",
+   "year": 2000,
+   "detail": "2000 (Saints)",
+   "salience": 1.0
+  },
+  {
+   "name": "Garrison Hearst",
+   "pos": "RB",
+   "year": 2001,
+   "detail": "2001 (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Tommy Maddox",
+   "pos": "QB",
+   "year": 2002,
+   "detail": "2002 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jon Kitna",
+   "pos": "QB",
+   "year": 2003,
+   "detail": "2003 (Bengals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Drew Brees",
+   "pos": "QB",
+   "year": 2004,
+   "detail": "2004 (Chargers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Tedy Bruschi",
+   "pos": "LB",
+   "year": 2005,
+   "detail": "2005 (Patriots); shared in 2005",
+   "salience": 1.0
+  },
+  {
+   "name": "Steve Smith Sr.",
+   "pos": "WR",
+   "year": 2005,
+   "detail": "2005 (Panthers); shared in 2005",
+   "salience": 1.0,
+   "college": "Utah"
+  },
+  {
+   "name": "Chad Pennington",
+   "pos": "QB",
+   "year": 2008,
+   "detail": "2006 (Jets); 2008 (Dolphins)",
+   "salience": 1.5
+  },
+  {
+   "name": "Greg Ellis",
+   "pos": "DE",
+   "year": 2007,
+   "detail": "2007 (Cowboys)",
+   "salience": 1.0
+  },
+  {
+   "name": "Tom Brady",
+   "pos": "QB",
+   "year": 2009,
+   "detail": "2009 (Patriots)",
+   "salience": 1.0
+  },
+  {
+   "name": "Michael Vick",
+   "pos": "QB",
+   "year": 2010,
+   "detail": "2010 (Eagles)",
+   "salience": 1.0,
+   "id": "20245"
+  },
+  {
+   "name": "Matthew Stafford",
+   "pos": "QB",
+   "year": 2011,
+   "detail": "2011 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "Peyton Manning",
+   "pos": "QB",
+   "year": 2012,
+   "detail": "2012 (Broncos)",
+   "salience": 1.0
+  },
+  {
+   "name": "Philip Rivers",
+   "pos": "QB",
+   "year": 2013,
+   "detail": "2013 (Chargers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Rob Gronkowski",
+   "pos": "TE",
+   "year": 2014,
+   "detail": "2014 (Patriots)",
+   "salience": 1.0
+  },
+  {
+   "name": "Eric Berry",
+   "pos": "S",
+   "year": 2015,
+   "detail": "2015 (Chiefs)",
+   "salience": 1.25
+  },
+  {
+   "name": "Jordy Nelson",
+   "pos": "WR",
+   "year": 2016,
+   "detail": "2016 (Packers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Keenan Allen",
+   "pos": "WR",
+   "year": 2017,
+   "detail": "2017 (Chargers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Andrew Luck",
+   "pos": "QB",
+   "year": 2018,
+   "detail": "2018 (Colts)",
+   "salience": 1.25
+  },
+  {
+   "name": "Ryan Tannehill",
+   "pos": "QB",
+   "year": 2019,
+   "detail": "2019 (Titans)",
+   "salience": 1.25
+  },
+  {
+   "name": "Alex Smith",
+   "pos": "QB",
+   "year": 2020,
+   "detail": "2020 (Washington)",
+   "salience": 1.25
+  },
+  {
+   "name": "Joe Burrow",
+   "pos": "QB",
+   "year": 2024,
+   "detail": "2021, 2024 (Bengals)",
+   "salience": 1.75
+  },
+  {
+   "name": "Geno Smith",
+   "pos": "QB",
+   "year": 2022,
+   "detail": "2022 (Seahawks)",
+   "salience": 1.25
+  },
+  {
+   "name": "Joe Flacco",
+   "pos": "QB",
+   "year": 2023,
+   "detail": "2023 (Browns)",
+   "salience": 1.25
+  },
+  {
+   "name": "Christian McCaffrey",
+   "pos": "RB",
+   "year": 2025,
+   "detail": "2025 (49ers)",
+   "salience": 1.25
+  }
+ ]
+}

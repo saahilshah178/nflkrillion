@@ -31,21 +31,38 @@ def resolve_entry(ctx: Ctx, legends: dict[str, list[dict]], list_id: str, entry:
     where = f"curated list '{list_id}', entry '{name}'"
     if entry.get("id"):  # explicit override (a pid or legend id)
         return entry["id"]
-    pid = ctx.resolver.find(name, pos=entry.get("pos"), year=entry.get("year"), college=entry.get("college"))
+    year = entry.get("year")
+    lg = legends.get(norm_name(name), [])
+    if len(lg) > 1 and entry.get("pos"):
+        lg = [x for x in lg if x.get("pos") == entry["pos"]] or lg
+    if year is not None:
+        # A legend whose career covers the hinted season wins over a same-name modern player.
+        lg_year = [x for x in lg if x["from"] <= year <= x["to"]]
+        if len(lg_year) == 1:
+            return lg_year[0]["id"]
+    pid = ctx.resolver.find(name, pos=entry.get("pos"), year=year, college=entry.get("college"))
     if pid:
+        if year is not None and not _covers(ctx.players[pid], year):
+            # Resolver.find falls back to any same-name player when the year matches nobody.
+            p = ctx.players[pid]
+            raise ValueError(f"{where}: only match is {pid} ({p['pos']} {p['rookie']}-{p['last']}), "
+                             f"whose career does not include {year}; add a legend or fix the year hint")
         return pid
     cands = ctx.resolver.candidates(name)
     if len(cands) > 1:
         opts = ", ".join(f"{c['pid']} ({c['pos']} {c['rookie']}-{c['last']})" for c in cands)
         raise ValueError(f"{where}: ambiguous among {opts}; fix pos/year hints")
-    lg = legends.get(norm_name(name), [])
-    if len(lg) > 1 and entry.get("pos"):
-        lg = [x for x in lg if x.get("pos") == entry["pos"]] or lg
     if len(lg) == 1:
         return lg[0]["id"]
     if len(lg) > 1:
         raise ValueError(f"{where}: ambiguous among legends {[x['id'] for x in lg]}")
     raise ValueError(f"{where}: not found in players table or legends.json")
+
+
+def _covers(player: dict, year: int) -> bool:
+    """Whether a players-table career includes `year` (rookie 1974 means 1974 or earlier)."""
+    first = -10_000 if player["rookie"] == 1974 else player["rookie"]
+    return first <= year <= player["last"]
 
 
 def load_list_files() -> list[dict]:

@@ -1,0 +1,102 @@
+{
+ "id": "sacks-20-season",
+ "prompt": "Name a player who recorded 20 or more sacks in a single NFL season.",
+ "note": "Official sacks (tracked since 1982), regular season through the 2025 season; pre-1982 unofficial totals not counted",
+ "category": "stats",
+ "base_quality": 84,
+ "as_of": "2025 season",
+ "verification": "Written from knowledge. 1999-2025 cross-checked against stats_season (every 20+ season matches; closest misses at 19.5: Ware 2011, Aldon Smith 2012, Mathis 2013, Barrett 2019). Myles Garrett's record 23 in 2025 confirmed by web search. Count check: web sources describe Garrett as the 19th player with a 20-sack season including six pre-1982 unofficial players, i.e. 13 official players, matching this list (14 seasons; J.J. Watt the only official repeat). Gastineau 1983 (19) confirmed below the line by web search.",
+ "answers": [
+  {
+   "name": "Mark Gastineau",
+   "pos": "DE",
+   "year": 1984,
+   "detail": "22 sacks in 1984 (Jets)",
+   "salience": 1.0
+  },
+  {
+   "name": "Lawrence Taylor",
+   "pos": "LB",
+   "year": 1986,
+   "detail": "20.5 sacks in 1986 (Giants)",
+   "salience": 1.0
+  },
+  {
+   "name": "Reggie White",
+   "pos": "DE",
+   "year": 1987,
+   "detail": "21 sacks in 1987 (Eagles)",
+   "salience": 1.0
+  },
+  {
+   "name": "Chris Doleman",
+   "pos": "DE",
+   "year": 1989,
+   "detail": "21 sacks in 1989 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "Derrick Thomas",
+   "pos": "LB",
+   "year": 1990,
+   "detail": "20 sacks in 1990 (Chiefs)",
+   "salience": 1.0
+  },
+  {
+   "name": "Michael Strahan",
+   "pos": "DE",
+   "year": 2001,
+   "detail": "22.5 sacks in 2001 (Giants)",
+   "salience": 1.0
+  },
+  {
+   "name": "DeMarcus Ware",
+   "pos": "LB",
+   "year": 2008,
+   "detail": "20 sacks in 2008 (Cowboys)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jared Allen",
+   "pos": "DE",
+   "year": 2011,
+   "detail": "22 sacks in 2011 (Vikings)",
+   "salience": 1.0
+  },
+  {
+   "name": "J.J. Watt",
+   "pos": "DE",
+   "year": 2014,
+   "detail": "20.5 sacks in 2012 (Texans); 20.5 sacks in 2014 (Texans)",
+   "salience": 1.5
+  },
+  {
+   "name": "Justin Houston",
+   "pos": "LB",
+   "year": 2014,
+   "detail": "22 sacks in 2014 (Chiefs)",
+   "salience": 1.0
+  },
+  {
+   "name": "Aaron Donald",
+   "pos": "DT",
+   "year": 2018,
+   "detail": "20.5 sacks in 2018 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "T.J. Watt",
+   "pos": "LB",
+   "year": 2021,
+   "detail": "22.5 sacks in 2021 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Myles Garrett",
+   "pos": "DE",
+   "year": 2025,
+   "detail": "23 sacks in 2025 (Browns)",
+   "salience": 1.0
+  }
+ ]
+}

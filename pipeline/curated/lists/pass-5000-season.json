@@ -1,0 +1,74 @@
+{
+ "id": "pass-5000-season",
+ "prompt": "Name a quarterback who threw for 5,000 yards in a single NFL season.",
+ "note": "Regular season, all-time through the 2025 season (15 seasons by 9 quarterbacks)",
+ "category": "stats",
+ "base_quality": 88,
+ "as_of": "2025 season",
+ "verification": "Written from knowledge (official totals). 1999-2025 cross-checked against stats_season: the same 14 seasons reach 5,000 and every other season is below 5,000 (closest: Eli Manning 4,933 in 2011, Joe Burrow 4,918 in 2024). The database overstates two official totals (Brees 2011 5,535 vs official 5,476; Stafford 2011 5,100 vs official 5,038); details use the official figures. Pre-1999: only Dan Marino 1984. No 2025 season reached 5,000.",
+ "answers": [
+  {
+   "name": "Dan Marino",
+   "pos": "QB",
+   "year": 1984,
+   "detail": "5,084 pass yds in 1984 (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "Drew Brees",
+   "pos": "QB",
+   "year": 2016,
+   "detail": "5,069 pass yds in 2008 (Saints); 5,476 pass yds in 2011 (Saints); 5,177 pass yds in 2012 (Saints); 5,162 pass yds in 2013 (Saints); 5,208 pass yds in 2016 (Saints)",
+   "salience": 3.0
+  },
+  {
+   "name": "Tom Brady",
+   "pos": "QB",
+   "year": 2021,
+   "detail": "5,235 pass yds in 2011 (Patriots); 5,316 pass yds in 2021 (Buccaneers)",
+   "salience": 1.5
+  },
+  {
+   "name": "Matthew Stafford",
+   "pos": "QB",
+   "year": 2011,
+   "detail": "5,038 pass yds in 2011 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "Peyton Manning",
+   "pos": "QB",
+   "year": 2013,
+   "detail": "5,477 pass yds in 2013 (Broncos)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ben Roethlisberger",
+   "pos": "QB",
+   "year": 2018,
+   "detail": "5,129 pass yds in 2018 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Patrick Mahomes",
+   "pos": "QB",
+   "year": 2022,
+   "detail": "5,097 pass yds in 2018 (Chiefs); 5,250 pass yds in 2022 (Chiefs)",
+   "salience": 1.5
+  },
+  {
+   "name": "Jameis Winston",
+   "pos": "QB",
+   "year": 2019,
+   "detail": "5,109 pass yds in 2019 (Buccaneers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Justin Herbert",
+   "pos": "QB",
+   "year": 2021,
+   "detail": "5,014 pass yds in 2021 (Chargers)",
+   "salience": 1.0
+  }
+ ]
+}

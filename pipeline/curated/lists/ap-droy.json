@@ -1,0 +1,432 @@
+{
+ "id": "ap-droy",
+ "prompt": "Name a player who has won the AP NFL Defensive Rookie of the Year award.",
+ "note": "Associated Press Defensive Rookie of the Year, 1967-2025 seasons (1980 shared)",
+ "category": "awards",
+ "base_quality": 78,
+ "as_of": "2025 season",
+ "verification": "Written season by season from knowledge; count check 59 seasons + 1 shared year = 60 awards. 1967-1969, 1971-1973 and the 1980 co-winners confirmed by web search; 2024 Jared Verse and 2025 Carson Schwesinger confirmed by web search.",
+ "answers": [
+  {
+   "name": "Lem Barney",
+   "pos": "CB",
+   "year": 1967,
+   "detail": "1967 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "Claude Humphrey",
+   "pos": "DE",
+   "year": 1968,
+   "detail": "1968 (Falcons)",
+   "salience": 1.0
+  },
+  {
+   "name": "Joe Greene",
+   "pos": "DT",
+   "year": 1969,
+   "detail": "1969 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Bruce Taylor",
+   "pos": "CB",
+   "year": 1970,
+   "detail": "1970 (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Isiah Robertson",
+   "pos": "LB",
+   "year": 1971,
+   "detail": "1971 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Willie Buchanon",
+   "pos": "CB",
+   "year": 1972,
+   "detail": "1972 (Packers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Wally Chambers",
+   "pos": "DT",
+   "year": 1973,
+   "detail": "1973 (Bears)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jack Lambert",
+   "pos": "LB",
+   "year": 1974,
+   "detail": "1974 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Robert Brazile",
+   "pos": "LB",
+   "year": 1975,
+   "detail": "1975 (Oilers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Mike Haynes",
+   "pos": "CB",
+   "year": 1976,
+   "detail": "1976 (Patriots)",
+   "salience": 1.0
+  },
+  {
+   "name": "A.J. Duhe",
+   "pos": "DE",
+   "year": 1977,
+   "detail": "1977 (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "Al Baker",
+   "pos": "DE",
+   "year": 1978,
+   "detail": "1978 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jim Haslett",
+   "pos": "LB",
+   "year": 1979,
+   "detail": "1979 (Bills)",
+   "salience": 1.0
+  },
+  {
+   "name": "Buddy Curry",
+   "pos": "LB",
+   "year": 1980,
+   "detail": "1980 (Falcons); shared in 1980",
+   "salience": 1.0
+  },
+  {
+   "name": "Al Richardson",
+   "pos": "LB",
+   "year": 1980,
+   "detail": "1980 (Falcons); shared in 1980",
+   "salience": 1.0
+  },
+  {
+   "name": "Lawrence Taylor",
+   "pos": "LB",
+   "year": 1981,
+   "detail": "1981 (Giants)",
+   "salience": 1.0
+  },
+  {
+   "name": "Chip Banks",
+   "pos": "LB",
+   "year": 1982,
+   "detail": "1982 (Browns)",
+   "salience": 1.0
+  },
+  {
+   "name": "Vernon Maxwell",
+   "pos": "LB",
+   "year": 1983,
+   "detail": "1983 (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "Bill Maas",
+   "pos": "DT",
+   "year": 1984,
+   "detail": "1984 (Chiefs)",
+   "salience": 1.0
+  },
+  {
+   "name": "Duane Bickett",
+   "pos": "LB",
+   "year": 1985,
+   "detail": "1985 (Colts)",
+   "salience": 1.0
+  },
+  {
+   "name": "Leslie O'Neal",
+   "pos": "DE",
+   "year": 1986,
+   "detail": "1986 (Chargers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Shane Conlan",
+   "pos": "LB",
+   "year": 1987,
+   "detail": "1987 (Bills)",
+   "salience": 1.0
+  },
+  {
+   "name": "Erik McMillan",
+   "pos": "S",
+   "year": 1988,
+   "detail": "1988 (Jets)",
+   "salience": 1.0
+  },
+  {
+   "name": "Derrick Thomas",
+   "pos": "LB",
+   "year": 1989,
+   "detail": "1989 (Chiefs)",
+   "salience": 1.0
+  },
+  {
+   "name": "Mark Carrier",
+   "pos": "S",
+   "year": 1990,
+   "detail": "1990 (Bears)",
+   "salience": 1.0
+  },
+  {
+   "name": "Mike Croel",
+   "pos": "LB",
+   "year": 1991,
+   "detail": "1991 (Broncos)",
+   "salience": 1.0
+  },
+  {
+   "name": "Dale Carter",
+   "pos": "CB",
+   "year": 1992,
+   "detail": "1992 (Chiefs)",
+   "salience": 1.0
+  },
+  {
+   "name": "Dana Stubblefield",
+   "pos": "DT",
+   "year": 1993,
+   "detail": "1993 (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Tim Bowens",
+   "pos": "DT",
+   "year": 1994,
+   "detail": "1994 (Dolphins)",
+   "salience": 1.0
+  },
+  {
+   "name": "Hugh Douglas",
+   "pos": "DE",
+   "year": 1995,
+   "detail": "1995 (Jets)",
+   "salience": 1.0
+  },
+  {
+   "name": "Simeon Rice",
+   "pos": "DE",
+   "year": 1996,
+   "detail": "1996 (Cardinals)",
+   "salience": 1.0
+  },
+  {
+   "name": "Peter Boulware",
+   "pos": "LB",
+   "year": 1997,
+   "detail": "1997 (Ravens)",
+   "salience": 1.0
+  },
+  {
+   "name": "Charles Woodson",
+   "pos": "CB",
+   "year": 1998,
+   "detail": "1998 (Raiders)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jevon Kearse",
+   "pos": "DE",
+   "year": 1999,
+   "detail": "1999 (Titans)",
+   "salience": 1.0
+  },
+  {
+   "name": "Brian Urlacher",
+   "pos": "LB",
+   "year": 2000,
+   "detail": "2000 (Bears)",
+   "salience": 1.0
+  },
+  {
+   "name": "Kendrell Bell",
+   "pos": "LB",
+   "year": 2001,
+   "detail": "2001 (Steelers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Julius Peppers",
+   "pos": "DE",
+   "year": 2002,
+   "detail": "2002 (Panthers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Terrell Suggs",
+   "pos": "LB",
+   "year": 2003,
+   "detail": "2003 (Ravens)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jonathan Vilma",
+   "pos": "LB",
+   "year": 2004,
+   "detail": "2004 (Jets)",
+   "salience": 1.0
+  },
+  {
+   "name": "Shawne Merriman",
+   "pos": "LB",
+   "year": 2005,
+   "detail": "2005 (Chargers)",
+   "salience": 1.0
+  },
+  {
+   "name": "DeMeco Ryans",
+   "pos": "LB",
+   "year": 2006,
+   "detail": "2006 (Texans)",
+   "salience": 1.0
+  },
+  {
+   "name": "Patrick Willis",
+   "pos": "LB",
+   "year": 2007,
+   "detail": "2007 (49ers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Jerod Mayo",
+   "pos": "LB",
+   "year": 2008,
+   "detail": "2008 (Patriots)",
+   "salience": 1.0
+  },
+  {
+   "name": "Brian Cushing",
+   "pos": "LB",
+   "year": 2009,
+   "detail": "2009 (Texans)",
+   "salience": 1.0
+  },
+  {
+   "name": "Ndamukong Suh",
+   "pos": "DT",
+   "year": 2010,
+   "detail": "2010 (Lions)",
+   "salience": 1.0
+  },
+  {
+   "name": "Von Miller",
+   "pos": "LB",
+   "year": 2011,
+   "detail": "2011 (Broncos)",
+   "salience": 1.0
+  },
+  {
+   "name": "Luke Kuechly",
+   "pos": "LB",
+   "year": 2012,
+   "detail": "2012 (Panthers)",
+   "salience": 1.0
+  },
+  {
+   "name": "Sheldon Richardson",
+   "pos": "DT",
+   "year": 2013,
+   "detail": "2013 (Jets)",
+   "salience": 1.0
+  },
+  {
+   "name": "Aaron Donald",
+   "pos": "DT",
+   "year": 2014,
+   "detail": "2014 (Rams)",
+   "salience": 1.0
+  },
+  {
+   "name": "Marcus Peters",
+   "pos": "CB",
+   "year": 2015,
+   "detail": "2015 (Chiefs)",
+   "salience": 1.25
+  },
+  {
+   "name": "Joey Bosa",
+   "pos": "DE",
+   "year": 2016,
+   "detail": "2016 (Chargers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Marshon Lattimore",
+   "pos": "CB",
+   "year": 2017,
+   "detail": "2017 (Saints)",
+   "salience": 1.25
+  },
+  {
+   "name": "Darius Leonard",
+   "pos": "LB",
+   "year": 2018,
+   "detail": "2018 (Colts)",
+   "salience": 1.25,
+   "id": "34846"
+  },
+  {
+   "name": "Nick Bosa",
+   "pos": "DE",
+   "year": 2019,
+   "detail": "2019 (49ers)",
+   "salience": 1.25
+  },
+  {
+   "name": "Chase Young",
+   "pos": "DE",
+   "year": 2020,
+   "detail": "2020 (Washington)",
+   "salience": 1.25
+  },
+  {
+   "name": "Micah Parsons",
+   "pos": "LB",
+   "year": 2021,
+   "detail": "2021 (Cowboys)",
+   "salience": 1.25
+  },
+  {
+   "name": "Sauce Gardner",
+   "pos": "CB",
+   "year": 2022,
+   "detail": "2022 (Jets)",
+   "salience": 1.25
+  },
+  {
+   "name": "Will Anderson Jr.",
+   "pos": "DE",
+   "year": 2023,
+   "detail": "2023 (Texans)",
+   "salience": 1.25
+  },
+  {
+   "name": "Jared Verse",
+   "pos": "DE",
+   "year": 2024,
+   "detail": "2024 (Rams)",
+   "salience": 1.25
+  },
+  {
+   "name": "Carson Schwesinger",
+   "pos": "LB",
+   "year": 2025,
+   "detail": "2025 (Browns)",
+   "salience": 1.25
+  }
+ ]
+}
