@@ -1,0 +1,158 @@
+# Go Long data pipeline
+
+Offline Python that turns nflverse data plus web-fame signals into the files the game serves:
+
+```
+data/universe/players.json  teams.json  coaches.json  colleges.json   (search universe)
+data/bank/manifest.json     data/bank/shards/<n>.json                  (question bank)
+```
+
+Shapes are defined in `src/lib/types.ts` (`PlayerUniverseFile`, `SimpleUniverseFile`,
+`BankManifestFile`, `BankShardFile`, `BankQuestion`).
+
+## Running
+
+```bash
+pip install -r requirements.txt pytest
+cd pipeline
+export NFL_CACHE_DIR=~/nfl-cache
+python -m nflq.download                 # nflverse files -> $NFL_CACHE_DIR/raw
+python -m nflq.preview --list           # registered families
+python -m nflq.preview team-qb-starters # what a family generates (before priors)
+python -m nflq.build                    # -> data/bank, data/universe, then validation
+python -m nflq.build -v --only team-qb-starters --out /tmp/golong   # one family, per-question log
+python -m nflq.validate                 # validate data/ again (add --no-db to skip ground truth)
+python -m pytest -q tests               # unit tests; end-to-end tests need the database
+```
+
+`nflq.build` exits non-zero when a family raises (use `--skip-broken` to drop it instead), when
+two drafts share a question id, or when validation fails. Nothing is written on a build error.
+
+## Stages
+
+1. **Database** (`core.build_db`, once): nflverse CSV/parquet -> DuckDB. Draft picks whose ids do
+   not join to `players` are matched by name + draft year + college + position + career span
+   (`core.match_draft_pids`); every pick who played an NFL game has a pid. `core.connect()`
+   applies the same fix in memory to a database built before the fix existed.
+2. **Universes** (`nflq/universe.py`): every `players` row plus curated pre-1974 legends
+   (`pipeline/curated/legends.json`, ids `x-<slug>`), the 32 teams, and coaches / colleges when
+   `nflq.coaches` / `nflq.colleges` exist (skipped otherwise). Display names are cleaned
+   ("Kenneth Murray, Jr." -> "Kenneth Murray Jr."). `alt` = `data/fame/aliases.json` plus the
+   nflverse football name when it differs ("Mike Vick" -> "Michael Vick") and a dropped
+   generational suffix ("Ted Ginn" -> "Ted Ginn Jr."). Rows are sorted by fame, then id.
+3. **Fame** (`nflq/fame.py`): one `z` per entity on the scale log10(annual English Wikipedia
+   pageviews). Taken from `data/fame/{players,teams,coaches,colleges}.csv` when the entity is
+   there; otherwise an on-field estimate on the same scale (per entity, so a pid missing from the
+   CSV falls back). `fame` (0-99, search ordering only) = `clamp(round(16.5 * (z - 1)), 0, 99)`.
+4. **Families** (`nflq/families/*.py`) yield `QuestionDraft`s. See "Adding a family".
+5. **Hard checks** drop a draft with a logged reason: empty prompt, < 5 or > 1,500 answers,
+   duplicate answer ids, ids missing from the universe of its entity type. Duplicate question
+   ids across drafts are a build error. Drafts with identical answer sets (same entity type)
+   keep only the higher-quality one (ties: smaller id).
+6. **Priors, difficulty, quality** (below), then **output**: answers sorted by prior descending
+   (ties by id); shards are contiguous chunks of the sorted question ids, at most 140 per shard;
+   compact JSON. `version` is a hash of the content and is shared by the bank and universe files;
+   `generatedAt` is kept from the previous manifest when the version is unchanged, so an
+   unchanged rebuild is byte-identical (`SOURCE_DATE_EPOCH` pins it otherwise). The build logs
+   question ids removed or re-worded since the previous build, because production answer counts
+   are keyed by question id.
+7. **Validation** (`nflq/validate.py`, also run by the build): exact key sets and types for
+   every file, every answer id in the right universe, priors >= 1 summing to 1,000,000 +- n,
+   sorted answers, manifest <-> shard consistency (no answers in the manifest), clean names,
+   one version across files, plus ground-truth spot checks (membership, exact answer sets
+   recomputed from the database, top answer). A spot check whose question is not in the bank
+   is reported as skipped.
+
+## Formulas
+
+### On-field fame fallback (`fame.onfield_player_z`)
+
+```
+z = 2.0 + 1.25*log10(1 + AV) + 0.30*log10(1 + games)
+        + 0.08*ProBowls + 0.07*AllPro + 0.5*HOF
+        + 0.2*log10(1 + QB starts) + 0.4*log10(1 + QB playoff starts) + 0.2*log10(1 + playoff games)
+        + draft slot (pick 1 +0.45, 2-5 +0.3, 6-15 +0.2, rest of round 1 +0.1)
+        + position bonus (QB .6, RB/WR .45, TE .3, LB .15, DB/DL .1, K/P -.1, OL -.15) * min(1, 0.3 + AV/40)
+        + recency (last season <= 1 yr ago +.35, <= 5 +.25, <= 12 +.1, > 25 -.15)
+        - 0.3 for camp bodies (one season, <= 2 games)
+z = max(z, draft floor)   # pick 1: 5.5, 2-5: 5.0, 6-15: 4.6, rest of round 1: 4.2
+z = soft cap: identity to 5.8, then 5.8 + 1.6*(1 - exp(-(z - 5.8)/1.6))   (< 7.4)
+```
+
+AV is Pro-Football-Reference approximate value from the draft table; for undrafted players it is
+estimated from 1999+ games, fantasy points, sacks/interceptions and starts (or from career
+length for careers before 1999). Calibration: Brady/Manning ~7.2, Mahomes ~7.0, solid starters
+~5-5.5, career backups 4-4.5, median player 3.0, camp bodies ~2. It cannot know off-field fame
+(Bo Jackson, Shedeur Sanders); that is what the web signals are for.
+Teams fall back to a fixed 6.0-6.9 table, coaches to `3.5 + 0.85*log10(1+games) +
+0.25*log10(1+wins)`, colleges to `3.8 + 0.9*log10(1+draft picks)`, legends without `z` to 5.0
+(5.3 for quarterbacks).
+
+### Prior (`priors.py`)
+
+```
+w(a)     = 10 ** (ALPHA * z(a)) * clamp(salience(a), 0.2, 6.0)        ALPHA = 1.1
+prior(a) = max(1, round(1_000_000 * w(a) / sum w))                     parts per million
+```
+
+ALPHA slightly above 1 because what players type first under a 40-second clock is even more
+concentrated on household names than pageviews are. Checked by hand on first overall picks,
+team QB starters (Cowboys: Dak 36%, Aikman/Romo 16% each, one-start backups ~0), top-10 picks,
+team rosters (Cowboys since 2000: Dak, Ware, Witten, Romo lead) and playoff teams.
+
+### Difficulty (`quality.py`)
+
+```
+recall(a) = clamp((z - 5.0) / 1.5, 0, 1) * min(1, salience) ** 0.5
+F = sum of recall                                  # "famous answers"
+difficulty = 1 if F >= 8, 2 if F >= 4, 3 if F >= 2, 4 if F >= 0.75, else 5
+             one step easier when there are 200+ answers
+```
+
+### Quality (`quality.py`)
+
+```
+quality = base_quality
+  answers:        5-7 -15 | 8-11 -6 | 12-400 0 | 401-800 -3 | 801-1500 -8
+  famous F:       < 1 -15 | < 2 -8 | < 3 -3                  (casual players locked out)
+  deep cuts D:    < 2 -15 | < 4 -7 | < 6 -3                  (nowhere to go long)
+  top share:      > .70 -25 | > .50 -12 | > .35 -5           (one answer dominates)
+  clamped to 0..100; daily games draw from quality >= 70
+```
+
+D counts answers whose prior rarity is at least 0.9 (90% of the prior mass is strictly more
+common, i.e. worth 18+ yards before anyone has played).
+
+## Adding a family
+
+```python
+# pipeline/nflq/families/my_family.py
+from ..core import Answer, Ctx, QuestionDraft, family
+from ..teams import team_nick
+
+@family("team-qb-starters")
+def gen(ctx: Ctx):
+    for fr, rows in ...:
+        yield QuestionDraft(
+            id=f"team-qb-starters:{fr.lower()}",   # lowercase, stable forever: [a-z0-9][a-z0-9:._-]*
+            prompt=f"Name a quarterback who started a game for the {team_nick(fr)} since 1999.",
+            note="Regular season and playoffs, 1999-2026",
+            family="team-qb-starters", category="games", entity_type="player",
+            answers=[Answer(pid, "155 starts, 2016-2026", salience=(starts / 8) ** 0.5) ...],
+            base_quality=84,
+        )
+```
+
+* Every module in `nflq/families/` is imported automatically; family keys must be unique.
+* Question ids are permanent: never change what an id means, never reuse one. Team codes in
+  ids are lowercase (`:dal`); player ids are pids.
+* Answer ids must exist in the universe of `entity_type` (player pid, team abbreviation, coach
+  slug, college slug) or the whole draft is rejected.
+* `salience` says how strongly an answer belongs to *this* question (starts, catches, years);
+  keep it within 0.25-6 (the build clamps to 0.2-6). Leave it at 1.0 when all answers are equal.
+* `base_quality` is how good the question is for the daily game before shape adjustments;
+  check the result with `python -m nflq.build -v --only <family> --out /tmp/x`.
+* Add a ground-truth spot check to `validate.py` (`MEMBERSHIP`, `EXACT`, `TOP_ANSWER`).
+
+The families in `families/build_examples.py` (`team-qb-starters`, `team-top10-picks`,
+`season-playoff-teams`) and `families/draft_top.py` exist to exercise the build.
