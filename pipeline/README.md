@@ -63,6 +63,31 @@ two drafts share a question id, or when validation fails. Nothing is written on 
    recomputed from the database, top answer). A spot check whose question is not in the bank
    is reported as skipped.
 
+## Data coverage
+
+Answer sets must be exactly right, so every prompt or note states the seasons its data covers
+(full rules in the `nflq/core.py` docstring):
+
+* `games` (schedule, scores, starting quarterbacks, coaches) is complete from 1999: questions
+  built only on it say "since 1999".
+* `pbp`, `stats_week`, `stats_season` and `stats_post` miss three regular-season games
+  (`core.MISSING_STATS_GAMES`: `1999_01_BAL_STL`, `2000_03_SD_KC`, `2000_06_BUF_MIA`), so
+  every question built on them filters `season >= FIRST_COMPLETE_STATS_SEASON` (2001) and says
+  "since 2001" / "2001-2026" (`_common.SINCE`, `STATS_SPAN`; never a literal year). The family
+  key `career-since-1999` and its ids keep "1999" because ids are permanent. Exception:
+  `big-game-tds` covers Super Bowls and conference title games only, all present from 1999.
+  Building `x_gap_players` asserts that no other game is missing and that the missing ones are
+  regular-season games.
+* A player-anchored stats / play-by-play question ("caught a touchdown pass from Tom Brady") is
+  unscoped only when every game of the anchor's career is present (`_common.stats_complete`):
+  first season 2001 or later, or first season 1999/2000 and never with the 1999 Rams or Ravens
+  or the 2000 Chargers, Chiefs, Bills or Dolphins (any roster listing or `stats_week` row). Then
+  every play he was part of is counted, whoever was on the other side. Other anchors get
+  "... since 2001" with plays from 2001 only, under the scoped form's thresholds.
+* Known source errors near a threshold are corrected by hand: `OFFICIAL_SEASON_TOTALS` in
+  `families/season_stats.py` (season totals) and `NOT_OFFICIAL_GAMES` in
+  `families/game_stats.py` (single games).
+
 ## Formulas
 
 ### On-field fame fallback (`fame.onfield_player_z`)

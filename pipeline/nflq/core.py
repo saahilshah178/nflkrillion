@@ -42,14 +42,17 @@ see nflq.teams; `pid` is the stable player id used everywhere in the game):
   games        every game 1999-2026 (REG, WC, DIV, CON, SB), finished games only.
                all nflverse games.csv columns plus home_fr, away_fr, home_qb_pid,
                away_qb_pid, winner_fr (NULL on ties), loser_fr
-  stats_season regular-season totals per player-season, 1999-2026 (nflverse stats_player_reg)
-  stats_post   postseason totals per player-season, 1999-2025
-  stats_week   per player-game, 1999-2026, REG and POST (season_type)
+  stats_season regular-season totals per player-season, 1999-2026 (nflverse stats_player_reg);
+               1999 and 2000 lack the MISSING_STATS_GAMES (complete from 2001)
+  stats_post   postseason totals per player-season, 1999-2025 (complete)
+  stats_week   per player-game, 1999-2026, REG and POST (season_type); no rows for the
+               MISSING_STATS_GAMES
                all three: every nflverse stat column plus pid, fr (team that season/game),
                and for stats_week opp_fr
   combine      2000-2026 combine results: all columns plus pid (NULL if never in NFL)
   snaps        per player-game snap counts 2012-2026: all columns plus pid, fr
-  pbp          play-by-play 1999-2026 (view over parquet, ~370 columns). Player id
+  pbp          play-by-play 1999-2026 (view over parquet, ~370 columns), no plays for
+               the MISSING_STATS_GAMES (complete from 2001). Player id
                columns hold raw gsis ids: wrap them in pid(), e.g. pid(passer_player_id).
                Team columns (posteam, defteam, home_team...) are raw codes: wrap in
                fr(code, season).
@@ -59,9 +62,21 @@ MACROS: pid(gsis_id) -> player id;  fr(team_code, season) -> franchise.
 
 COVERAGE RULES (answer sets must be exactly right, so prompts must say what
 the data covers):
-  * stats / games / pbp start with the 1999 season -> say "since 1999" (or a
-    later year) in the prompt or note, and never claim career or all-time totals
-    for a player who debuted before 1999.
+  * games is complete from the 1999 season -> questions built only from games
+    (starters, results, coaches) say "since 1999" (or a later year).
+  * pbp, stats_week, stats_season and stats_post start in 1999 but miss three
+    whole regular-season games (MISSING_STATS_GAMES: 1999_01_BAL_STL,
+    2000_03_SD_KC, 2000_06_BUF_MIA). Everything from 2001 is complete, and so
+    is every playoff game from 1999. So any question built on them says
+    "since 2001" (FIRST_COMPLETE_STATS_SEASON, from the constant, never a
+    literal year) and filters season >= FIRST_COMPLETE_STATS_SEASON. Only
+    playoff-only questions (no regular-season game involved) may keep 1999.
+  * a player-anchored stats / pbp question may drop the scope phrase only when
+    every game of the anchor's career is in the data: first season 2001 or
+    later, or first season 1999/2000 and never on one of the six team-seasons
+    of the missing games (1999 Rams, Ravens; 2000 Chargers, Chiefs, Bills,
+    Dolphins) by rosters or stats_week. See families/_common.stats_complete.
+    Never claim career or all-time totals for anyone else.
   * rosters are complete with ids from 2000 -> team membership questions say
     "since 2000" (or later).
   * draft data starts in 1980.
@@ -89,7 +104,12 @@ RAW = CACHE / "raw"
 DB_PATH = CACHE / "nfl.duckdb"
 DATA = REPO / "data"
 
-FIRST_STATS_SEASON = 1999
+FIRST_STATS_SEASON = 1999  # first season in games / pbp / stats_* (games is complete from here)
+# Regular-season games absent from pbp, stats_week, stats_season and stats_post
+# (nflverse source gap; every other game from 1999 on is present, all playoff games included).
+MISSING_STATS_GAMES = ("1999_01_BAL_STL", "2000_03_SD_KC", "2000_06_BUF_MIA")
+# First season in which pbp / stats_* hold every game: stats questions scope from here.
+FIRST_COMPLETE_STATS_SEASON = 2001
 CURRENT_SEASON = 2026
 
 CATEGORIES = {"draft", "stats", "teams", "connections", "college", "awards", "games", "coaches"}

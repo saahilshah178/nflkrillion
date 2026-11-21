@@ -1,64 +1,105 @@
-"""Season and career statistical feats (regular season, 1999-2026) and league leaders.
+"""Season and career statistical feats and league leaders (regular season, 2001-2026).
 
-Source: stats_season (nflverse regular-season player totals; a traded player's
-season is summed across his teams). Seasons of 2026 count once a player has
-already reached the threshold, since the season is in progress.
+Source: x_season = stats_season (nflverse regular-season player totals; a traded
+player's season is summed across his teams) from FIRST_COMPLETE_STATS_SEASON, since
+1999 and 2000 miss whole games (core.MISSING_STATS_GAMES), with the hand-checked
+OFFICIAL_SEASON_TOTALS applied. Seasons of 2026 count once a player has already
+reached the threshold, since the season is in progress.
 """
 from __future__ import annotations
 
 from collections import defaultdict
 
-from ..core import Answer, Ctx, QuestionDraft, family
-from ._common import LAST_FULL_SEASON, known, margin_sal, num, recency_sal, span
+from ..core import FIRST_COMPLETE_STATS_SEASON, Answer, Ctx, QuestionDraft, family
+from ._common import (LAST_FULL_SEASON, SINCE, STATS_SPAN, STATS_SPAN_FULL, ensure, known, margin_sal, num, recency_sal,
+                      span, table)
 
-NOTE = "Regular season, 1999-2026"
+NOTE = f"Regular season, {STATS_SPAN}"
+FIRST = FIRST_COMPLETE_STATS_SEASON
 
 # key, SQL value expression, threshold, extra filter, prompt, unit, base quality
 SEASON_SPECS: list[tuple[str, str, float, str, str, str, int]] = [
-    ("pass-yds", "passing_yards", 4500, "", "Name a quarterback who passed for 4,500 yards in a season since 1999.", "yds", 86),
-    ("pass-yds", "passing_yards", 5000, "", "Name a quarterback who passed for 5,000 yards in a season since 1999.", "yds", 90),
-    ("pass-td", "passing_tds", 35, "", "Name a quarterback who threw 35 or more touchdown passes in a season since 1999.", "TD passes", 86),
-    ("pass-td", "passing_tds", 40, "", "Name a quarterback who threw 40 or more touchdown passes in a season since 1999.", "TD passes", 89),
-    ("pass-int", "passing_interceptions", 20, "", "Name a quarterback who threw 20 or more interceptions in a season since 1999.", "INTs", 78),
+    ("pass-yds", "passing_yards", 4500, "", f"Name a quarterback who passed for 4,500 yards in a season {SINCE}.", "yds", 86),
+    ("pass-yds", "passing_yards", 5000, "", f"Name a quarterback who passed for 5,000 yards in a season {SINCE}.", "yds", 90),
+    ("pass-td", "passing_tds", 35, "", f"Name a quarterback who threw 35 or more touchdown passes in a season {SINCE}.", "TD passes", 86),
+    ("pass-td", "passing_tds", 40, "", f"Name a quarterback who threw 40 or more touchdown passes in a season {SINCE}.", "TD passes", 89),
+    ("pass-int", "passing_interceptions", 20, "", f"Name a quarterback who threw 20 or more interceptions in a season {SINCE}.", "INTs", 78),
     ("cmp-pct", "100.0 * completions / attempts", 70, "AND attempts >= 300",
-     "Name a quarterback who completed 70% of his passes in a season since 1999.", "%", 74),
+     f"Name a quarterback who completed 70% of his passes in a season {SINCE}.", "%", 74),
     ("qb-rush-yds", "rushing_yards", 600, "AND position = 'QB'",
-     "Name a quarterback who ran for 600 or more yards in a season since 1999.", "rush yds", 84),
+     f"Name a quarterback who ran for 600 or more yards in a season {SINCE}.", "rush yds", 84),
     ("qb-dual", "least(passing_yards / 3000.0, rushing_yards / 600.0) * 3000", 3000, "AND rushing_yards >= 600",
-     "Name a quarterback who passed for 3,000 yards and ran for 600 in the same season since 1999.", "", 80),
-    ("rush-yds", "rushing_yards", 1500, "", "Name a player who ran for 1,500 yards in a season since 1999.", "yds", 86),
-    ("rush-yds", "rushing_yards", 1800, "", "Name a player who ran for 1,800 yards in a season since 1999.", "yds", 86),
-    ("rush-yds", "rushing_yards", 2000, "", "Name a player who ran for 2,000 yards in a season since 1999.", "yds", 93),
-    ("rush-td", "rushing_tds", 15, "", "Name a player who ran for 15 or more touchdowns in a season since 1999.", "rush TDs", 82),
-    ("rush-td", "rushing_tds", 18, "", "Name a player who ran for 18 or more touchdowns in a season since 1999.", "rush TDs", 84),
-    ("rec-yds", "receiving_yards", 1400, "", "Name a player with 1,400 receiving yards in a season since 1999.", "yds", 86),
-    ("rec-yds", "receiving_yards", 1500, "", "Name a player with 1,500 receiving yards in a season since 1999.", "yds", 87),
-    ("rec-yds", "receiving_yards", 1600, "", "Name a player with 1,600 receiving yards in a season since 1999.", "yds", 87),
-    ("rec", "receptions", 110, "", "Name a player who caught 110 or more passes in a season since 1999.", "catches", 82),
-    ("rec", "receptions", 120, "", "Name a player who caught 120 or more passes in a season since 1999.", "catches", 84),
-    ("rec-td", "receiving_tds", 14, "", "Name a player who caught 14 or more touchdown passes in a season since 1999.", "TD catches", 84),
+     f"Name a quarterback who passed for 3,000 yards and ran for 600 in the same season {SINCE}.", "", 80),
+    ("rush-yds", "rushing_yards", 1500, "", f"Name a player who ran for 1,500 yards in a season {SINCE}.", "yds", 86),
+    ("rush-yds", "rushing_yards", 1800, "", f"Name a player who ran for 1,800 yards in a season {SINCE}.", "yds", 86),
+    ("rush-yds", "rushing_yards", 2000, "", f"Name a player who ran for 2,000 yards in a season {SINCE}.", "yds", 93),
+    ("rush-td", "rushing_tds", 15, "", f"Name a player who ran for 15 or more touchdowns in a season {SINCE}.", "rush TDs", 82),
+    ("rush-td", "rushing_tds", 18, "", f"Name a player who ran for 18 or more touchdowns in a season {SINCE}.", "rush TDs", 84),
+    ("rec-yds", "receiving_yards", 1400, "", f"Name a player with 1,400 receiving yards in a season {SINCE}.", "yds", 86),
+    ("rec-yds", "receiving_yards", 1500, "", f"Name a player with 1,500 receiving yards in a season {SINCE}.", "yds", 87),
+    ("rec-yds", "receiving_yards", 1600, "", f"Name a player with 1,600 receiving yards in a season {SINCE}.", "yds", 87),
+    ("rec", "receptions", 110, "", f"Name a player who caught 110 or more passes in a season {SINCE}.", "catches", 82),
+    ("rec", "receptions", 120, "", f"Name a player who caught 120 or more passes in a season {SINCE}.", "catches", 84),
+    ("rec-td", "receiving_tds", 14, "", f"Name a player who caught 14 or more touchdown passes in a season {SINCE}.", "TD catches", 84),
     ("te-rec-td", "receiving_tds", 12, "AND position = 'TE'",
-     "Name a tight end who caught 12 or more touchdown passes in a season since 1999.", "TD catches", 82),
+     f"Name a tight end who caught 12 or more touchdown passes in a season {SINCE}.", "TD catches", 82),
     ("te-rec-yds", "receiving_yards", 1000, "AND position = 'TE'",
-     "Name a tight end with a 1,000-yard receiving season since 1999.", "yds", 86),
+     f"Name a tight end with a 1,000-yard receiving season {SINCE}.", "yds", 86),
     ("te-rec", "receptions", 90, "AND position = 'TE'",
-     "Name a tight end who caught 90 or more passes in a season since 1999.", "catches", 80),
+     f"Name a tight end who caught 90 or more passes in a season {SINCE}.", "catches", 80),
     ("rb-rec", "receptions", 70, "AND position = 'RB'",
-     "Name a running back who caught 70 or more passes in a season since 1999.", "catches", 78),
+     f"Name a running back who caught 70 or more passes in a season {SINCE}.", "catches", 78),
     ("rb-rec", "receptions", 80, "AND position = 'RB'",
-     "Name a running back who caught 80 or more passes in a season since 1999.", "catches", 80),
+     f"Name a running back who caught 80 or more passes in a season {SINCE}.", "catches", 80),
     ("scrimmage-yds", "rushing_yards + receiving_yards", 2000, "",
-     "Name a player with 2,000 yards from scrimmage in a season since 1999.", "scrimmage yds", 86),
+     f"Name a player with 2,000 yards from scrimmage in a season {SINCE}.", "scrimmage yds", 86),
     ("total-td", "rushing_tds + receiving_tds", 20, "",
-     "Name a player who scored 20 or more rushing and receiving touchdowns in a season since 1999.", "TDs", 84),
-    ("sacks", "def_sacks", 15, "", "Name a player with 15 or more sacks in a season since 1999.", "sacks", 86),
-    ("sacks", "def_sacks", 17, "", "Name a player with 17 or more sacks in a season since 1999.", "sacks", 86),
-    ("def-int", "def_interceptions", 8, "", "Name a player with 8 or more interceptions in a season since 1999.", "INTs", 80),
-    ("def-int", "def_interceptions", 9, "", "Name a player with 9 or more interceptions in a season since 1999.", "INTs", 80),
-    ("solo-tackles", "def_tackles_solo", 100, "", "Name a player with 100 or more solo tackles in a season since 1999.", "solo tackles", 58),
-    ("forced-fumbles", "def_fumbles_forced", 6, "", "Name a player who forced 6 or more fumbles in a season since 1999.", "forced fumbles", 66),
-    ("fg-made", "fg_made", 36, "", "Name a kicker who made 36 or more field goals in a season since 1999.", "FGs", 68),
+     f"Name a player who scored 20 or more rushing and receiving touchdowns in a season {SINCE}.", "TDs", 84),
+    ("sacks", "def_sacks", 15, "", f"Name a player with 15 or more sacks in a season {SINCE}.", "sacks", 86),
+    ("sacks", "def_sacks", 17, "", f"Name a player with 17 or more sacks in a season {SINCE}.", "sacks", 86),
+    ("def-int", "def_interceptions", 8, "", f"Name a player with 8 or more interceptions in a season {SINCE}.", "INTs", 80),
+    ("def-int", "def_interceptions", 9, "", f"Name a player with 9 or more interceptions in a season {SINCE}.", "INTs", 80),
+    ("solo-tackles", "def_tackles_solo", 100, "", f"Name a player with 100 or more solo tackles in a season {SINCE}.", "solo tackles", 58),
+    ("forced-fumbles", "def_fumbles_forced", 6, "", f"Name a player who forced 6 or more fumbles in a season {SINCE}.", "forced fumbles", 66),
+    ("fg-made", "fg_made", 36, "", f"Name a kicker who made 36 or more field goals in a season {SINCE}.", "FGs", 68),
 ]
+
+
+# Official regular-season totals where stats_season (built from play-by-play) is wrong.
+# Audited by hand: every 2001+ season within 2% of the 5,000 / 4,500 passing-yard, 2,000 / 1,800 /
+# 1,500 rushing-yard, 1,400 / 1,500 / 1,600 receiving-yard, 35 / 40 TD-pass and 15 / 17 sack
+# thresholds, plus every 5,000-yard, 40-TD, 1,900-yard rushing, 1,500-yard receiving and
+# 15-sack season. Seasons of 2025-26 were not audited. A correction can move a season across a
+# threshold (marked IN / OUT) or only fix the number shown in the answer detail and the leaders.
+# (name, position, season, column, value in stats_season, official value)
+OFFICIAL_SEASON_TOTALS: list[tuple[str, str, int, str, float, float]] = [
+    ("Shawne Merriman", "LB", 2006, "def_sacks", 16.5, 17.0),     # IN sacks:17 (led the NFL with 17)
+    ("Joey Porter", "LB", 2008, "def_sacks", 16.5, 17.5),         # IN sacks:17
+    ("Elvis Dumervil", "LB", 2009, "def_sacks", 16.5, 17.0),      # IN sacks:17 (led the NFL with 17)
+    ("Jared Allen", "DE", 2008, "def_sacks", 15.0, 14.5),         # OUT of sacks:15 for 2008 (still in via 2007, 2011)
+    ("Anquan Boldin", "WR", 2005, "receiving_yards", 1398, 1402),  # IN rec-yds:1400
+    ("Aaron Kampman", "DE", 2006, "def_sacks", 15.0, 15.5),       # detail only
+    ("Michael Strahan", "DE", 2003, "def_sacks", 18.0, 18.5),     # detail only (led the NFL with 18.5)
+    ("Jamal Lewis", "RB", 2003, "rushing_yards", 2063, 2066),     # detail only
+    ("Calvin Johnson", "WR", 2011, "receiving_yards", 1686, 1681),  # detail only
+    # 2011 Week 13 Lions at Saints is over-credited in the play-by-play (Brees 401 for an official
+    # 342; Stafford about 60 too many): both seasons stay over 5,000, the numbers shown are official.
+    ("Drew Brees", "QB", 2011, "passing_yards", 5535, 5476),      # detail only
+    ("Matthew Stafford", "QB", 2011, "passing_yards", 5100, 5038),  # detail only
+]
+
+
+@table("x_season")
+def _x_season(ctx: Ctx) -> None:
+    """stats_season from FIRST_COMPLETE_STATS_SEASON with OFFICIAL_SEASON_TOTALS applied."""
+    ctx.con.execute(f"CREATE TEMP TABLE IF NOT EXISTS x_season AS SELECT * FROM stats_season WHERE season >= {FIRST}")
+    for name, pos, season, col, have, official in OFFICIAL_SEASON_TOTALS:
+        pid = ctx.resolver.find(name, pos=pos, year=season)
+        assert pid, name
+        got = ctx.con.execute(f"SELECT {col} FROM x_season WHERE pid = ? AND season = ?", [pid, season]).fetchall()
+        assert len(got) == 1 and float(got[0][0]) in (float(have), float(official)), (
+            f"{name} {season} {col}: stats_season has {got}, expected {have}: re-check OFFICIAL_SEASON_TOTALS")
+        ctx.con.execute(f"UPDATE x_season SET {col} = ? WHERE pid = ? AND season = ?", [official, pid, season])
 
 
 def _thr_id(thr: float) -> str:
@@ -90,10 +131,11 @@ def season_answers(ctx: Ctx, rows: list[dict], thr: float, unit: str, detail_fn=
 
 @family("season-feat")
 def season_feat(ctx: Ctx):
+    ensure(ctx, "x_season")
     for key, expr, thr, extra, prompt, unit, q in SEASON_SPECS:
         rows = ctx.q(f"""
             SELECT pid, season, {expr} AS v, passing_yards, rushing_yards
-            FROM stats_season WHERE pid IS NOT NULL AND {expr} >= {thr} {extra}
+            FROM x_season WHERE pid IS NOT NULL AND {expr} >= {thr} {extra}
         """)
         detail_fn = None
         if key == "qb-dual":
@@ -112,32 +154,34 @@ def season_feat(ctx: Ctx):
 
 # key, column, threshold, prompt, unit, quality
 CAREER_SPECS: list[tuple[str, str, float, str, str, int]] = [
-    ("pass-yds", "passing_yards", 40000, "Name a quarterback who has passed for 40,000 yards since 1999.", "yds", 86),
-    ("pass-td", "passing_tds", 300, "Name a quarterback who has thrown 300 touchdown passes since 1999.", "TD passes", 86),
-    ("rush-yds", "rushing_yards", 10000, "Name a player who has run for 10,000 yards since 1999.", "yds", 86),
-    ("rush-td", "rushing_tds", 80, "Name a player who has run for 80 touchdowns since 1999.", "rush TDs", 82),
-    ("rec-yds", "receiving_yards", 10000, "Name a player with 10,000 receiving yards since 1999.", "yds", 86),
-    ("rec", "receptions", 800, "Name a player with 800 catches since 1999.", "catches", 84),
-    ("rec-td", "receiving_tds", 75, "Name a player with 75 touchdown catches since 1999.", "TD catches", 84),
-    ("sacks", "def_sacks", 100, "Name a player with 100 sacks since 1999.", "sacks", 84),
-    ("def-int", "def_interceptions", 40, "Name a player with 40 interceptions since 1999.", "INTs", 80),
-    ("fg-made", "fg_made", 300, "Name a kicker with 300 field goals since 1999.", "FGs", 72),
+    ("pass-yds", "passing_yards", 40000, f"Name a quarterback who has passed for 40,000 yards {SINCE}.", "yds", 86),
+    ("pass-td", "passing_tds", 300, f"Name a quarterback who has thrown 300 touchdown passes {SINCE}.", "TD passes", 86),
+    ("rush-yds", "rushing_yards", 10000, f"Name a player who has run for 10,000 yards {SINCE}.", "yds", 86),
+    ("rush-td", "rushing_tds", 80, f"Name a player who has run for 80 touchdowns {SINCE}.", "rush TDs", 82),
+    ("rec-yds", "receiving_yards", 10000, f"Name a player with 10,000 receiving yards {SINCE}.", "yds", 86),
+    ("rec", "receptions", 800, f"Name a player with 800 catches {SINCE}.", "catches", 84),
+    ("rec-td", "receiving_tds", 75, f"Name a player with 75 touchdown catches {SINCE}.", "TD catches", 84),
+    ("sacks", "def_sacks", 100, f"Name a player with 100 sacks {SINCE}.", "sacks", 84),
+    ("def-int", "def_interceptions", 40, f"Name a player with 40 interceptions {SINCE}.", "INTs", 80),
+    ("fg-made", "fg_made", 300, f"Name a kicker with 300 field goals {SINCE}.", "FGs", 72),
 ]
 
 
+# The family key and question ids keep "1999" (ids are permanent); the scope is FIRST_COMPLETE_STATS_SEASON.
 @family("career-since-1999")
 def career_since_1999(ctx: Ctx):
-    """Totals since 1999 (for players who debuted earlier, only their 1999+ seasons count)."""
+    """Totals since 2001 (for players who debuted earlier, only their 2001+ seasons count)."""
+    ensure(ctx, "x_season")
     for key, col, thr, prompt, unit, q in CAREER_SPECS:
         rows = ctx.q(f"""
             SELECT pid, sum({col}) AS v, min(season) AS a, max(season) AS b
-            FROM stats_season WHERE pid IS NOT NULL
+            FROM x_season WHERE pid IS NOT NULL
             GROUP BY pid HAVING sum({col}) >= {thr}
         """)
         yield QuestionDraft(
             id=f"career-since-1999:{key}:{_thr_id(thr)}",
             prompt=prompt,
-            note=NOTE + "; seasons before 1999 do not count",
+            note=NOTE + f"; seasons before {FIRST} do not count",
             family="career-since-1999",
             category="stats",
             answers=[Answer(r["pid"], f"{_fmt(float(r['v']), unit)}, {span(r['a'], r['b'])}", margin_sal(float(r["v"]), thr, hi=4))
@@ -162,9 +206,10 @@ LEADER_SPECS: list[tuple[str, str, str, str, int]] = [
 
 @family("league-leader")
 def league_leader(ctx: Ctx):
+    ensure(ctx, "x_season")
     for key, col, phrase, unit, q in LEADER_SPECS:
         rows = ctx.q(f"""
-            WITH s AS (SELECT pid, season, {col} AS v FROM stats_season
+            WITH s AS (SELECT pid, season, {col} AS v FROM x_season
                        WHERE pid IS NOT NULL AND season <= {LAST_FULL_SEASON}),
                  m AS (SELECT season, max(v) AS mx FROM s GROUP BY season)
             SELECT s.pid, s.season, s.v FROM s JOIN m ON s.season = m.season AND s.v = m.mx AND m.mx > 0
@@ -186,8 +231,8 @@ def league_leader(ctx: Ctx):
             answers.append(Answer(p, d, round(min(6.0, s), 3)))
         yield QuestionDraft(
             id=f"league-leader:{key}",
-            prompt=f"Name a player who led the NFL in {phrase} in a season since 1999.",
-            note=f"Regular season, 1999-{LAST_FULL_SEASON}; ties count",
+            prompt=f"Name a player who led the NFL in {phrase} in a season {SINCE}.",
+            note=f"Regular season, {STATS_SPAN_FULL}; ties count",
             family="league-leader",
             category="stats",
             answers=answers,

@@ -1,22 +1,37 @@
 """Player-to-player connections from play-by-play: TD passes, interceptions, sacks.
 
-All counts are regular season and playoffs, 1999-2026 (play-by-play coverage).
-A question anchored on a player whose career began before 1999 says "since 1999"
-in the prompt; otherwise the anchor's whole career is covered and the prompt is
-unscoped.
+Counts are regular season and playoffs. The play-by-play misses three
+regular-season games of 1999-2000 (core.MISSING_STATS_GAMES), so a question is
+unscoped only when every game of the anchor's career is present
+(_common.stats_complete: then every play the anchor was part of is counted, so
+the set is exact whoever is on the other side of the play). Any other anchor
+gets the scoped form: the prompt says "since 2001" and only plays from
+FIRST_COMPLETE_STATS_SEASON on count, thresholds included.
 """
 from __future__ import annotations
 
 from collections import defaultdict
 from itertools import combinations
 
-from ..core import Answer, Ctx, QuestionDraft, family
-from ._common import ensure, full_career, known, num, plural, sal, short, span
+from ..core import FIRST_COMPLETE_STATS_SEASON, Answer, Ctx, QuestionDraft, family
+from ._common import SINCE, ensure, known, num, plural, sal, short, span, stats_complete
+
+SCOPE_PENALTY = 8  # quality penalty of the scoped form
 
 
-def _scope(ctx: Ctx, pid: str) -> tuple[str, int]:
-    """(" since 1999" or "", quality penalty) for a question anchored on pid."""
-    return ("", 0) if full_career(ctx, pid) else (" since 1999", 8)
+def _anchored(ctx: Ctx, sql: str):
+    """Yield (anchor, partners, scope, penalty) for every anchor in rows (anchor, partner, season, w).
+
+    Complete anchors get all their plays and scope ""; the others get only plays from
+    FIRST_COMPLETE_STATS_SEASON on and scope " since 2001" (skipped when they have none).
+    """
+    full = _links(ctx, sql)
+    recent = _links(ctx, sql, since=FIRST_COMPLETE_STATS_SEASON)
+    for anchor, partners in full.items():
+        if stats_complete(ctx, anchor):
+            yield anchor, partners, "", 0
+        elif anchor in recent:
+            yield anchor, recent[anchor], f" {SINCE}", SCOPE_PENALTY
 
 
 def _note(a: int, b: int) -> str:
@@ -30,9 +45,11 @@ def _fame_quality(volume: float, tiers: list[tuple[float, int]]) -> int:
     return tiers[-1][1]
 
 
-def _links(ctx: Ctx, sql: str) -> dict[str, dict[str, dict]]:
-    """anchor -> partner -> {n, a, b} from rows (anchor, partner, season, w)."""
+def _links(ctx: Ctx, sql: str, since: int | None = None) -> dict[str, dict[str, dict]]:
+    """anchor -> partner -> {n, a, b} from rows (anchor, partner, season, w); seasons >= since only."""
     out: dict[str, dict[str, dict]] = defaultdict(dict)
+    if since is not None:
+        sql = f"SELECT * FROM ({sql}) WHERE season >= {int(since)}"
     for anchor, partner, season, w in ctx.con.execute(sql).fetchall():
         if not known(ctx, anchor) or not known(ctx, partner) or anchor == partner:
             continue
@@ -54,12 +71,10 @@ def _span_of(partners: dict[str, dict]) -> tuple[int, int]:
 @family("td-from-qb")
 def td_from_qb(ctx: Ctx):
     ensure(ctx, "x_tdp")
-    links = _links(ctx, "SELECT passer, scorer, season, 1.0 FROM x_tdp")
-    for qb, recs in links.items():
+    for qb, recs, scope, pen in _anchored(ctx, "SELECT passer, scorer, season, 1.0 FROM x_tdp"):
         if ctx.players[qb]["pos"] != "QB":
             continue
         tds = sum(d["n"] for d in recs.values())
-        scope, pen = _scope(ctx, qb)
         if len(recs) < (12 if not scope else 15) or (scope and tds < 60):
             continue
         a, b = _span_of(recs)
@@ -82,9 +97,7 @@ def td_from_qb(ctx: Ctx):
 @family("td-to-receiver")
 def td_to_receiver(ctx: Ctx):
     ensure(ctx, "x_tdp")
-    links = _links(ctx, "SELECT scorer, passer, season, 1.0 FROM x_tdp")
-    for rec, qbs in links.items():
-        scope, pen = _scope(ctx, rec)
+    for rec, qbs, scope, pen in _anchored(ctx, "SELECT scorer, passer, season, 1.0 FROM x_tdp"):
         tds = sum(d["n"] for d in qbs.values())
         if len(qbs) < 6 or tds < 25:
             continue
@@ -122,22 +135,28 @@ _PAIR_NAMES = [
 @family("td-from-both-qbs")
 def td_from_both(ctx: Ctx):
     ensure(ctx, "x_tdp")
-    links = _links(ctx, "SELECT passer, scorer, season, 1.0 FROM x_tdp")
+    sql = "SELECT passer, scorer, season, 1.0 FROM x_tdp"
+    full = _links(ctx, sql)
+    recent = _links(ctx, sql, since=FIRST_COMPLETE_STATS_SEASON)
     res = ctx.resolver
     seen = set()
     for n1, n2 in _PAIR_NAMES:
         p1 = res.find(n1, pos="QB", strict=False)
         p2 = res.find(n2, pos="QB", strict=False)
-        if not p1 or not p2 or p1 not in links or p2 not in links:
+        if not p1 or not p2:
             continue
         p1, p2 = sorted((p1, p2), key=lambda p: int(p) if p.isdigit() else 0)
         if (p1, p2) in seen:
             continue
         seen.add((p1, p2))
+        # both quarterbacks complete: all their plays; otherwise both counted from 2001
+        complete = stats_complete(ctx, p1) and stats_complete(ctx, p2)
+        links, scope = (full, "") if complete else (recent, f" {SINCE}")
+        if p1 not in links or p2 not in links:
+            continue
         both = set(links[p1]) & set(links[p2])
         if len(both) < 5:
             continue
-        scope = "" if full_career(ctx, p1) and full_career(ctx, p2) else " since 1999"
         allrec = list(links[p1].values()) + list(links[p2].values())
         a, b = min(d["a"] for d in allrec), max(d["b"] for d in allrec)
         s1, s2 = short(ctx, p1), short(ctx, p2)
@@ -166,12 +185,10 @@ def td_from_both(ctx: Ctx):
 @family("intercepted-qb")
 def intercepted_qb(ctx: Ctx):
     ensure(ctx, "x_int")
-    links = _links(ctx, "SELECT passer, picker, season, 1.0 FROM x_int")
-    for qb, picks in links.items():
+    for qb, picks, scope, pen in _anchored(ctx, "SELECT passer, picker, season, 1.0 FROM x_int"):
         if ctx.players[qb]["pos"] != "QB":
             continue
         n_int = sum(d["n"] for d in picks.values())
-        scope, pen = _scope(ctx, qb)
         if len(picks) < 20 or n_int < (60 if scope else 35):
             continue
         a, b = _span_of(picks)
@@ -194,12 +211,10 @@ def intercepted_qb(ctx: Ctx):
 @family("sacked-qb")
 def sacked_qb(ctx: Ctx):
     ensure(ctx, "x_sack")
-    links = _links(ctx, "SELECT qb, who, season, w FROM x_sack")
-    for qb, sackers in links.items():
+    for qb, sackers, scope, pen in _anchored(ctx, "SELECT qb, who, season, w FROM x_sack"):
         if ctx.players[qb]["pos"] != "QB":
             continue
         total = sum(d["n"] for d in sackers.values())
-        scope, pen = _scope(ctx, qb)
         if len(sackers) < 30 or total < (150 if scope else 100):
             continue
         a, b = _span_of(sackers)
@@ -222,11 +237,10 @@ def sacked_qb(ctx: Ctx):
 @family("pick-six-of-qb")
 def pick_six_of_qb(ctx: Ctx):
     ensure(ctx, "x_int")
-    links = _links(ctx, "SELECT passer, picker, season, 1.0 FROM x_int WHERE ret_td = 1 AND scorer = picker")
-    for qb, picks in links.items():
+    sql = "SELECT passer, picker, season, 1.0 FROM x_int WHERE ret_td = 1 AND scorer = picker"
+    for qb, picks, scope, pen in _anchored(ctx, sql):
         if ctx.players[qb]["pos"] != "QB" or len(picks) < 7:
             continue
-        scope, pen = _scope(ctx, qb)
         a, b = _span_of(picks)
         nm = ctx.name(qb)
         yield QuestionDraft(
@@ -248,10 +262,8 @@ def pick_six_of_qb(ctx: Ctx):
 def threw_int_to(ctx: Ctx):
     """Quarterbacks who threw an interception to a ball-hawking defender."""
     ensure(ctx, "x_int")
-    links = _links(ctx, "SELECT picker, passer, season, 1.0 FROM x_int")
-    for dfn, qbs in links.items():
+    for dfn, qbs, scope, pen in _anchored(ctx, "SELECT picker, passer, season, 1.0 FROM x_int"):
         n_int = sum(d["n"] for d in qbs.values())
-        scope, pen = _scope(ctx, dfn)
         if len(qbs) < 15 or n_int < 25:
             continue
         a, b = _span_of(qbs)
@@ -271,10 +283,8 @@ def threw_int_to(ctx: Ctx):
 def sacked_by(ctx: Ctx):
     """Passers (nearly always quarterbacks) sacked by a star pass rusher (half sacks count)."""
     ensure(ctx, "x_sack")
-    links = _links(ctx, "SELECT who, qb, season, w FROM x_sack")
-    for rusher, qbs in links.items():
+    for rusher, qbs, scope, pen in _anchored(ctx, "SELECT who, qb, season, w FROM x_sack"):
         total = sum(d["n"] for d in qbs.values())
-        scope, pen = _scope(ctx, rusher)
         if total < 60 or len(qbs) < 25:
             continue
         a, b = _span_of(qbs)
