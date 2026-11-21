@@ -1,26 +1,163 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Night-game palette: near-black navy, turf, chalk, one hot accent. */
+@theme {
+  --color-night: #060b16;
+  --color-navy: #0b1426;
+  --color-navy-2: #111d35;
+  --color-navy-3: #1a2947;
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-chalk: #f4f1e8;
+  --color-muted: #a3b0c6;
+  --color-dim: #7d8ca6;
+  --color-turf: #1d7a3e;
+  --color-turf-dark: #166533;
+  --color-turf-bright: #3ddc84;
+  --color-blaze: #ff5b14;
+  --color-blaze-soft: #ff7a3d;
+  --color-amber: #ffb627;
+  --color-danger: #ff6b6b;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-tier-incomplete: #66738b;
+  --color-tier-sneak: #e5484d;
+  --color-tier-checkdown: #f5923e;
+  --color-tier-first-down: #f2d543;
+  --color-tier-chunk: #46c46e;
+  --color-tier-deep-shot: #3b9eff;
+  --color-tier-bomb: #a675ff;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade: fade 300ms ease-out both;
+  --animate-pulse-clock: pulse-clock 1s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pulse-clock {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.6;
+    }
   }
 }
 
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-bigshoulders), "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-night);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 72px;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(120% 50% at 50% -12%, rgb(29 122 62 / 0.18), transparent 62%),
+    radial-gradient(70% 30% at 50% 0%, rgb(255 255 255 / 0.05), transparent 70%),
+    var(--color-night);
+  color: var(--color-chalk);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgb(255 91 20 / 0.45);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-amber);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+}
+
+/* Field graphic: the newest drive segment draws itself, then the ball follows. */
+.field-bar-new {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: bar-grow 900ms cubic-bezier(0.25, 0.9, 0.3, 1) 300ms both;
+}
+.field-label-new {
+  animation: fade 300ms ease-out 1100ms both;
+}
+.field-move {
+  transition: transform 1000ms cubic-bezier(0.25, 0.9, 0.3, 1) 300ms;
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes endzone-glow {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.endzone-lit {
+  animation: endzone-glow 1.8s ease-in-out infinite;
+}
+@keyframes td-flash {
+  0% {
+    letter-spacing: 0.3em;
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    letter-spacing: 0.04em;
+    opacity: 1;
+  }
+}
+.td-flash {
+  animation: td-flash 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }

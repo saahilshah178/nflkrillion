@@ -1,0 +1,145 @@
+import type { Metadata } from "next";
+import { TIER_COLOR } from "@/components/Field";
+import { ButtonLink, Card } from "@/components/ui";
+import {
+  DRIVE_RESULTS,
+  MAX_DRIVE_YARDS,
+  MAX_YARDS_PER_PLAY,
+  PLAY_CLOCK_SECONDS,
+  PLAYS_PER_DRIVE,
+  PRIOR_STRENGTH,
+  TIERS,
+} from "@/lib/game";
+
+export const metadata: Metadata = {
+  title: "How to play",
+  description: "Rules, yardage tiers and how Go Long grades your answers.",
+};
+
+export default function HowToPlayPage() {
+  return (
+    <article className="space-y-6">
+      <header>
+        <h1 className="font-display text-5xl leading-none font-black uppercase">How to play</h1>
+        <p className="mt-2 text-muted">One drive a day. Everyone gets the same five prompts.</p>
+      </header>
+
+      <Card>
+        <ol className="space-y-3 leading-relaxed">
+          <Rule n={1}>
+            Each play is an open prompt like “Name a player who caught a touchdown pass from Tom Brady.” Search for your
+            answer and pick it from the list.
+          </Rule>
+          <Rule n={2}>
+            Any correct answer gains yards. <strong>The rarer your answer among everyone who played, the more yards</strong>:
+            from 1 for the answer everybody gives up to {MAX_YARDS_PER_PLAY} for a deep cut.
+          </Rule>
+          <Rule n={3}>
+            A wrong answer, an expired {PLAY_CLOCK_SECONDS}-second play clock (delay of game) or taking a knee gains 0.
+            The clock starts when the play appears and keeps running if you leave or reload.
+          </Rule>
+          <Rule n={4}>
+            Your drive starts on your own goal line. {PLAYS_PER_DRIVE} plays, {MAX_DRIVE_YARDS} yards to go: a perfect
+            drive is a touchdown. A new game starts every midnight Eastern.
+          </Rule>
+        </ol>
+      </Card>
+
+      <section aria-labelledby="tiers">
+        <h2 id="tiers" className="font-display text-2xl font-extrabold uppercase">
+          Yardage tiers
+        </h2>
+        <div className="mt-3 overflow-hidden rounded-2xl border border-line">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-navy-2 text-xs tracking-wider text-muted uppercase">
+              <tr>
+                <th scope="col" className="px-4 py-2.5 font-semibold">
+                  Play
+                </th>
+                <th scope="col" className="px-4 py-2.5 font-semibold">
+                  Yards
+                </th>
+                <th scope="col" className="hidden px-4 py-2.5 font-semibold sm:table-cell">
+                  What it means
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line bg-navy/60">
+              {[...TIERS].reverse().map((t) => (
+                <tr key={t.key}>
+                  <th scope="row" className="px-4 py-3 font-semibold">
+                    <span className="flex items-center gap-2.5">
+                      <span className="h-3.5 w-3.5 shrink-0 rounded-[4px]" style={{ background: TIER_COLOR[t.key] }} aria-hidden="true" />
+                      {t.label}
+                    </span>
+                    <span className="mt-0.5 block pl-6 text-xs font-normal text-muted sm:hidden">{t.blurb}</span>
+                  </th>
+                  <td className="tabular px-4 py-3 font-display text-lg font-bold">
+                    {t.minYards === t.maxYards ? t.minYards : `${t.minYards}–${t.maxYards}`}
+                  </td>
+                  <td className="hidden px-4 py-3 text-muted sm:table-cell">{t.blurb}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="results">
+        <h2 id="results" className="font-display text-2xl font-extrabold uppercase">
+          How the drive ends
+        </h2>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {[...DRIVE_RESULTS].reverse().map((r) => (
+            <li key={r.key} className="flex items-baseline justify-between gap-3 rounded-xl border border-line bg-navy/60 px-4 py-2.5">
+              <span className={`font-semibold ${r.key === "touchdown" ? "text-blaze" : ""}`}>{r.label}</span>
+              <span className="tabular text-sm text-muted">{r.key === "touchdown" ? "100 yards" : `${r.minYards}+ yards`}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="grading">
+        <h2 id="grading" className="font-display text-2xl font-extrabold uppercase">
+          How answers are graded
+        </h2>
+        <div className="mt-3 space-y-3 leading-relaxed text-chalk/90">
+          <p>
+            Correct answers come from league data, so every accepted answer is a real fact; the reveal after each play
+            shows the proof.
+          </p>
+          <p>
+            Yards depend on <strong>rarity</strong>: the share of players whose answer was more common than yours. Give
+            the most popular answer and you out-dug nobody (1 yard). Name someone almost nobody thinks of and you
+            out-dug nearly everyone ({MAX_YARDS_PER_PLAY} yards).
+          </p>
+          <p>
+            Before many people have answered a prompt, popularity is <em>estimated</em> from how well known each answer
+            is on the web (Wikipedia and Wikidata signals plus on-field prominence). That estimate counts as{" "}
+            {PRIOR_STRENGTH} virtual players, so real answers take over quickly: after {PRIOR_STRENGTH} real answers they
+            carry half the weight, after 1,000 almost all of it. Each result tells you whether its numbers are
+            estimated or based on real answers. You are graded against everyone who answered before you.
+          </p>
+        </div>
+      </section>
+
+      <div className="flex flex-wrap gap-3">
+        <ButtonLink href="/" variant="primary">
+          Play today’s game
+        </ButtonLink>
+        <ButtonLink href="/practice">Practice</ButtonLink>
+      </div>
+    </article>
+  );
+}
+
+function Rule({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="font-display mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-turf text-base font-black">
+        {n}
+      </span>
+      <span>{children}</span>
+    </li>
+  );
+}
