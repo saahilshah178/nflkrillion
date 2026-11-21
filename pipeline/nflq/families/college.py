@@ -31,7 +31,7 @@ PLAYER_NOTE = ("Played in the NFL in 2000-2026 (in-season roster or a game; prac
 
 def _school_names(ctx: Ctx) -> dict[str, str]:
     names: dict[str, str] = {}
-    for (raw,) in ctx.con.execute("SELECT college FROM players WHERE college IS NOT NULL").fetchall():
+    for (raw,) in ctx.con.execute("SELECT college FROM players WHERE college IS NOT NULL ORDER BY college").fetchall():
         for part in raw.split(";"):
             nm = college_name(part)
             if nm:

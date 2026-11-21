@@ -389,7 +389,7 @@ def college_universe(ctx: Any) -> list[tuple[str, str, str, list[str]]]:
     """
     names: dict[str, str] = {}
     counts: dict[str, int] = {}
-    for (raw,) in ctx.con.execute("SELECT college FROM players WHERE college IS NOT NULL").fetchall():
+    for (raw,) in ctx.con.execute("SELECT college FROM players WHERE college IS NOT NULL ORDER BY college").fetchall():
         for part in raw.split(";"):
             nm = college_name(part)
             if nm:
@@ -397,7 +397,7 @@ def college_universe(ctx: Any) -> list[tuple[str, str, str, list[str]]]:
         for cid in player_schools(raw):
             counts[cid] = counts.get(cid, 0) + 1
     for (raw,) in ctx.con.execute(
-        "SELECT college FROM draft UNION ALL SELECT school FROM combine"
+        "SELECT college FROM draft UNION ALL SELECT school FROM combine ORDER BY 1"
     ).fetchall():
         nm = college_name(raw)
         if nm:

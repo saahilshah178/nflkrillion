@@ -202,6 +202,9 @@ def test_careers(bank, pid):
 def test_jerseys(bank, pid):
     has(bank, "position-jersey:qb:7", pid("Ben Roethlisberger"), pid("C.J. Stroud"), pid("Colin Kaepernick"))
     lacks(bank, "position-jersey:qb:7", pid("John Elway"), pid("Tom Brady"))
+    # Dobbs wore 9 for Arizona in 2023 before a mid-season trade; the season roster only lists
+    # his last team, so the number comes from play-by-play.
+    has(bank, "position-jersey:qb:9", pid("Joshua Dobbs"), pid("Drew Brees"), pid("Matthew Stafford"))
     for d in bank.values():
         if d.family == "team-jersey":
             assert re.fullmatch(r"team-jersey:[a-z]+:\d+", d.id)
