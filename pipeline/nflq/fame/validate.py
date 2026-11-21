@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from datetime import date
 from typing import Any
 
@@ -105,7 +106,8 @@ def write_readme(st, res, aliases, face, sus) -> None:
     cal = rep["calibration"]
     fm, fl = rep["full_model"], rep["field_model"]
     ec = rep["entity_counts"]
-    manual = (OUT / "README.manual.md").read_text() if (OUT / "README.manual.md").exists() else ""
+    notes = Path(__file__).with_name("notes.md")
+    manual = notes.read_text() if notes.exists() else ""
     face_md = _md_table(
         face[["player", "note", "pos", "years", "z", "rank", "source", "views12", "views_all", "sitelinks"]],
         {"z": ".2f", "views12": ",.0f", "views_all": ",.0f", "sitelinks": ".0f"},
