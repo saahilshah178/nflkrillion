@@ -258,30 +258,89 @@ def _x_td(ctx: Ctx) -> None:
     """)
 
 
+@table("x_qb_start")
+def _x_qb_start(ctx: Ctx) -> None:
+    """Starting quarterback per (game_id, fr), derived from play-by-play.
+
+    games.home_qb_id / away_qb_id are NOT reliable starters: they disagree with
+    the play-by-play in ~110 games (e.g. 2024: Bryce Young, Jayden Daniels and
+    Anthony Richardson starts credited to Dalton, Mariota and Flacco; Week 17
+    games where a starter played one series credited to the backup).
+    Rule:
+      X = the quarterback on the team's first play that names a quarterback as
+          passer (incl. sacks and scrambles) or rusher; "quarterback" = listed QB
+          on that season's roster for the franchise, or QB in players.
+      Y = the source's quarterback.
+      starter = Y when X is missing, or when X differs from Y, Y also has a
+                quarterback play in X's first drive, and X's first play was a
+                designed run or X had more than two quarterback plays in the game
+                (X was a gadget / package quarterback: Taysom Hill on Drew Brees
+                starts, Seneca Wallace in 2009, Jeff Driskel in 2022);
+                otherwise X (including starters hurt on their first series, e.g.
+                Carson Palmer in the 2005 playoffs).
+    Checked by hand against every one of the 12 games where the gadget rule fires.
+    """
+    ctx.con.execute("""
+        CREATE TEMP TABLE IF NOT EXISTS x_qb_start AS
+        WITH d AS (
+            SELECT p.game_id, p.season, p.play_id, p.drive, fr(p.posteam, p.season) AS fr,
+                   pid(coalesce(p.passer_id, p.passer_player_id, p.rusher_player_id)) AS q,
+                   (p.passer_id IS NOT NULL OR p.passer_player_id IS NOT NULL) AS dropback
+            FROM pbp p
+            WHERE (p.passer_id IS NOT NULL OR p.passer_player_id IS NOT NULL OR p.rusher_player_id IS NOT NULL)
+              AND coalesce(p.two_point_attempt, 0) = 0 AND p.posteam IS NOT NULL
+        ), qp AS (
+            SELECT DISTINCT d.game_id, d.fr, d.play_id, d.drive, d.q, d.dropback
+            FROM d LEFT JOIN rosters r ON r.season = d.season AND r.fr = d.fr AND r.pid = d.q
+            JOIN players pl ON pl.pid = d.q
+            WHERE r.pos = 'QB' OR pl.pos = 'QB'
+        ), fq AS (
+            SELECT game_id, fr, arg_min(q, play_id) AS x, arg_min(drive, play_id) AS x_drive,
+                   arg_min(dropback, play_id) AS x_dropback
+            FROM qp GROUP BY ALL
+        ), nplays AS (
+            SELECT game_id, fr, q, count(*) AS n FROM qp GROUP BY ALL
+        ), src AS (
+            SELECT game_id, home_fr AS fr, home_qb_pid AS y FROM games
+            UNION ALL SELECT game_id, away_fr, away_qb_pid FROM games
+        )
+        SELECT src.game_id, src.fr, src.y AS source_qb, fq.x AS first_qb,
+               CASE WHEN fq.x IS NULL THEN src.y
+                    WHEN fq.x <> src.y AND EXISTS (
+                        SELECT 1 FROM qp WHERE qp.game_id = src.game_id AND qp.fr = src.fr
+                                           AND qp.q = src.y AND qp.drive = fq.x_drive)
+                         AND (NOT fq.x_dropback OR n.n > 2) THEN src.y
+                    ELSE fq.x END AS qb
+        FROM src LEFT JOIN fq ON fq.game_id = src.game_id AND fq.fr = src.fr
+        LEFT JOIN nplays n ON n.game_id = src.game_id AND n.fr = src.fr AND n.q = fq.x
+    """)
+
+
 @table("x_starts")
 def _x_starts(ctx: Ctx) -> None:
     """One row per (game, team): starting QB, coach, opponent, result. 1999+, REG and playoffs.
 
     res: 'W', 'L' or 'T'.  playoff: game_type <> 'REG'.
-    coach comes from x_coach_games (games.home_coach/away_coach with known gaps patched).
+    qb / opp_qb come from x_qb_start; coach from x_coach_games (games.csv with known gaps patched).
     """
-    ensure(ctx, "x_coach_games")
+    ensure(ctx, "x_coach_games", "x_qb_start")
     ctx.con.execute("""
         CREATE TEMP TABLE IF NOT EXISTS x_starts AS
         WITH s AS (
             SELECT game_id, season, week, game_type, gameday, weekday, home_fr AS fr, away_fr AS opp,
-                   home_qb_pid AS qb, away_qb_pid AS opp_qb, home_score AS pts, away_score AS opp_pts,
-                   'home' AS side, location
+                   home_score AS pts, away_score AS opp_pts, 'home' AS side, location
             FROM games
             UNION ALL
             SELECT game_id, season, week, game_type, gameday, weekday, away_fr, home_fr,
-                   away_qb_pid, home_qb_pid, away_score, home_score, 'away', location
+                   away_score, home_score, 'away', location
             FROM games
         )
-        SELECT s.*, game_type <> 'REG' AS playoff,
+        SELECT s.*, q.qb, oq.qb AS opp_qb, game_type <> 'REG' AS playoff,
                CASE WHEN pts > opp_pts THEN 'W' WHEN pts < opp_pts THEN 'L' ELSE 'T' END AS res,
                c.coach, oc.coach AS opp_coach
         FROM s
+        LEFT JOIN x_qb_start q ON q.game_id = s.game_id AND q.fr = s.fr
+        LEFT JOIN x_qb_start oq ON oq.game_id = s.game_id AND oq.fr = s.opp
         LEFT JOIN x_coach_games c ON c.game_id = s.game_id AND c.fr = s.fr
         LEFT JOIN x_coach_games oc ON oc.game_id = s.game_id AND oc.fr = s.opp
     """)

@@ -301,3 +301,18 @@ def test_coaches_by_franchise(ctx):
     assert {"dick-vermeil", "brian-billick", "bill-belichick", "jon-gruden", "bill-cowher", "tony-dungy",
             "tom-coughlin", "mike-tomlin", "sean-payton", "mike-mccarthy", "john-harbaugh", "pete-carroll",
             "gary-kubiak", "doug-pederson", "andy-reid", "bruce-arians", "sean-mcvay", "nick-sirianni"} <= won
+
+
+def test_starters_come_from_play_by_play(ctx):
+    """games.csv credits some starts to the wrong quarterback; x_qb_start repairs them."""
+    d = q("qb-started-for:ne")
+    brady, jimmy = pid(ctx, "Tom Brady", "QB"), pid(ctx, "Jimmy Garoppolo", "QB")
+    assert detail(d, brady) == "324 starts, 2001-19"  # 283 regular season + 41 playoff
+    assert detail(d, jimmy).startswith("2 starts")  # 2016 Weeks 1-2; Brady started 2014 Week 17
+    from nflq.families._common import ensure
+
+    ensure(ctx, "x_qb_start")
+    got = {r["game_id"]: r["qb"] for r in ctx.q("SELECT game_id, qb FROM x_qb_start WHERE fr IN ('CAR', 'PHI', 'NO')")}
+    assert ctx.name(got["2024_10_NYG_CAR"]) == "Bryce Young"  # source says Andy Dalton
+    assert ctx.name(got["2024_17_DAL_PHI"]) == "Kenny Pickett"  # Hurts was out with a concussion
+    assert ctx.name(got["2020_08_NO_CHI"]) == "Drew Brees"  # Taysom Hill's first-drive gadget snap
