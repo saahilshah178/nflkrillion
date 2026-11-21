@@ -5,6 +5,11 @@ Sources, per entity, in order:
   2. An on-field prominence estimate from the league database, mapped onto the same scale
      (`onfield_player_z` and friends below). Used for any entity missing from the CSVs.
 
+Players also get a *playing fame* `z_play` for question priors (`play_z`): whole-person web fame
+discounted where the player's on-field record (`z_field` in players.csv) cannot explain it, so a
+head coach, an actor or an off-field story does not dominate a playing question. Search ordering
+(`fame`, 0-99) keeps the whole-person z.
+
 Rough calibration of the scale: Tom Brady / Patrick Mahomes ~7, solid long-time starters ~5,
 career backups and offensive linemen 3.5-4.5, camp bodies ~2.
 """
@@ -13,7 +18,7 @@ from __future__ import annotations
 import csv
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +49,51 @@ def read_z_csv(path: Path, key: str) -> dict[str, float]:
                 continue
             if ident and math.isfinite(z):
                 out[ident] = min(Z_MAX, max(Z_MIN, z))
+    return out
+
+
+# Playing fame: z_play = z - lam * max(0, z - z_field - margin)
+PLAY_LAMBDA = 0.7  # share of the unexplained excess removed
+PLAY_MARGIN = 0.5  # excess tolerated untouched (the 90th-97th percentile of z - z_field is 0.37-0.70)
+PLAY_MARGIN_PRE1999_HOF = 0.4  # extra margin for Hall of Famers, times the share of the career before 1999
+COACH_LAMBDA = 1.0  # players who became `games` head coaches: the article is mostly about the coach
+COACH_MARGIN = 0.25
+
+
+def play_z(z: float, z_field: float | None, coach: bool = False, hof_pre1999: float = 0.0) -> float:
+    """Playing fame: z minus part of the excess over the on-field prediction.
+
+    Asymmetric: a player whose web fame is at or below what his record predicts (plus a margin) is
+    untouched; above it, PLAY_LAMBDA of the excess is removed (COACH_LAMBDA for a player who later
+    became a head coach). Hall of Famers from before 1999, whose stats and Super Bowls the league
+    tables cannot see, get a wider margin. Never raises z; non-increasing in z_field's shortfall.
+    """
+    if z_field is None or not math.isfinite(z_field):
+        return z
+    lam, margin = (COACH_LAMBDA, COACH_MARGIN) if coach else (PLAY_LAMBDA, PLAY_MARGIN)
+    margin += PLAY_MARGIN_PRE1999_HOF * min(1.0, max(0.0, hof_pre1999))
+    return z - lam * max(0.0, z - z_field - margin)
+
+
+def read_player_field(path: Path) -> dict[str, tuple[float, bool, float]]:
+    """{pid: (z_field, coach, hof_pre1999)} from players.csv; empty when the columns are absent."""
+    out: dict[str, tuple[float, bool, float]] = {}
+    if not path.exists():
+        return out
+    with path.open(newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            pid = (row.get("pid") or "").strip()
+            try:
+                zf = float(row.get("z_field") or "")
+            except ValueError:
+                continue
+            if not pid or not math.isfinite(zf):
+                continue
+            try:
+                hp = float(row.get("hof_pre1999") or 0)
+            except ValueError:
+                hp = 0.0
+            out[pid] = (zf, (row.get("coach") or "0").strip() == "1", hp)
     return out
 
 
@@ -190,13 +240,22 @@ def onfield_college_z(picks: int) -> float:
 
 @dataclass
 class FameTable:
-    """z per entity id for one entity type plus where it came from."""
+    """z per entity id for one entity type plus where it came from.
+
+    `z` is whole-person fame (search ordering, anchors); `play` holds the playing fame of players
+    whose web fame is discounted for question priors (missing ids: same as z)."""
 
     z: dict[str, float]
     measured: set[str]  # ids whose z came from data/fame
+    play: dict[str, float] = field(default_factory=dict)
 
     def get(self, ident: str, default: float = 3.0) -> float:
         return self.z.get(ident, default)
+
+    def prior_z(self, ident: str, default: float = 3.0) -> float:
+        """Fame used for answer priors, difficulty and quality."""
+        p = self.play.get(ident)
+        return p if p is not None else self.get(ident, default)
 
 
 def merge(web: dict[str, float], fallback: dict[str, float]) -> FameTable:
@@ -211,7 +270,13 @@ def player_fame(con: duckdb.DuckDBPyConnection, legends: list[dict[str, Any]] | 
     for leg in legends or []:
         fallback[leg["id"]] = legend_z(leg)
     web = read_z_csv(FAME_DIR / "players.csv", "pid")
-    return merge(web, fallback)
+    table = merge(web, fallback)
+    for pid, (zf, coach, hp) in read_player_field(FAME_DIR / "players.csv").items():
+        if pid in web:
+            zp = play_z(web[pid], zf, coach, hp)
+            if zp != web[pid]:
+                table.play[pid] = zp
+    return table
 
 
 def team_fame() -> FameTable:

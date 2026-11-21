@@ -1,14 +1,18 @@
 """Difficulty (1-5) and quality (0-100) of a question, plus the hard limits that reject a draft.
 
-Both are computed from the answer set after priors are assigned. Inputs per answer: fame z,
-clamped salience and prior share (0..1, sorted descending).
+Both are computed from the answer set after priors are assigned. Inputs per answer: playing
+fame z (z_play, the fame the prior uses), clamped salience and prior share (0..1, sorted
+descending); per question, the whole-person fame z of its anchor player when it has one.
 
 Difficulty - how easily an ordinary fan produces *some* correct answer:
     recall(a) = clamp((z - 5.0) / 1.5, 0, 1) * min(1, salience) ** 0.5
                 (z >= 6.5 is a household name; z <= 5 is unknown to casual fans)
     F = sum of recall over the answers   ("famous answers")
     difficulty = 1 if F >= 8, 2 if F >= 4, 3 if F >= 2, 4 if F >= 0.75, else 5
-    then one step easier when the set has 200+ answers (a fan can dredge one up).
+    then one step easier when the set has 200+ answers (a fan can dredge one up),
+    then at least `anchor_difficulty` for an anchored question ("sacked by <anchor>"): a fan who
+    does not know the anchor cannot tell which famous names are answers.
+        anchor z < 4.33 (fame < 55): >= 4    z < 4.64 (fame < 60): >= 3    z < 4.95 (fame < 65): >= 2
 
 Quality - base_quality from the family, then shape adjustments:
     answers      5-7: -15   8-11: -6   12-400: 0   401-800: -3   801-1500: -8
@@ -17,6 +21,10 @@ Quality - base_quality from the family, then shape adjustments:
                  is strictly more common (worth 18+ yards before anyone has played)
                  D < 2: -15   D < 4: -7   D < 6: -3          (nowhere to go long)
     concentration top share > 0.7: -25   > 0.5: -12   > 0.35: -5
+                 (lists of <= 12 answers: the -5 step starts at 0.45; one answer at 35-45% is
+                 expected when there are only ~9 names, and small lists already pay above)
+    anchor       anchor z < 4.95 (fame < 65): -3   < 4.64 (fame < 60): -8
+                 < 4.33 (fame < 55): -8 and capped at 69 (never a daily question)
     clamped to 0..100.
 
 Hard limits (the draft is dropped with a logged reason): empty prompt, fewer than 5 or more
@@ -30,6 +38,14 @@ from typing import Sequence
 MIN_ANSWERS = 5
 MAX_ANSWERS = 1500
 DAILY_MIN_QUALITY = 70
+SMALL_LIST = 12  # top-share penalty starts later for lists this small
+
+# Anchor fame thresholds on the z scale (universe fame = 16.5 * (z - 1): 4.95 -> 65, 4.64 -> 60,
+# 4.33 -> 55). Around 4.3-4.6 sit Rod Coleman, Bernard Berrian, Jason Babin, Keenan McCardell;
+# around 4.6-4.95 Simeon Rice, Cameron Wake, Kyle Rudolph, Marc Bulger.
+ANCHOR_Z_KNOWN = 4.95
+ANCHOR_Z_OBSCURE = 4.64
+ANCHOR_Z_UNKNOWN = 4.33
 
 
 @dataclass
@@ -38,13 +54,15 @@ class Shape:
     famous: float  # F
     deep: int  # D
     top_share: float
+    anchor_z: float | None = None  # whole-person fame of the anchor player, if any
 
 
 def recall(z: float, salience: float) -> float:
     return max(0.0, min(1.0, (z - 5.0) / 1.5)) * min(1.0, salience) ** 0.5
 
 
-def shape(zs: Sequence[float], saliences: Sequence[float], shares: Sequence[float]) -> Shape:
+def shape(zs: Sequence[float], saliences: Sequence[float], shares: Sequence[float],
+          anchor_z: float | None = None) -> Shape:
     """`shares` must be sorted descending (the order answers are written in)."""
     famous = sum(recall(z, s) for z, s in zip(zs, saliences))
     deep = 0
@@ -60,7 +78,16 @@ def shape(zs: Sequence[float], saliences: Sequence[float], shares: Sequence[floa
             deep += j - i
         above += sum(shares[i:j])
         i = j
-    return Shape(n=n, famous=famous, deep=deep, top_share=(shares[0] / total) if shares else 0.0)
+    return Shape(n=n, famous=famous, deep=deep, top_share=(shares[0] / total) if shares else 0.0,
+                 anchor_z=anchor_z)
+
+
+def anchor_difficulty(anchor_z: float | None) -> int:
+    """Lowest difficulty an anchored question can have, from how well known its anchor is."""
+    if anchor_z is None:
+        return 1
+    return 4 if anchor_z < ANCHOR_Z_UNKNOWN else 3 if anchor_z < ANCHOR_Z_OBSCURE else \
+        2 if anchor_z < ANCHOR_Z_KNOWN else 1
 
 
 def difficulty(sh: Shape) -> int:
@@ -68,7 +95,7 @@ def difficulty(sh: Shape) -> int:
     d = 1 if f >= 8 else 2 if f >= 4 else 3 if f >= 2 else 4 if f >= 0.75 else 5
     if sh.n >= 200 and d > 1:
         d -= 1
-    return d
+    return max(d, anchor_difficulty(sh.anchor_z))
 
 
 def quality(base: int, sh: Shape) -> tuple[int, list[str]]:
@@ -106,6 +133,16 @@ def quality(base: int, sh: Shape) -> tuple[int, list[str]]:
         adj(-25, f"top share {sh.top_share:.2f}")
     elif sh.top_share > 0.5:
         adj(-12, f"top share {sh.top_share:.2f}")
-    elif sh.top_share > 0.35:
+    elif sh.top_share > (0.45 if n <= SMALL_LIST else 0.35):
         adj(-5, f"top share {sh.top_share:.2f}")
-    return int(max(0, min(100, round(q)))), why
+    a = sh.anchor_z
+    if a is not None:
+        if a < ANCHOR_Z_OBSCURE:
+            adj(-8, f"anchor z {a:.2f}")
+        elif a < ANCHOR_Z_KNOWN:
+            adj(-3, f"anchor z {a:.2f}")
+    out = int(max(0, min(100, round(q))))
+    if a is not None and a < ANCHOR_Z_UNKNOWN and out >= DAILY_MIN_QUALITY:
+        why.append(f"capped {out}->{DAILY_MIN_QUALITY - 1}: anchor z {a:.2f}")
+        out = DAILY_MIN_QUALITY - 1
+    return out, why

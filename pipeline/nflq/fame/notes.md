@@ -10,12 +10,18 @@ right people; their fame is real but partly not football fame:
   `validation.json`).
 * **Pre-1999 legends** (O. J. Simpson, Joe Montana, Joe Namath, Terry Bradshaw, Bo Jackson): the
   league tables have no stats before 1999 and no draft data before 1980, so the on-field model cannot
-  see them. Kept as measured. Hall of Fame membership and Heisman wins are read from Wikidata to help.
+  see them. Kept as measured. Hall of Fame membership and Heisman wins are read from Wikidata to help,
+  and the prominence model interacts honours with the pre-1999 share of the career; the playing-fame
+  margin is wider for these Hall of Famers (`hof_pre1999`), so Montana, Namath and Bradshaw keep their
+  fame while O. J. Simpson is still discounted.
 * **Off-field stories** (Aaron Hernandez, Pat Tillman, Michael Oher, Damar Hamlin, Michael Sam,
-  Colin Kaepernick, Tim Tebow): genuine football figures whose fame comes from events. Kept: a quiz
-  player is likely to remember them.
-* **Coaches who also played** (Sean Payton, Gary Kubiak, Jim Harbaugh, Kliff Kingsbury, Kevin
-  O'Connell): the page is about the coach. Kept; it inflates their player fame somewhat.
+  Colin Kaepernick, Tim Tebow): genuine football figures whose fame comes from events. Their `z` is
+  kept (search suggestions, anchors), but question priors use the playing fame `z_play`, which removes
+  part of the fame their on-field record cannot explain.
+* **Coaches who also played** (Mike Vrabel, Sean Payton, Gary Kubiak, Jim Harbaugh, Dan Campbell, Kliff
+  Kingsbury, Kevin O'Connell): the page is about the coach. Flagged `coach` (same Wikidata item as a
+  `games` head coach) and discounted harder in `z_play`: playing fame is capped near the on-field
+  prediction. As answers to coach questions they keep their coach fame (`coaches.csv`).
 
 Dropped id matches are listed in `validation.json` (`dropped_matches`). Typical case: a Wikidata
 item carries the PFR id of a same-named player from another era (Tommy Davis 1982 vs the 1934 kicker,

@@ -10,7 +10,7 @@ Superstars land around 6-7, a typical starter around 4, anonymous players around
 
 | file | rows | content |
 |---|---|---|
-| `players.csv` | 24,871 | `pid,z,measured,views12,views_all,sitelinks,qid,title` - every pid in `players` |
+| `players.csv` | 24,871 | `pid,z,z_field,coach,hof_pre1999,measured,views12,views_all,sitelinks,qid,title` - every pid in `players` |
 | `teams.csv` | 32 | `id,z` for the 32 franchises |
 | `coaches.csv` | 179 | `id,z`, id = `slugify(name)` of every `games` head coach |
 | `colleges.csv` | 160 | `id,z`, id = `slugify(draft.college)`; the 160 schools with most draft picks, measured on the football-program article |
@@ -20,6 +20,18 @@ Superstars land around 6-7, a typical starter around 4, anonymous players around
 `measured` = 1 when real pageview counts went into z: either the full monthly series
 (`views12`, `views_all` filled) or, for most players, the bulk last-60-day count (those two columns blank).
 `measured` = 0 means z is a regression estimate.
+
+`z_field` is the player's **on-field prominence**: the z his on-field record alone predicts (see
+"On-field prominence" below), for every player. `coach` = 1 when the same Wikidata item is a head coach
+in the `games` table (his article and pageviews are mostly about the coach). `hof_pre1999` = the share of
+a Hall of Famer's career played before 1999 (0 for everyone else), where the league tables cannot see
+his stats or Super Bowls. The pipeline turns these into the *playing fame* used by question priors
+(`nflq/fame_table.py: play_z`):
+
+    z_play = z - lam * max(0, z - z_field - margin)
+    lam = 0.7, margin = 0.5 + 0.4 * hof_pre1999        (coach = 1: lam = 1.0, margin = 0.25 + 0.4 * hof_pre1999)
+
+Search ordering (universe `fame`) keeps the whole-person `z`.
 
 ## Signals
 
@@ -60,15 +72,25 @@ Unmeasured players (no article, or article not fetched) get a ridge regression f
   but no fetched views.
 * For a Wikidata item **without an English article**, the same model as if an article existed, minus 0.4,
   capped at the 25th percentile of measured z (3.79).
-* **on-field-only model**: CV R^2 = 0.597, residual SD = 0.312. For players with no Wikidata
+* **on-field-only model**: CV R^2 = 0.598, residual SD = 0.312. For players with no Wikidata
   item at all: prediction minus 0.6, capped at the 10th percentile of measured z
   (3.61); floor 1.0.
+
+**On-field prominence (`z_field`)**: a separate ridge regression of z on a richer on-field design (the
+on-field features above plus Super Bowl games and wins, scrimmage and passing touchdowns, receptions, field
+goals, squared honours, honours by position group, and Hall of Fame / Pro Bowl / All-Pro interacted with the
+pre-1999 share of the career), fit on the 11,263 measured players with one robust re-weighting pass
+(residuals beyond 2 SD down-weighted; 539 players) so off-field stories do not pull the
+fit: CV R^2 = 0.626, residual SD = 0.301 (imputation on-field model: 0.598).
+Among measured players z - z_field has median -0.03, 90th percentile 0.37, 97th 0.70,
+99th 0.98. Top weights: pos_DB -0.14, pos_DL -0.14, pos_OL -0.13, pos_LB -0.12, pos_WR -0.11, pos_RB -0.10, l_scrim_tds +0.10, hof_pre +0.10, l_snaps +0.10, pos_TE -0.08.
+44 players are flagged `coach`.
 
 Teams, coaches and colleges use the same pageview formula (60-day only: calibrated from views60 alone).
 Unmeasured coaches/colleges are extrapolated from games coached / draft picks, minus 0.3.
 
-Top regression weights (standardised): web model l_sl +0.25, recency +0.14, pos_DL -0.13, pos_DB -0.13, pos_OL -0.13, pos_LB -0.12, pos_WR -0.11, pos_RB -0.10;
-on-field model l_fppr +0.15, pos_DB -0.14, pos_DL -0.14, pos_OL -0.13, pos_LB -0.13, pos_WR -0.13, pos_RB -0.11, pos_TE -0.10.
+Top regression weights (standardised): web model l_sl +0.25, recency +0.14, pos_DB -0.13, pos_DL -0.13, pos_OL -0.13, pos_LB -0.12, pos_WR -0.11, pos_RB -0.10;
+on-field model l_fppr +0.15, pos_DB -0.14, pos_DL -0.14, pos_OL -0.14, pos_LB -0.13, pos_WR -0.13, pos_RB -0.11, pos_TE -0.10.
 
 ## Coverage
 
@@ -82,7 +104,7 @@ on-field model l_fppr +0.15, pos_DB -0.14, pos_DL -0.14, pos_OL -0.13, pos_LB -0
 | imputed, Wikidata item but no article | 1,235 |
 | imputed, no Wikidata item | 1,678 |
 
-Teams: {'n': 32, 'monthly': 32, 'views60': 0, 'imputed': 0}. Coaches: {'n': 179, 'monthly': 33, 'views60': 145, 'imputed': 1}. Colleges: {'n': 160, 'monthly': 51, 'views60': 108, 'imputed': 1}.
+Teams: {'n': 32, 'monthly': 32, 'views60': 0, 'imputed': 0}. Coaches: {'n': 179, 'monthly': 33, 'views60': 145, 'imputed': 1}. Colleges: {'n': 160, 'monthly': 51, 'views60': 109, 'imputed': 0}.
 
 ## Face validity
 
@@ -120,16 +142,51 @@ Rank is among all 24,871 players.
 | Jakobi Meyers | mid-level starter | WR | 2019-2026 | 4.90 | 951 | views60 |  |  | 6 |
 | Jonnu Smith | mid-level starter | TE | 2017-2026 | 4.86 | 1061 | views60 |  |  | 7 |
 | Johnny Hekker | punter | P | 2012-2026 | 4.82 | 1153 | views60 |  |  | 7 |
-| Adrian Peterson | Bears RB, same name | RB | 2002-2009 | 4.65 | 1662 | views60 |  |  | 6 |
+| Adrian Peterson | Bears RB, same name | RB | 2002-2009 | 4.65 | 1661 | views60 |  |  | 6 |
 | Nate Newton | 1990s Pro Bowl guard | G | 1986-1999 | 4.63 | 1794 | views60 |  |  | 6 |
-| Jon Dorenbos | long snapper (also a magician) | LS | 2003-2016 | 4.62 | 1845 | views60 |  |  | 6 |
+| Jon Dorenbos | long snapper (also a magician) | LS | 2003-2016 | 4.62 | 1844 | views60 |  |  | 6 |
 | Morgan Cox | long snapper | LS | 2010-2026 | 4.56 | 2103 | views60 |  |  | 9 |
 | Dalton Risner | starting guard | G | 2019-2026 | 4.50 | 2403 | views60 |  |  | 6 |
 | Ruben Brown | 1990s Pro Bowl guard | G | 1995-2007 | 4.09 | 5283 | views60 |  |  | 5 |
-| Zach Wood | long snapper | LS | 2017-2026 | 3.84 | 8008 | views60 |  |  | 2 |
-| Tim Krumrie | 1980s nose tackle | DT | 1983-1994 | 3.33 | 18559 | imputed_article |  |  | 1 |
-| Elijah Sarratt | one-game call-up, no article | WR | 2026-2026 | 2.69 | 23220 | imputed_field |  |  |  |
-| Michael Reid | one-game call-up, no article | SAF | 2025-2026 | 2.39 | 23754 | imputed_field |  |  |  |
+| Zach Wood | long snapper | LS | 2017-2026 | 3.84 | 8010 | views60 |  |  | 2 |
+| Tim Krumrie | 1980s nose tackle | DT | 1983-1994 | 3.33 | 18547 | imputed_article |  |  | 1 |
+| Elijah Sarratt | one-game call-up, no article | WR | 2026-2026 | 2.69 | 23221 | imputed_field |  |  |  |
+| Michael Reid | one-game call-up, no article | SAF | 2025-2026 | 2.40 | 23752 | imputed_field |  |  |  |
+
+## Playing fame
+
+Players whose web fame is partly not football fame, and stars whose fame must survive (`discount` =
+z - z_play; the question prior uses z_play, search ordering uses z):
+
+| player | pos | years | z | z_field | coach | hof_pre1999 | z_play | discount |
+|---|---|---|---|---|---|---|---|---|
+| Mike Vrabel | OLB | 1997-2010 | 5.96 | 5.12 | 1 | 0.00 | 5.37 | 0.60 |
+| Jim Harbaugh | QB | 1987-2001 | 6.01 | 4.84 | 1 | 0.00 | 5.09 | 0.92 |
+| Sean Payton | QB | 1987-1987 | 5.78 | 3.99 | 1 | 0.00 | 4.24 | 1.54 |
+| Dan Campbell | TE | 1999-2009 | 5.51 | 4.04 | 1 | 0.00 | 4.29 | 1.23 |
+| O.J. Simpson | RB | 1974-1979 | 6.63 | 4.77 | 0 | 1.00 | 5.96 | 0.67 |
+| Aaron Hernandez | TE | 2010-2012 | 6.29 | 4.11 | 0 | 0.00 | 5.11 | 1.17 |
+| Colin Kaepernick | QB | 2011-2016 | 6.19 | 5.39 | 0 | 0.00 | 5.98 | 0.21 |
+| Tim Tebow | QB | 2010-2012 | 6.07 | 5.32 | 0 | 0.00 | 5.89 | 0.18 |
+| Johnny Manziel | QB | 2014-2015 | 5.89 | 5.15 | 0 | 0.00 | 5.72 | 0.17 |
+| Pat Tillman | S | 1998-2001 | 5.83 | 3.76 | 0 | 0.00 | 4.73 | 1.10 |
+| Michael Oher | OT | 2009-2016 | 6.08 | 4.37 | 0 | 0.00 | 5.23 | 0.85 |
+| Damar Hamlin | SAF | 2021-2026 | 5.79 | 4.30 | 0 | 0.00 | 5.10 | 0.70 |
+| Terry Crews | LB | 1991-1996 | 5.03 | 3.71 | 0 | 0.00 | 4.46 | 0.58 |
+| Bill Goldberg | DT | 1992-1994 | 4.79 | 3.58 | 0 | 0.00 | 4.29 | 0.50 |
+| Tony Romo | QB | 2003-2016 | 6.00 | 5.05 | 0 | 0.00 | 5.69 | 0.31 |
+| Joe Montana | QB | 1979-1994 | 6.01 | 5.27 | 0 | 1.00 | 6.01 | 0.00 |
+| Terry Bradshaw | QB | 1974-1983 | 6.01 | 5.13 | 0 | 1.00 | 6.01 | 0.00 |
+| Tom Brady | QB | 2000-2022 | 6.69 | 6.24 | 0 | 0.00 | 6.69 | 0.00 |
+| Patrick Mahomes | QB | 2017-2026 | 6.42 | 6.71 | 0 | 0.00 | 6.42 | 0.00 |
+| Travis Kelce | TE | 2013-2026 | 6.38 | 6.33 | 0 | 0.00 | 6.38 | 0.00 |
+| Rob Gronkowski | TE | 2010-2021 | 6.20 | 5.97 | 0 | 0.00 | 6.20 | 0.00 |
+| Jerry Rice | WR | 1985-2004 | 5.92 | 5.91 | 0 | 0.70 | 5.92 | 0.00 |
+| Lawrence Taylor | OLB | 1981-1993 | 5.77 | 5.49 | 0 | 1.00 | 5.77 | 0.00 |
+| Barry Sanders | RB | 1989-1998 | 5.72 | 5.47 | 0 | 1.00 | 5.72 | 0.00 |
+| Saquon Barkley | RB | 2018-2026 | 5.78 | 5.99 | 0 | 0.00 | 5.78 | 0.00 |
+| Justin Tucker | K | 2012-2026 | 5.54 | 4.84 | 0 | 0.00 | 5.40 | 0.14 |
+| Josh Allen | QB | 2018-2026 | 6.04 | 6.32 | 0 | 0.00 | 6.04 | 0.00 |
 
 ## Wrong-entity guard
 
@@ -138,35 +195,36 @@ Rank is among all 24,871 players.
 * Name matches need the exact birth date and a football occupation; ambiguous ones are dropped
   (2); an item claimed by two pids stays only with the one whose birth date agrees
   (11 dropped).
-* Measured players whose fame most exceeds the on-field model (all reviewed; see notes below):
+* Measured players whose fame most exceeds the on-field prominence model (all reviewed; see notes below;
+  `z_play` is the playing fame question priors use):
 
-| name | pos | rookie | last | how | title | z | z_field |
-|---|---|---|---|---|---|---|---|
-| Aaron Hernandez | TE | 2010 | 2012 | pfr | Aaron Hernandez | 6.29 | 4.15 |
-| O.J. Simpson | RB | 1974 | 1979 | pfr | O. J. Simpson | 6.63 | 4.54 |
-| Pat Tillman | S | 1998 | 2001 | pfr | Pat Tillman | 5.83 | 3.75 |
-| Marcus Freeman | OLB | 2009 | 2009 | name_dob | Marcus Freeman | 5.44 | 3.68 |
-| Sean Payton | QB | 1987 | 1987 | pfr | Sean Payton | 5.78 | 4.04 |
-| Steve Gleason | DB | 2000 | 2007 | pfr | Steve Gleason | 5.46 | 3.73 |
-| Michael Sam | DE | 2014 | 2014 | pfr | Michael Sam | 5.32 | 3.61 |
-| Kyle Whittingham | LB | 1987 | 1987 | pfr | Kyle Whittingham | 5.36 | 3.67 |
-| Jeff Fisher | DB | 1981 | 1984 | pfr | Jeff Fisher | 5.35 | 3.68 |
-| Michael Oher | OT | 2009 | 2016 | pfr | Michael Oher | 6.08 | 4.41 |
-| Bill Cowher | LB | 1980 | 1984 | pfr | Bill Cowher | 5.47 | 3.80 |
-| Jovan Belcher | ILB | 2009 | 2012 | pfr | Jovan Belcher | 5.27 | 3.69 |
-| Ron Rivera | LB | 1984 | 1992 | pfr | Ron Rivera | 5.44 | 3.89 |
-| Bo Jackson | RB | 1987 | 1990 | pfr | Bo Jackson | 5.87 | 4.35 |
-| Cris Collinsworth | WR | 1981 | 1988 | pfr | Cris Collinsworth | 5.64 | 4.13 |
-| Todd Bowles | DB | 1986 | 1993 | pfr | Todd Bowles | 5.35 | 3.84 |
-| Colton Underwood | LB | 2014 | 2015 | pfr | Colton Underwood | 5.17 | 3.71 |
-| Dan Campbell | TE | 1999 | 2009 | pfr | Dan Campbell | 5.51 | 4.06 |
-| Al Cowlings | DE | 1974 | 1979 | pfr | Al Cowlings | 5.20 | 3.76 |
-| Archie Manning | QB | 1974 | 1984 | pfr | Archie Manning | 5.69 | 4.26 |
-| Vince Papale | WR | 1976 | 1978 | pfr | Vince Papale | 5.18 | 3.76 |
-| Damar Hamlin | SAF | 2021 | 2026 | pfr | Damar Hamlin | 5.79 | 4.38 |
-| Louis Rees-Zammit | RB | 2024 | 2024 | pfr | Louis Rees-Zammit | 5.13 | 3.75 |
-| Suge Knight | DE | 1987 | 1987 | pfr | Suge Knight | 4.98 | 3.61 |
-| Marvin Lewis | RB | 1982 | 1982 | name_dob | Marvin Lewis | 5.08 | 3.73 |
+| name | pos | rookie | last | how | title | z | z_field | z_play |
+|---|---|---|---|---|---|---|---|---|
+| Aaron Hernandez | TE | 2010 | 2012 | pfr | Aaron Hernandez | 6.29 | 4.11 | 5.11 |
+| Pat Tillman | S | 1998 | 2001 | pfr | Pat Tillman | 5.83 | 3.76 | 4.73 |
+| O.J. Simpson | RB | 1974 | 1979 | pfr | O. J. Simpson | 6.63 | 4.77 | 5.96 |
+| Sean Payton | QB | 1987 | 1987 | pfr | Sean Payton | 5.78 | 3.99 | 4.24 |
+| Marcus Freeman | OLB | 2009 | 2009 | name_dob | Marcus Freeman | 5.44 | 3.68 | 4.56 |
+| Steve Gleason | DB | 2000 | 2007 | pfr | Steve Gleason | 5.46 | 3.71 | 4.58 |
+| Kyle Whittingham | LB | 1987 | 1987 | pfr | Kyle Whittingham | 5.36 | 3.62 | 4.49 |
+| Michael Sam | DE | 2014 | 2014 | pfr | Michael Sam | 5.32 | 3.60 | 4.47 |
+| Bill Cowher | LB | 1980 | 1984 | pfr | Bill Cowher | 5.47 | 3.75 | 4.00 |
+| Michael Oher | OT | 2009 | 2016 | pfr | Michael Oher | 6.08 | 4.37 | 5.23 |
+| Jeff Fisher | DB | 1981 | 1984 | pfr | Jeff Fisher | 5.35 | 3.68 | 3.93 |
+| Patrick McAfee | P | 2009 | 2016 | pfr | Pat McAfee | 5.94 | 4.31 | 5.15 |
+| Jovan Belcher | ILB | 2009 | 2012 | pfr | Jovan Belcher | 5.27 | 3.68 | 4.51 |
+| Bo Jackson | RB | 1987 | 1990 | pfr | Bo Jackson | 5.87 | 4.29 | 5.11 |
+| Ron Rivera | LB | 1984 | 1992 | pfr | Ron Rivera | 5.44 | 3.87 | 4.12 |
+| Todd Bowles | DB | 1986 | 1993 | pfr | Todd Bowles | 5.35 | 3.79 | 4.04 |
+| Damar Hamlin | SAF | 2021 | 2026 | pfr | Damar Hamlin | 5.79 | 4.30 | 5.10 |
+| Archie Manning | QB | 1974 | 1984 | pfr | Archie Manning | 5.69 | 4.20 | 5.00 |
+| Al Cowlings | DE | 1974 | 1979 | pfr | Al Cowlings | 5.20 | 3.71 | 4.51 |
+| Colton Underwood | LB | 2014 | 2015 | pfr | Colton Underwood | 5.17 | 3.68 | 4.48 |
+| Dan Campbell | TE | 1999 | 2009 | pfr | Dan Campbell | 5.51 | 4.04 | 4.29 |
+| Cris Collinsworth | WR | 1981 | 1988 | pfr | Cris Collinsworth | 5.64 | 4.18 | 4.97 |
+| Vince Papale | WR | 1976 | 1978 | pfr | Vince Papale | 5.18 | 3.74 | 4.52 |
+| Suge Knight | DE | 1987 | 1987 | pfr | Suge Knight | 4.98 | 3.56 | 4.34 |
+| Louis Rees-Zammit | RB | 2024 | 2024 | pfr | Louis Rees-Zammit | 5.13 | 3.72 | 4.49 |
 
 ## Review notes on the suspicious list
 
@@ -180,12 +238,18 @@ right people; their fame is real but partly not football fame:
   `validation.json`).
 * **Pre-1999 legends** (O. J. Simpson, Joe Montana, Joe Namath, Terry Bradshaw, Bo Jackson): the
   league tables have no stats before 1999 and no draft data before 1980, so the on-field model cannot
-  see them. Kept as measured. Hall of Fame membership and Heisman wins are read from Wikidata to help.
+  see them. Kept as measured. Hall of Fame membership and Heisman wins are read from Wikidata to help,
+  and the prominence model interacts honours with the pre-1999 share of the career; the playing-fame
+  margin is wider for these Hall of Famers (`hof_pre1999`), so Montana, Namath and Bradshaw keep their
+  fame while O. J. Simpson is still discounted.
 * **Off-field stories** (Aaron Hernandez, Pat Tillman, Michael Oher, Damar Hamlin, Michael Sam,
-  Colin Kaepernick, Tim Tebow): genuine football figures whose fame comes from events. Kept: a quiz
-  player is likely to remember them.
-* **Coaches who also played** (Sean Payton, Gary Kubiak, Jim Harbaugh, Kliff Kingsbury, Kevin
-  O'Connell): the page is about the coach. Kept; it inflates their player fame somewhat.
+  Colin Kaepernick, Tim Tebow): genuine football figures whose fame comes from events. Their `z` is
+  kept (search suggestions, anchors), but question priors use the playing fame `z_play`, which removes
+  part of the fame their on-field record cannot explain.
+* **Coaches who also played** (Mike Vrabel, Sean Payton, Gary Kubiak, Jim Harbaugh, Dan Campbell, Kliff
+  Kingsbury, Kevin O'Connell): the page is about the coach. Flagged `coach` (same Wikidata item as a
+  `games` head coach) and discounted harder in `z_play`: playing fame is capped near the on-field
+  prediction. As answers to coach questions they keep their coach fame (`coaches.csv`).
 
 Dropped id matches are listed in `validation.json` (`dropped_matches`). Typical case: a Wikidata
 item carries the PFR id of a same-named player from another era (Tommy Davis 1982 vs the 1934 kicker,

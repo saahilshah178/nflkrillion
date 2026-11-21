@@ -8,8 +8,8 @@
    "simple_r2": 0.5971008963344633
   },
   "sitelink_fit": [
-   0.8705073058658472,
-   2.7458701854222194
+   0.8704836186877807,
+   2.7458916562442823
   ],
   "other_career_adjusted": [
    [
@@ -259,31 +259,31 @@
   ],
   "full_model": {
    "n": 11263,
-   "r2": 0.7779181390006104,
-   "resid_sd": 0.23167883697425382,
-   "mae": 0.17766551250139156
+   "r2": 0.7781460528391223,
+   "resid_sd": 0.23155416564785591,
+   "mae": 0.17754949263116743
   },
   "field_model": {
    "n": 11263,
-   "r2": 0.5971204069568582,
-   "resid_sd": 0.31204516314854003,
-   "mae": 0.23201651054382016
+   "r2": 0.5975616133134205,
+   "resid_sd": 0.3118664940309205,
+   "mae": 0.231864359563706
   },
   "full_importance": [
    [
     "l_sl",
-    0.252
+    0.251
    ],
    [
     "recency",
     0.139
    ],
    [
-    "pos_DL",
+    "pos_DB",
     -0.132
    ],
    [
-    "pos_DB",
+    "pos_DL",
     -0.132
    ],
    [
@@ -292,7 +292,7 @@
    ],
    [
     "pos_LB",
-    -0.119
+    -0.12
    ],
    [
     "pos_WR",
@@ -312,7 +312,7 @@
    ],
    [
     "active",
-    0.072
+    0.071
    ],
    [
     "l_fppr_best",
@@ -322,11 +322,11 @@
   "field_importance": [
    [
     "l_fppr",
-    0.148
+    0.147
    ],
    [
     "pos_DB",
-    -0.144
+    -0.145
    ],
    [
     "pos_DL",
@@ -334,7 +334,7 @@
    ],
    [
     "pos_OL",
-    -0.134
+    -0.135
    ],
    [
     "pos_LB",
@@ -370,12 +370,297 @@
    ]
   ],
   "measured_quantiles": {
-   "q10": 3.6120450917478504,
-   "q25": 3.7934480265089237,
-   "q50": 4.051666955053483,
-   "q90": 4.829932512540337
+   "q10": 3.612043386760952,
+   "q25": 3.793445925098948,
+   "q50": 4.051667712871689,
+   "q90": 4.829928261049902
   },
-  "no_article_anchor": 3.375298338184491,
+  "no_article_anchor": 3.3752961416329765,
+  "prominence_model": {
+   "n": 11263,
+   "r2": 0.6257341287711751,
+   "resid_sd": 0.3007524206215131,
+   "mae": 0.22320718937359663,
+   "robust_weights_below_1": 539
+  },
+  "prominence_importance": [
+   [
+    "pos_DB",
+    -0.139
+   ],
+   [
+    "pos_DL",
+    -0.136
+   ],
+   [
+    "pos_OL",
+    -0.126
+   ],
+   [
+    "pos_LB",
+    -0.125
+   ],
+   [
+    "pos_WR",
+    -0.114
+   ],
+   [
+    "pos_RB",
+    -0.103
+   ],
+   [
+    "l_scrim_tds",
+    0.102
+   ],
+   [
+    "hof_pre",
+    0.1
+   ],
+   [
+    "l_snaps",
+    0.095
+   ],
+   [
+    "pos_TE",
+    -0.076
+   ],
+   [
+    "l_snaps_recent",
+    0.068
+   ],
+   [
+    "fppr_QB",
+    0.067
+   ]
+  ],
+  "prominence_gap_quantiles": {
+   "q50": -0.028010957702101713,
+   "q90": 0.369356548993927,
+   "q97": 0.7006943010916746,
+   "q99": 0.9776969357923548
+  },
+  "coach_players": [
+   [
+    "Todd Bowles",
+    5.345,
+    3.789
+   ],
+   [
+    "Tom Cable",
+    4.589,
+    3.613
+   ],
+   [
+    "Dan Campbell",
+    5.511,
+    4.035
+   ],
+   [
+    "Bruce Coslet",
+    4.134,
+    3.737
+   ],
+   [
+    "Bill Cowher",
+    5.466,
+    3.75
+   ],
+   [
+    "Jack Del Rio",
+    5.2,
+    4.022
+   ],
+   [
+    "Tony Dungy",
+    5.52,
+    4.632
+   ],
+   [
+    "Herman Edwards",
+    5.103,
+    3.812
+   ],
+   [
+    "Jeff Fisher",
+    5.353,
+    3.677
+   ],
+   [
+    "Leslie Frazier",
+    4.869,
+    3.74
+   ],
+   [
+    "Jason Garrett",
+    5.491,
+    4.429
+   ],
+   [
+    "Aaron Glenn",
+    5.195,
+    4.474
+   ],
+   [
+    "Jim Harbaugh",
+    6.005,
+    4.835
+   ],
+   [
+    "Jim Haslett",
+    4.552,
+    3.926
+   ],
+   [
+    "Dick Jauron",
+    4.623,
+    3.774
+   ],
+   [
+    "Vance Joseph",
+    4.966,
+    3.66
+   ],
+   [
+    "Kliff Kingsbury",
+    5.4,
+    4.139
+   ],
+   [
+    "Gary Kubiak",
+    5.481,
+    4.12
+   ],
+   [
+    "Marvin Lewis",
+    5.08,
+    3.723
+   ],
+   [
+    "Anthony Lynn",
+    4.979,
+    3.747
+   ],
+   [
+    "Doug Marrone",
+    4.823,
+    3.69
+   ],
+   [
+    "Jerod Mayo",
+    5.027,
+    4.904
+   ],
+   [
+    "Mike McCoy",
+    4.669,
+    3.989
+   ],
+   [
+    "Kellen Moore",
+    5.483,
+    4.55
+   ],
+   [
+    "Mike Mularkey",
+    4.684,
+    3.791
+   ],
+   [
+    "Mike Munchak",
+    4.529,
+    5.131
+   ],
+   [
+    "Kevin O'Connell",
+    5.226,
+    4.178
+   ],
+   [
+    "Sean Payton",
+    5.778,
+    3.988
+   ],
+   [
+    "Doug Pederson",
+    5.436,
+    4.415
+   ],
+   [
+    "Antonio Pierce",
+    5.041,
+    4.028
+   ],
+   [
+    "Frank Reich",
+    5.306,
+    4.256
+   ],
+   [
+    "Ray Rhodes",
+    4.493,
+    3.802
+   ],
+   [
+    "Ron Rivera",
+    5.44,
+    3.868
+   ],
+   [
+    "Terry Robiskie",
+    4.287,
+    3.847
+   ],
+   [
+    "DeMeco Ryans",
+    5.254,
+    4.541
+   ],
+   [
+    "Jeff Saturday",
+    5.178,
+    3.824
+   ],
+   [
+    "Art Shell",
+    4.914,
+    4.742
+   ],
+   [
+    "Mike Singletary",
+    5.212,
+    5.193
+   ],
+   [
+    "Steve Spurrier",
+    5.443,
+    4.364
+   ],
+   [
+    "Emmitt Thomas",
+    4.371,
+    4.68
+   ],
+   [
+    "Mike Tice",
+    4.609,
+    3.903
+   ],
+   [
+    "Mike Vrabel",
+    5.965,
+    5.116
+   ],
+   [
+    "Ken Whisenhunt",
+    4.785,
+    3.751
+   ],
+   [
+    "Jim Zorn",
+    4.88,
+    4.208
+   ]
+  ],
   "counts": {
    "players": 24871,
    "wikidata": 23193,
@@ -409,8 +694,8 @@
    "colleges": {
     "n": 160,
     "monthly": 51,
-    "views60": 108,
-    "imputed": 1
+    "views60": 109,
+    "imputed": 0
    }
   }
  },
@@ -793,7 +1078,7 @@
    "note": "",
    "pos": "QB",
    "years": "2000-2022",
-   "z": 6.6924559567,
+   "z": 6.6924445711,
    "rank": 1,
    "source": "monthly",
    "views12": 3644885.0,
@@ -805,7 +1090,7 @@
    "note": "",
    "pos": "QB",
    "years": "2005-2026",
-   "z": 6.4414866343,
+   "z": 6.4414769303,
    "rank": 3,
    "source": "monthly",
    "views12": 2787404.0,
@@ -817,7 +1102,7 @@
    "note": "",
    "pos": "QB",
    "years": "2017-2026",
-   "z": 6.4168825607,
+   "z": 6.4168729515,
    "rank": 4,
    "source": "monthly",
    "views12": 1898974.0,
@@ -829,7 +1114,7 @@
    "note": "",
    "pos": "TE",
    "years": "2013-2026",
-   "z": 6.3847690689,
+   "z": 6.3847597601,
    "rank": 5,
    "source": "monthly",
    "views12": 3026771.0,
@@ -841,7 +1126,7 @@
    "note": "",
    "pos": "QB",
    "years": "1998-2015",
-   "z": 6.3308298169,
+   "z": 6.330819434,
    "rank": 6,
    "source": "monthly",
    "views12": 1604630.0,
@@ -853,7 +1138,7 @@
    "note": "",
    "pos": "QB",
    "years": "2011-2016",
-   "z": 6.1886157611,
+   "z": 6.1886061519,
    "rank": 9,
    "source": "monthly",
    "views12": 1024438.0,
@@ -865,7 +1150,7 @@
    "note": "Tebow",
    "pos": "QB",
    "years": "2010-2012",
-   "z": 6.0665050977,
+   "z": 6.066496742,
    "rank": 20,
    "source": "monthly",
    "views12": 952444.0,
@@ -877,7 +1162,7 @@
    "note": "Bills QB",
    "pos": "QB",
    "years": "2018-2026",
-   "z": 6.0379767745,
+   "z": 6.0379690124,
    "rank": 26,
    "source": "monthly",
    "views12": 2804027.0,
@@ -889,7 +1174,7 @@
    "note": "",
    "pos": "QB",
    "years": "2018-2026",
-   "z": 5.9970513291,
+   "z": 5.9970432578,
    "rank": 32,
    "source": "monthly",
    "views12": 904673.0,
@@ -901,7 +1186,7 @@
    "note": "",
    "pos": "C",
    "years": "2011-2023",
-   "z": 5.9475331255,
+   "z": 5.9475264949,
    "rank": 43,
    "source": "monthly",
    "views12": 946536.0,
@@ -913,7 +1198,7 @@
    "note": "",
    "pos": "WR",
    "years": "1985-2004",
-   "z": 5.9153450281,
+   "z": 5.9153352318,
    "rank": 49,
    "source": "monthly",
    "views12": 650448.0,
@@ -925,7 +1210,7 @@
    "note": "",
    "pos": "WR",
    "years": "1998-2012",
-   "z": 5.9127879919,
+   "z": 5.9127805684,
    "rank": 50,
    "source": "monthly",
    "views12": 743988.0,
@@ -937,7 +1222,7 @@
    "note": "",
    "pos": "QB",
    "years": "2014-2015",
-   "z": 5.8946838678,
+   "z": 5.894677975,
    "rank": 54,
    "source": "monthly",
    "views12": 765680.0,
@@ -949,7 +1234,7 @@
    "note": "Vikings RB",
    "pos": "RB",
    "years": "2007-2021",
-   "z": 5.8339924922,
+   "z": 5.8339844209,
    "rank": 66,
    "source": "monthly",
    "views12": 507277.0,
@@ -961,7 +1246,7 @@
    "note": "",
    "pos": "DE",
    "years": "2014-2026",
-   "z": 5.8320034958,
+   "z": 5.8319966498,
    "rank": 67,
    "source": "monthly",
    "views12": 1142243.0,
@@ -973,7 +1258,7 @@
    "note": "",
    "pos": "QB",
    "years": "1983-1999",
-   "z": 5.8250671192,
+   "z": 5.8250578104,
    "rank": 70,
    "source": "monthly",
    "views12": 548011.0,
@@ -985,7 +1270,7 @@
    "note": "",
    "pos": "WR",
    "years": "2001-2011",
-   "z": 5.7960445797,
+   "z": 5.7960369829,
    "rank": 73,
    "source": "monthly",
    "views12": 618216.0,
@@ -997,7 +1282,7 @@
    "note": "",
    "pos": "RB",
    "years": "2018-2026",
-   "z": 5.7779567856,
+   "z": 5.777950155,
    "rank": 83,
    "source": "monthly",
    "views12": 614920.0,
@@ -1009,7 +1294,7 @@
    "note": "",
    "pos": "OLB",
    "years": "1981-1993",
-   "z": 5.7745430636,
+   "z": 5.7745345739,
    "rank": 85,
    "source": "monthly",
    "views12": 497372.0,
@@ -1021,7 +1306,7 @@
    "note": "",
    "pos": "RB",
    "years": "1975-1987",
-   "z": 5.7555903527,
+   "z": 5.7555825906,
    "rank": 91,
    "source": "monthly",
    "views12": 494155.0,
@@ -1033,7 +1318,7 @@
    "note": "",
    "pos": "RB",
    "years": "1989-1998",
-   "z": 5.7242206211,
+   "z": 5.7242130243,
    "rank": 101,
    "source": "monthly",
    "views12": 437772.0,
@@ -1045,7 +1330,7 @@
    "note": "",
    "pos": "WR",
    "years": "2020-2026",
-   "z": 5.6451257115,
+   "z": 5.6451190809,
    "rank": 124,
    "source": "monthly",
    "views12": 502724.0,
@@ -1057,7 +1342,7 @@
    "note": "",
    "pos": "K",
    "years": "2012-2026",
-   "z": 5.5362461819,
+   "z": 5.5362393359,
    "rank": 154,
    "source": "monthly",
    "views12": 380182.0,
@@ -1069,7 +1354,7 @@
    "note": "",
    "pos": "QB",
    "years": "1998-2001",
-   "z": 5.3308370356,
+   "z": 5.3308324493,
    "rank": 280,
    "source": "views60",
    "views12": null,
@@ -1081,7 +1366,7 @@
    "note": "mid-level starter",
    "pos": "WR",
    "years": "2015-2025",
-   "z": 5.2941714938,
+   "z": 5.2941669075,
    "rank": 314,
    "source": "views60",
    "views12": null,
@@ -1093,7 +1378,7 @@
    "note": "backup QB",
    "pos": "QB",
    "years": "2009-2022",
-   "z": 5.1245169034,
+   "z": 5.1245127356,
    "rank": 513,
    "source": "views60",
    "views12": null,
@@ -1105,7 +1390,7 @@
    "note": "Jaguars edge, same name",
    "pos": "DE",
    "years": "2019-2026",
-   "z": 5.0313999598,
+   "z": 5.0313949991,
    "rank": 674,
    "source": "views60",
    "views12": null,
@@ -1117,7 +1402,7 @@
    "note": "mid-level starter",
    "pos": "WR",
    "years": "2019-2026",
-   "z": 4.9019240189,
+   "z": 4.9019203256,
    "rank": 951,
    "source": "views60",
    "views12": null,
@@ -1129,7 +1414,7 @@
    "note": "mid-level starter",
    "pos": "TE",
    "years": "2017-2026",
-   "z": 4.8601195157,
+   "z": 4.8601153479,
    "rank": 1061,
    "source": "views60",
    "views12": null,
@@ -1141,7 +1426,7 @@
    "note": "punter",
    "pos": "P",
    "years": "2012-2026",
-   "z": 4.8221557393,
+   "z": 4.8221515716,
    "rank": 1153,
    "source": "views60",
    "views12": null,
@@ -1153,8 +1438,8 @@
    "note": "Bears RB, same name",
    "pos": "RB",
    "years": "2002-2009",
-   "z": 4.65463179,
-   "rank": 1662,
+   "z": 4.6546280967,
+   "rank": 1661,
    "source": "views60",
    "views12": null,
    "views_all": null,
@@ -1165,7 +1450,7 @@
    "note": "1990s Pro Bowl guard",
    "pos": "G",
    "years": "1986-1999",
-   "z": 4.6256790333,
+   "z": 4.6256753399,
    "rank": 1794,
    "source": "views60",
    "views12": null,
@@ -1177,8 +1462,8 @@
    "note": "long snapper (also a magician)",
    "pos": "LS",
    "years": "2003-2016",
-   "z": 4.6160419411,
-   "rank": 1845,
+   "z": 4.6160382478,
+   "rank": 1844,
    "source": "views60",
    "views12": null,
    "views_all": null,
@@ -1189,7 +1474,7 @@
    "note": "long snapper",
    "pos": "LS",
    "years": "2010-2026",
-   "z": 4.5570890024,
+   "z": 4.5570840418,
    "rank": 2103,
    "source": "views60",
    "views12": null,
@@ -1201,7 +1486,7 @@
    "note": "starting guard",
    "pos": "G",
    "years": "2019-2026",
-   "z": 4.4962882744,
+   "z": 4.496284581,
    "rank": 2403,
    "source": "views60",
    "views12": null,
@@ -1213,7 +1498,7 @@
    "note": "1990s Pro Bowl guard",
    "pos": "G",
    "years": "1995-2007",
-   "z": 4.0867555702,
+   "z": 4.0867524246,
    "rank": 5283,
    "source": "views60",
    "views12": null,
@@ -1225,8 +1510,8 @@
    "note": "long snapper",
    "pos": "LS",
    "years": "2017-2026",
-   "z": 3.8352802666,
-   "rank": 8008,
+   "z": 3.8352795838,
+   "rank": 8010,
    "source": "views60",
    "views12": null,
    "views_all": null,
@@ -1237,8 +1522,8 @@
    "note": "1980s nose tackle",
    "pos": "DT",
    "years": "1983-1994",
-   "z": 3.3308084441,
-   "rank": 18559,
+   "z": 3.3321828674,
+   "rank": 18547,
    "source": "imputed_article",
    "views12": null,
    "views_all": null,
@@ -1249,8 +1534,8 @@
    "note": "one-game call-up, no article",
    "pos": "WR",
    "years": "2026-2026",
-   "z": 2.6867289068,
-   "rank": 23220,
+   "z": 2.6869625417,
+   "rank": 23221,
    "source": "imputed_field",
    "views12": null,
    "views_all": null,
@@ -1261,8 +1546,8 @@
    "note": "one-game call-up, no article",
    "pos": "SAF",
    "years": "2025-2026",
-   "z": 2.3942769164,
-   "rank": 23754,
+   "z": 2.3951133932,
+   "rank": 23752,
    "source": "imputed_field",
    "views12": null,
    "views_all": null,
@@ -1278,21 +1563,10 @@
    "last": 2012,
    "how": "pfr",
    "title": "Aaron Hernandez",
-   "z": 6.2872101094,
-   "z_field": 4.145201133,
-   "gap": 2.1420089764
-  },
-  {
-   "pid": "SIM593235",
-   "name": "O.J. Simpson",
-   "pos": "RB",
-   "rookie": 1974,
-   "last": 1979,
-   "how": "pfr",
-   "title": "O. J. Simpson",
-   "z": 6.6292719128,
-   "z_field": 4.5442210581,
-   "gap": 2.0850508547
+   "z": 6.2872021894,
+   "z_field": 4.1086636501,
+   "z_play": 5.1122252119,
+   "gap": 2.1785385393
   },
   {
    "pid": "16479",
@@ -1302,21 +1576,23 @@
    "last": 2001,
    "how": "pfr",
    "title": "Pat Tillman",
-   "z": 5.8306719524,
-   "z_field": 3.7476270259,
-   "gap": 2.0830449265
+   "z": 5.8306643556,
+   "z_field": 3.7617032876,
+   "z_play": 4.732391608,
+   "gap": 2.068961068
   },
   {
-   "pid": "26918",
-   "name": "Marcus Freeman",
-   "pos": "OLB",
-   "rookie": 2009,
-   "last": 2009,
-   "how": "name_dob",
-   "title": "Marcus Freeman",
-   "z": 5.4396419939,
-   "z_field": 3.6832226928,
-   "gap": 1.7564193011
+   "pid": "SIM593235",
+   "name": "O.J. Simpson",
+   "pos": "RB",
+   "rookie": 1974,
+   "last": 1979,
+   "how": "pfr",
+   "title": "O. J. Simpson",
+   "z": 6.6292604126,
+   "z_field": 4.7737650742,
+   "z_play": 5.9604136757,
+   "gap": 1.8554953384
   },
   {
    "pid": "PAY646009",
@@ -1326,9 +1602,23 @@
    "last": 1987,
    "how": "pfr",
    "title": "Sean Payton",
-   "z": 5.7781842333,
-   "z_field": 4.0439818524,
-   "gap": 1.7342023809
+   "z": 5.778177832,
+   "z_field": 3.9875701297,
+   "z_play": 4.2375701297,
+   "gap": 1.7906077024
+  },
+  {
+   "pid": "26918",
+   "name": "Marcus Freeman",
+   "pos": "OLB",
+   "rookie": 2009,
+   "last": 2009,
+   "how": "name_dob",
+   "title": "Marcus Freeman",
+   "z": 5.4396383006,
+   "z_field": 3.6791361388,
+   "z_play": 4.5572867873,
+   "gap": 1.7605021618
   },
   {
    "pid": "19053",
@@ -1338,21 +1628,10 @@
    "last": 2007,
    "how": "pfr",
    "title": "Steve Gleason",
-   "z": 5.4589114869,
-   "z_field": 3.7251541655,
-   "gap": 1.7337573214
-  },
-  {
-   "pid": "31398",
-   "name": "Michael Sam",
-   "pos": "DE",
-   "rookie": 2014,
-   "last": 2014,
-   "how": "pfr",
-   "title": "Michael Sam",
-   "z": 5.3216961982,
-   "z_field": 3.6065977403,
-   "gap": 1.7150984579
+   "z": 5.4589083413,
+   "z_field": 3.7103071856,
+   "z_play": 4.5848875323,
+   "gap": 1.7486011557
   },
   {
    "pid": "WHI783888",
@@ -1362,33 +1641,23 @@
    "last": 1987,
    "how": "pfr",
    "title": "Kyle Whittingham",
-   "z": 5.3576334001,
-   "z_field": 3.6678276039,
-   "gap": 1.6898057962
+   "z": 5.3576302545,
+   "z_field": 3.6209705229,
+   "z_play": 4.4919684424,
+   "gap": 1.7366597316
   },
   {
-   "pid": "FIS435061",
-   "name": "Jeff Fisher",
-   "pos": "DB",
-   "rookie": 1981,
-   "last": 1984,
+   "pid": "31398",
+   "name": "Michael Sam",
+   "pos": "DE",
+   "rookie": 2014,
+   "last": 2014,
    "how": "pfr",
-   "title": "Jeff Fisher",
-   "z": 5.3533905397,
-   "z_field": 3.6809630868,
-   "gap": 1.6724274529
-  },
-  {
-   "pid": "26999",
-   "name": "Michael Oher",
-   "pos": "OT",
-   "rookie": 2009,
-   "last": 2016,
-   "how": "pfr",
-   "title": "Michael Oher",
-   "z": 6.077270282,
-   "z_field": 4.4089036847,
-   "gap": 1.6683665973
+   "title": "Michael Sam",
+   "z": 5.3216893522,
+   "z_field": 3.6005313563,
+   "z_play": 4.4668787551,
+   "gap": 1.7211579959
   },
   {
    "pid": "COW415288",
@@ -1398,9 +1667,49 @@
    "last": 1984,
    "how": "pfr",
    "title": "Bill Cowher",
-   "z": 5.465979681,
-   "z_field": 3.8017092428,
-   "gap": 1.6642704381
+   "z": 5.4659747203,
+   "z_field": 3.750130896,
+   "z_play": 4.000130896,
+   "gap": 1.7158438243
+  },
+  {
+   "pid": "26999",
+   "name": "Michael Oher",
+   "pos": "OT",
+   "rookie": 2009,
+   "last": 2016,
+   "how": "pfr",
+   "title": "Michael Oher",
+   "z": 6.0772620657,
+   "z_field": 4.3696852398,
+   "z_play": 5.2319582876,
+   "gap": 1.7075768259
+  },
+  {
+   "pid": "FIS435061",
+   "name": "Jeff Fisher",
+   "pos": "DB",
+   "rookie": 1981,
+   "last": 1984,
+   "how": "pfr",
+   "title": "Jeff Fisher",
+   "z": 5.3533852404,
+   "z_field": 3.6773924844,
+   "z_play": 3.9273924844,
+   "gap": 1.675992756
+  },
+  {
+   "pid": "27145",
+   "name": "Patrick McAfee",
+   "pos": "P",
+   "rookie": 2009,
+   "last": 2016,
+   "how": "pfr",
+   "title": "Pat McAfee",
+   "z": 5.9374877264,
+   "z_field": 4.3093372154,
+   "z_play": 5.1477823687,
+   "gap": 1.628150511
   },
   {
    "pid": "26869",
@@ -1410,21 +1719,10 @@
    "last": 2012,
    "how": "pfr",
    "title": "Jovan Belcher",
-   "z": 5.2699020958,
-   "z_field": 3.6901851293,
-   "gap": 1.5797169664
-  },
-  {
-   "pid": "13781",
-   "name": "Ron Rivera",
-   "pos": "LB",
-   "rookie": 1984,
-   "last": 1992,
-   "how": "pfr",
-   "title": "Ron Rivera",
-   "z": 5.4398883456,
-   "z_field": 3.8876867593,
-   "gap": 1.5522015863
+   "z": 5.2698962029,
+   "z_field": 3.6804965351,
+   "z_play": 4.5073164355,
+   "gap": 1.5893996678
   },
   {
    "pid": "JAC631960",
@@ -1434,21 +1732,23 @@
    "last": 1990,
    "how": "pfr",
    "title": "Bo Jackson",
-   "z": 5.8686488351,
-   "z_field": 4.3538114272,
-   "gap": 1.5148374079
+   "z": 5.8686422045,
+   "z_field": 4.2855649866,
+   "z_play": 5.1104881519,
+   "gap": 1.5830772179
   },
   {
-   "pid": "COL717780",
-   "name": "Cris Collinsworth",
-   "pos": "WR",
-   "rookie": 1981,
-   "last": 1988,
+   "pid": "13781",
+   "name": "Ron Rivera",
+   "pos": "LB",
+   "rookie": 1984,
+   "last": 1992,
    "how": "pfr",
-   "title": "Cris Collinsworth",
-   "z": 5.636362587,
-   "z_field": 4.1289411645,
-   "gap": 1.5074214225
+   "title": "Ron Rivera",
+   "z": 5.4398824527,
+   "z_field": 3.8675865911,
+   "z_play": 4.1175865911,
+   "gap": 1.5722958617
   },
   {
    "pid": "1576",
@@ -1458,69 +1758,10 @@
    "last": 1993,
    "how": "pfr",
    "title": "Todd Bowles",
-   "z": 5.3453913037,
-   "z_field": 3.8384506313,
-   "gap": 1.5069406724
-  },
-  {
-   "pid": "30926",
-   "name": "Colton Underwood",
-   "pos": "LB",
-   "rookie": 2014,
-   "last": 2015,
-   "how": "pfr",
-   "title": "Colton Underwood",
-   "z": 5.166472906,
-   "z_field": 3.706486067,
-   "gap": 1.459986839
-  },
-  {
-   "pid": "2565",
-   "name": "Dan Campbell",
-   "pos": "TE",
-   "rookie": 1999,
-   "last": 2009,
-   "how": "pfr",
-   "title": "Dan Campbell",
-   "z": 5.510682109,
-   "z_field": 4.062381213,
-   "gap": 1.4483008961
-  },
-  {
-   "pid": "COW622932",
-   "name": "Al Cowlings",
-   "pos": "DE",
-   "rookie": 1974,
-   "last": 1979,
-   "how": "pfr",
-   "title": "Al Cowlings",
-   "z": 5.2033604893,
-   "z_field": 3.7603947335,
-   "gap": 1.4429657558
-  },
-  {
-   "pid": "MAN479160",
-   "name": "Archie Manning",
-   "pos": "QB",
-   "rookie": 1974,
-   "last": 1984,
-   "how": "pfr",
-   "title": "Archie Manning",
-   "z": 5.6940918352,
-   "z_field": 4.2625665577,
-   "gap": 1.4315252775
-  },
-  {
-   "pid": "PAP355962",
-   "name": "Vince Papale",
-   "pos": "WR",
-   "rookie": 1976,
-   "last": 1978,
-   "how": "pfr",
-   "title": "Vince Papale",
-   "z": 5.182993744,
-   "z_field": 3.7634572351,
-   "gap": 1.4195365089
+   "z": 5.3453867174,
+   "z_field": 3.7890415477,
+   "z_play": 4.0390415477,
+   "gap": 1.5563451696
   },
   {
    "pid": "36888",
@@ -1530,21 +1771,88 @@
    "last": 2026,
    "how": "pfr",
    "title": "Damar Hamlin",
-   "z": 5.7937574504,
-   "z_field": 4.3762792239,
-   "gap": 1.4174782264
+   "z": 5.7937518419,
+   "z_field": 4.2979357767,
+   "z_play": 5.0966805962,
+   "gap": 1.4958160653
   },
   {
-   "pid": "39228",
-   "name": "Louis Rees-Zammit",
-   "pos": "RB",
-   "rookie": 2024,
-   "last": 2024,
+   "pid": "MAN479160",
+   "name": "Archie Manning",
+   "pos": "QB",
+   "rookie": 1974,
+   "last": 1984,
    "how": "pfr",
-   "title": "Louis Rees-Zammit",
-   "z": 5.1291079851,
-   "z_field": 3.745642772,
-   "gap": 1.3834652132
+   "title": "Archie Manning",
+   "z": 5.6940865359,
+   "z_field": 4.1983812133,
+   "z_play": 4.9970928101,
+   "gap": 1.4957053227
+  },
+  {
+   "pid": "COW622932",
+   "name": "Al Cowlings",
+   "pos": "DE",
+   "rookie": 1974,
+   "last": 1979,
+   "how": "pfr",
+   "title": "Al Cowlings",
+   "z": 5.203355903,
+   "z_field": 3.7109950168,
+   "z_play": 4.5087032826,
+   "gap": 1.4923608863
+  },
+  {
+   "pid": "30926",
+   "name": "Colton Underwood",
+   "pos": "LB",
+   "rookie": 2014,
+   "last": 2015,
+   "how": "pfr",
+   "title": "Colton Underwood",
+   "z": 5.1664697603,
+   "z_field": 3.6813157715,
+   "z_play": 4.4768619681,
+   "gap": 1.4851539888
+  },
+  {
+   "pid": "2565",
+   "name": "Dan Campbell",
+   "pos": "TE",
+   "rookie": 1999,
+   "last": 2009,
+   "how": "pfr",
+   "title": "Dan Campbell",
+   "z": 5.5106771484,
+   "z_field": 4.035326851,
+   "z_play": 4.285326851,
+   "gap": 1.4753502973
+  },
+  {
+   "pid": "COL717780",
+   "name": "Cris Collinsworth",
+   "pos": "WR",
+   "rookie": 1981,
+   "last": 1988,
+   "how": "pfr",
+   "title": "Cris Collinsworth",
+   "z": 5.6363588937,
+   "z_field": 4.1838106371,
+   "z_play": 4.9695751141,
+   "gap": 1.4525482565
+  },
+  {
+   "pid": "PAP355962",
+   "name": "Vince Papale",
+   "pos": "WR",
+   "rookie": 1976,
+   "last": 1978,
+   "how": "pfr",
+   "title": "Vince Papale",
+   "z": 5.1829891577,
+   "z_field": 3.7413058065,
+   "z_play": 4.5238108119,
+   "gap": 1.4416833511
   },
   {
    "pid": "KNI498348",
@@ -1554,21 +1862,322 @@
    "last": 1987,
    "how": "pfr",
    "title": "Suge Knight",
-   "z": 4.9816515465,
-   "z_field": 3.6080913841,
-   "gap": 1.3735601624
+   "z": 4.9820629631,
+   "z_field": 3.5639606153,
+   "z_play": 4.3393913196,
+   "gap": 1.4181023479
   },
   {
-   "pid": "LEW519090",
-   "name": "Marvin Lewis",
+   "pid": "39228",
+   "name": "Louis Rees-Zammit",
    "pos": "RB",
-   "rookie": 1982,
-   "last": 1982,
-   "how": "name_dob",
-   "title": "Marvin Lewis",
-   "z": 5.0799766441,
-   "z_field": 3.7340716899,
-   "gap": 1.3459049542
+   "rookie": 2024,
+   "last": 2024,
+   "how": "pfr",
+   "title": "Louis Rees-Zammit",
+   "z": 5.1291033988,
+   "z_field": 3.7226531357,
+   "z_play": 4.4945882146,
+   "gap": 1.4064502632
+  }
+ ],
+ "playing_fame": [
+  {
+   "player": "Mike Vrabel",
+   "pos": "OLB",
+   "years": "1997-2010",
+   "z": 5.9645095842,
+   "z_field": 5.1159491264,
+   "coach": 1,
+   "hof_pre1999": 0.0,
+   "z_play": 5.3659491264,
+   "discount": 0.5985604578
+  },
+  {
+   "player": "Jim Harbaugh",
+   "pos": "QB",
+   "years": "1987-2001",
+   "z": 6.0052423326,
+   "z_field": 4.8353635492,
+   "coach": 1,
+   "hof_pre1999": 0.0,
+   "z_play": 5.0853635492,
+   "discount": 0.9198787834
+  },
+  {
+   "player": "Sean Payton",
+   "pos": "QB",
+   "years": "1987-1987",
+   "z": 5.778177832,
+   "z_field": 3.9875701297,
+   "coach": 1,
+   "hof_pre1999": 0.0,
+   "z_play": 4.2375701297,
+   "discount": 1.5406077024
+  },
+  {
+   "player": "Dan Campbell",
+   "pos": "TE",
+   "years": "1999-2009",
+   "z": 5.5106771484,
+   "z_field": 4.035326851,
+   "coach": 1,
+   "hof_pre1999": 0.0,
+   "z_play": 4.285326851,
+   "discount": 1.2253502973
+  },
+  {
+   "player": "O.J. Simpson",
+   "pos": "RB",
+   "years": "1974-1979",
+   "z": 6.6292604126,
+   "z_field": 4.7737650742,
+   "coach": 0,
+   "hof_pre1999": 1.0,
+   "z_play": 5.9604136757,
+   "discount": 0.6688467369
+  },
+  {
+   "player": "Aaron Hernandez",
+   "pos": "TE",
+   "years": "2010-2012",
+   "z": 6.2872021894,
+   "z_field": 4.1086636501,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 5.1122252119,
+   "discount": 1.1749769775
+  },
+  {
+   "player": "Colin Kaepernick",
+   "pos": "QB",
+   "years": "2011-2016",
+   "z": 6.1886061519,
+   "z_field": 5.3888168326,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 5.9787536284,
+   "discount": 0.2098525235
+  },
+  {
+   "player": "Tim Tebow",
+   "pos": "QB",
+   "years": "2010-2012",
+   "z": 6.066496742,
+   "z_field": 5.3151435439,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 5.8905495034,
+   "discount": 0.1759472386
+  },
+  {
+   "player": "Johnny Manziel",
+   "pos": "QB",
+   "years": "2014-2015",
+   "z": 5.894677975,
+   "z_field": 5.1492169591,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 5.7228552639,
+   "discount": 0.1718227111
+  },
+  {
+   "player": "Pat Tillman",
+   "pos": "S",
+   "years": "1998-2001",
+   "z": 5.8306643556,
+   "z_field": 3.7617032876,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 4.732391608,
+   "discount": 1.0982727476
+  },
+  {
+   "player": "Michael Oher",
+   "pos": "OT",
+   "years": "2009-2016",
+   "z": 6.0772620657,
+   "z_field": 4.3696852398,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 5.2319582876,
+   "discount": 0.8453037781
+  },
+  {
+   "player": "Damar Hamlin",
+   "pos": "SAF",
+   "years": "2021-2026",
+   "z": 5.7937518419,
+   "z_field": 4.2979357767,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 5.0966805962,
+   "discount": 0.6970712457
+  },
+  {
+   "player": "Terry Crews",
+   "pos": "LB",
+   "years": "1991-1996",
+   "z": 5.0348321363,
+   "z_field": 3.7082701725,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 4.4562387616,
+   "discount": 0.5785933747
+  },
+  {
+   "player": "Bill Goldberg",
+   "pos": "DT",
+   "years": "1992-1994",
+   "z": 4.7872900016,
+   "z_field": 3.5796935631,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 4.2919724947,
+   "discount": 0.4953175069
+  },
+  {
+   "player": "Tony Romo",
+   "pos": "QB",
+   "years": "2003-2016",
+   "z": 5.9967705908,
+   "z_field": 5.0532813127,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 5.6863280961,
+   "discount": 0.3104424947
+  },
+  {
+   "player": "Joe Montana",
+   "pos": "QB",
+   "years": "1979-1994",
+   "z": 6.0091426853,
+   "z_field": 5.2693803815,
+   "coach": 0,
+   "hof_pre1999": 1.0,
+   "z_play": 6.0091426853,
+   "discount": 0.0
+  },
+  {
+   "player": "Terry Bradshaw",
+   "pos": "QB",
+   "years": "1974-1983",
+   "z": 6.0147536328,
+   "z_field": 5.128147633,
+   "coach": 0,
+   "hof_pre1999": 1.0,
+   "z_play": 6.0147536328,
+   "discount": 0.0
+  },
+  {
+   "player": "Tom Brady",
+   "pos": "QB",
+   "years": "2000-2022",
+   "z": 6.6924445711,
+   "z_field": 6.2415384069,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 6.6924445711,
+   "discount": 0.0
+  },
+  {
+   "player": "Patrick Mahomes",
+   "pos": "QB",
+   "years": "2017-2026",
+   "z": 6.4168729515,
+   "z_field": 6.7093687341,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 6.4168729515,
+   "discount": 0.0
+  },
+  {
+   "player": "Travis Kelce",
+   "pos": "TE",
+   "years": "2013-2026",
+   "z": 6.3847597601,
+   "z_field": 6.3264354641,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 6.3847597601,
+   "discount": 0.0
+  },
+  {
+   "player": "Rob Gronkowski",
+   "pos": "TE",
+   "years": "2010-2021",
+   "z": 6.1965221384,
+   "z_field": 5.9716393876,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 6.1965221384,
+   "discount": 0.0
+  },
+  {
+   "player": "Jerry Rice",
+   "pos": "WR",
+   "years": "1985-2004",
+   "z": 5.9153352318,
+   "z_field": 5.9118479477,
+   "coach": 0,
+   "hof_pre1999": 0.7,
+   "z_play": 5.9153352318,
+   "discount": 0.0
+  },
+  {
+   "player": "Lawrence Taylor",
+   "pos": "OLB",
+   "years": "1981-1993",
+   "z": 5.7745345739,
+   "z_field": 5.488356096,
+   "coach": 0,
+   "hof_pre1999": 1.0,
+   "z_play": 5.7745345739,
+   "discount": 0.0
+  },
+  {
+   "player": "Barry Sanders",
+   "pos": "RB",
+   "years": "1989-1998",
+   "z": 5.7242130243,
+   "z_field": 5.4734311266,
+   "coach": 0,
+   "hof_pre1999": 1.0,
+   "z_play": 5.7242130243,
+   "discount": 0.0
+  },
+  {
+   "player": "Saquon Barkley",
+   "pos": "RB",
+   "years": "2018-2026",
+   "z": 5.777950155,
+   "z_field": 5.9872929993,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 5.777950155,
+   "discount": 0.0
+  },
+  {
+   "player": "Justin Tucker",
+   "pos": "K",
+   "years": "2012-2026",
+   "z": 5.5362393359,
+   "z_field": 4.8350876122,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 5.3954331293,
+   "discount": 0.1408062066
+  },
+  {
+   "player": "Josh Allen",
+   "pos": "QB",
+   "years": "2018-2026",
+   "z": 6.0379690124,
+   "z_field": 6.3215572796,
+   "coach": 0,
+   "hof_pre1999": 0.0,
+   "z_play": 6.0379690124,
+   "discount": 0.0
   }
  ]
 }

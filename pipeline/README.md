@@ -40,13 +40,16 @@ two drafts share a question id, or when validation fails. Nothing is written on 
    ("Kenneth Murray, Jr." -> "Kenneth Murray Jr."). `alt` = `data/fame/aliases.json` plus the
    nflverse football name when it differs ("Mike Vick" -> "Michael Vick") and a dropped
    generational suffix ("Ted Ginn" -> "Ted Ginn Jr."). Rows are sorted by fame, then id.
-3. **Fame** (`nflq/fame.py`): one `z` per entity on the scale log10(annual English Wikipedia
+3. **Fame** (`nflq/fame_table.py`): one `z` per entity on the scale log10(annual English Wikipedia
    pageviews). Taken from `data/fame/{players,teams,coaches,colleges}.csv` when the entity is
    there; otherwise an on-field estimate on the same scale (per entity, so a pid missing from the
-   CSV falls back). `fame` (0-99, search ordering only) = `clamp(round(16.5 * (z - 1)), 0, 99)`.
+   CSV falls back). `fame` (0-99, search ordering only) = `clamp(round(16.5 * (z - 1)), 0, 99)`,
+   from the whole-person `z`. Players with a `z_field` in `players.csv` also get a playing fame
+   `z_play` (below), which question priors, difficulty and quality use instead of `z`.
 4. **Families** (`nflq/families/*.py`) yield `QuestionDraft`s. See "Adding a family".
 5. **Hard checks** drop a draft with a logged reason: empty prompt, < 5 or > 1,500 answers,
-   duplicate answer ids, ids missing from the universe of its entity type. Duplicate question
+   duplicate answer ids, ids missing from the universe of its entity type, an `anchor` that is not
+   a player in the universe. Duplicate question
    ids across drafts are a build error. Drafts with identical answer sets (same entity type)
    keep only the higher-quality one (ties: smaller id).
 6. **Priors, difficulty, quality** (below), then **output**: answers sorted by prior descending
@@ -113,26 +116,76 @@ Teams fall back to a fixed 6.0-6.9 table, coaches to `3.5 + 0.85*log10(1+games) 
 0.25*log10(1+wins)`, colleges to `3.8 + 0.9*log10(1+draft picks)`, legends without `z` to 5.0
 (5.3 for quarterbacks).
 
+### Playing fame (`fame_table.play_z`)
+
+`z` measures the whole person: a player who became a head coach, an actor, or the subject of an
+off-field story has pageviews his playing career does not explain. The fame stage writes
+`z_field` (the z his on-field record alone predicts, see `data/fame/README.md`), `coach` (same
+Wikidata item as a `games` head coach) and `hof_pre1999` (a Hall of Famer's share of career before
+1999, which the league tables cannot see). For question priors:
+
+```
+z_play = z - lam * max(0, z - z_field - margin)
+lam = 0.7, margin = 0.5 + 0.4 * hof_pre1999           players
+lam = 1.0, margin = 0.25 + 0.4 * hof_pre1999          players flagged coach
+```
+
+Asymmetric: web fame in line with (or below) the on-field record is untouched. The margin sits
+between the 90th (0.37) and 97th (0.70) percentile of z - z_field among measured players, above the
+gap of every sanity case (Brady 0.45, Lawrence Taylor 0.29 and Barry Sanders 0.25 plus the pre-1999
+margin, Gronkowski 0.22, Kelce 0.06, Rice 0.00; Mahomes, Barkley, Josh Allen below 0). Resulting
+discounts (z - z_play): Payton 1.54, Campbell 1.23, Hernandez 1.17, Tillman 1.10, Harbaugh 0.92,
+Oher 0.85, Hamlin 0.70, O. J. Simpson 0.67, Vrabel 0.60, Crews 0.58, Goldberg 0.50, Romo 0.31,
+Kaepernick 0.21, Tebow 0.18, Manziel 0.17, Justin Tucker 0.14 (undrafted, so the draft table has
+none of his Pro Bowls), Montana / Bradshaw 0. The values of lam and margin were set by looking at the
+problem and sanity cases in real questions (`data/fame/README.md`, "Playing fame"). The quarterbacks
+with real careers and off-field fame (Kaepernick, Tebow, Manziel) sit at gaps of 0.75-0.80, so any
+margin that spares Brady (0.45) discounts them only a little; lam 0.7 rather than 0.6 takes a bit more
+from them, while lam 1 would cap everyone at z_field + 0.5 (Hernandez 4.6, below journeyman tight ends). Coaches as answers to coach questions use `coaches.csv` unchanged.
+
 ### Prior (`priors.py`)
 
 ```
-w(a)     = 10 ** (ALPHA * z(a)) * clamp(salience(a), 0.2, 6.0)        ALPHA = 1.1
+w(a)     = 10 ** (ALPHA * z_play(a)) * clamp(salience(a), 0.2, 6.0) ** SALIENCE_POWER
+           ALPHA = 0.9, SALIENCE_POWER = 1.5
 prior(a) = max(1, round(1_000_000 * w(a) / sum w))                     parts per million
 ```
 
-ALPHA slightly above 1 because what players type first under a 40-second clock is even more
-concentrated on household names than pageviews are. Checked by hand on first overall picks,
-team QB starters (Cowboys: Dak 36%, Aikman/Romo 16% each, one-start backups ~0), top-10 picks,
-team rosters (Cowboys since 2000: Dak, Ware, Witten, Romo lead) and playoff teams.
+Families mostly set salience ~ sqrt(count), so salience ** 1.5 ~ count ** 0.75: a receiver with 30
+TD catches from a quarterback beats one with 1 unless the latter is ~1.2 z units (16x the
+pageviews) better known. Was `10 ** (1.1 * z) * clamp(salience)`, under which a one-unit fame gap
+(12.6x) outweighed any salience gap (at most 30x across the whole clamp, ~3x between 1 and 30
+catches). Chosen by comparing ALPHA 0.7-1.1 and SALIENCE_POWER 1-2 on ~40 questions across
+families (connections, starting quarterbacks, team leaders, draft, curated awards and
+milestones, rosters, colleges) and on the whole bank: SALIENCE_POWER 2 concentrates the
+high-volume answer too much (Gronkowski 50% of Brady TD catches, Brady 50% of Super Bowl MVPs,
+Dak 72% of "led the Cowboys in passing yards") and lets volume overturn near-ties in fame (Eli
+Manning over Brady for "sacked by DeMarcus Ware", 14.5 vs 4.5 sacks); power 1 keeps the old
+problem; ALPHA 0.8 with power 1.5 gives the same top answers on the inspected questions with flatter
+shares (bank median top share 0.28), but moves further from the original household-name calibration
+(ALPHA 1.1) than the named cases need. With 0.9 / 1.5: Gronkowski 45% of Brady TD
+catches, Dak 44% / Romo 25% of Cowboys starters since 1999, Peppers (7 sacks) and Ware (6.5) above
+Vrabel (1) for "sacked Mike Vick", Vick (6.5 sacks by Ware) above Peyton Manning (1). Bank-wide the
+median top-answer share fell from 0.33 to 0.31 and questions above 45% from 1,578 to 1,375; most
+remaining ones are structurally dominated (team-jersey "Patriots #12", "threw a TD pass to Randy
+Moss since 2001", tiny team-season-feat lists).
 
 ### Difficulty (`quality.py`)
 
 ```
-recall(a) = clamp((z - 5.0) / 1.5, 0, 1) * min(1, salience) ** 0.5
+recall(a) = clamp((z_play - 5.0) / 1.5, 0, 1) * min(1, salience) ** 0.5
 F = sum of recall                                  # "famous answers"
 difficulty = 1 if F >= 8, 2 if F >= 4, 3 if F >= 2, 4 if F >= 0.75, else 5
              one step easier when there are 200+ answers
+             anchored questions at least: 4 if anchor z < 4.33, 3 if < 4.64, 2 if < 4.95
 ```
+
+The anchor (`QuestionDraft.anchor`, the pid the question is about: "sacked by <anchor>") is
+rated by his whole-person z (recognisability of the name in the prompt). On the universe fame
+scale 4.95 / 4.64 / 4.33 are 65 / 60 / 55; anchors around 55-60 are Bernard Berrian, Jason Babin,
+Keenan McCardell, Everson Griffen; around 60-65 Simeon Rice, Cameron Wake, Kyle Rudolph, Marc Bulger.
+A question about an obscure defender is not difficulty 1 just because famous quarterbacks are
+among the answers: a fan who does not know him cannot tell which of them he sacked.
 
 ### Quality (`quality.py`)
 
@@ -141,12 +194,16 @@ quality = base_quality
   answers:        5-7 -15 | 8-11 -6 | 12-400 0 | 401-800 -3 | 801-1500 -8
   famous F:       < 1 -15 | < 2 -8 | < 3 -3                  (casual players locked out)
   deep cuts D:    < 2 -15 | < 4 -7 | < 6 -3                  (nowhere to go long)
-  top share:      > .70 -25 | > .50 -12 | > .35 -5           (one answer dominates)
+  top share:      > .70 -25 | > .50 -12 | > .35 -5           (one answer dominates;
+                                                              <= 12 answers: the -5 step starts at .45)
+  anchor z:       < 4.95 -3 | < 4.64 -8 | < 4.33 -8 and capped at 69
   clamped to 0..100; daily games draw from quality >= 70
 ```
 
 D counts answers whose prior rarity is at least 0.9 (90% of the prior mass is strictly more
-common, i.e. worth 18+ yards before anyone has played).
+common, i.e. worth 18+ yards before anyone has played). Small lists ("rushed for 2,000 yards in a
+season", 9 answers) already pay the answer-count and deep-cut steps, and one answer at 35-45% is
+expected among ~9 names, so their mildest top-share step starts at 0.45.
 
 ## Adding a family
 
@@ -175,6 +232,8 @@ def gen(ctx: Ctx):
   slug, college slug) or the whole draft is rejected.
 * `salience` says how strongly an answer belongs to *this* question (starts, catches, years);
   keep it within 0.25-6 (the build clamps to 0.2-6). Leave it at 1.0 when all answers are equal.
+* Set `anchor=<pid>` when the question is about one player ("caught a TD pass from <anchor>"); the
+  build rates it lower and harder when that player is not well known (see Difficulty / Quality).
 * `base_quality` is how good the question is for the daily game before shape adjustments;
   check the result with `python -m nflq.build -v --only <family> --out /tmp/x`.
 * Add a ground-truth spot check to `validate.py` (`MEMBERSHIP`, `EXACT`, `TOP_ANSWER`).
