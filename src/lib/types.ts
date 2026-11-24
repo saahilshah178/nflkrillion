@@ -253,13 +253,14 @@ export interface AnswerResponse {
   };
 }
 
+/** By total yards gained from the own 20 (lib/game.ts, DRIVE_RESULTS). */
 export type DriveResultKey =
-  | "three-and-out" // 0-24
-  | "punt" // 25-49
-  | "midfield" // 50-64
-  | "field-goal" // 65-79
-  | "red-zone" // 80-99
-  | "touchdown"; // 100
+  | "three-and-out" // 0-9
+  | "punt" // 10-29
+  | "midfield" // 30-44
+  | "field-goal" // 45-59
+  | "red-zone" // 60-79
+  | "touchdown"; // 80 or more
 
 export interface DriveSummary {
   date: string;

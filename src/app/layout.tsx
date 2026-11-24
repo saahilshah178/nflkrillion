@@ -5,7 +5,7 @@ import { display, sans } from "./fonts";
 import "./globals.css";
 
 const description =
-  "Five NFL trivia prompts a day. Any right answer moves the ball, but the rarer your answer, the more yards it gains. Can you go 100 yards?";
+  "Five NFL trivia prompts a day. Any right answer moves the ball, but the rarer your answer, the more yards it gains. Can you drive 80 yards for the touchdown?";
 
 export const metadata: Metadata = {
   // Without NEXT_PUBLIC_SITE_URL, Next.js falls back to the Vercel production URL (or localhost).

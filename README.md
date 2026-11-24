@@ -6,8 +6,8 @@ Every day everyone gets the same five open-ended prompts ("Name a player who cau
 touchdown pass from Tom Brady", "Name a team that has never won a Super Bowl", "Name a
 season in which the Chiefs made the playoffs"). Any correct answer moves the ball, but the
 fewer people who gave your answer, the more yards it is worth. Five plays, up to 20 yards
-each: a perfect drive goes 100 yards for a touchdown. Practice mode serves random prompts
-from the whole bank.
+each. The drive starts on your own 20: gain 80 yards in all (an average of 16 a play) and it
+is a touchdown. Practice mode serves random prompts from the whole bank.
 
 A prompt asks for one of six kinds of answer: a player, a team, a head coach, a college, a
 season or a Super Bowl. The daily game mixes them (at most two "name a player" plays a day).
@@ -51,6 +51,23 @@ in until enough people have played.
 
 Using rarity rank rather than raw share keeps questions comparable: a question with 300
 accepted answers does not hand out free points just because every share is small.
+
+### How a drive ends
+
+The drive starts on your own 20-yard line and the yards of the five plays add up (100 at most).
+The result is where the ball ends up (`src/lib/game.ts`, `DRIVE_RESULTS`):
+
+| total yards | ball on | result |
+|---|---|---|
+| 0-9 | own 20 to own 29 | Three and Out |
+| 10-29 | own 30 to own 49 | Punt |
+| 30-44 | midfield to their 36 | Crossed Midfield |
+| 45-59 | their 35 to their 21 | Field Goal |
+| 60-79 | their 20 to their 1 | Red Zone |
+| 80 or more | end zone | Touchdown |
+
+A touchdown therefore takes 80 yards over five plays, an average of 16 a play, not five perfect
+20-yard answers. Yards past the goal line still count in the total that players are ranked by.
 
 ### The estimate (`prior`)
 

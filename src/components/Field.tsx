@@ -1,4 +1,4 @@
-import { fieldPosition, MAX_DRIVE_YARDS, tierInfo } from "@/lib/game";
+import { DRIVE_START_YARD, fieldPosition, tierInfo } from "@/lib/game";
 import type { TierKey } from "@/lib/types";
 
 export interface FieldPlay {
@@ -18,13 +18,17 @@ export const TIER_COLOR: Record<TierKey, string> = {
 
 const W = 1200;
 const H = 533;
-const X = (yd: number) => 100 + Math.max(0, Math.min(MAX_DRIVE_YARDS, yd)) * 10;
+/** x of a yard line: 0 = your goal line, 100 = theirs. */
+const X = (line: number) => 100 + Math.max(0, Math.min(100, line)) * 10;
+const GOAL_X = X(100);
 const LANE_Y = [132, 200, 268, 336, 404];
 const CHALK = "#f4f1e8";
 
 /**
  * The drive chart: a full field (end zones, yard lines, numbers, hashes) with
- * one bar per play in its tier color and the ball at the current spot.
+ * one bar per play in its tier color and the ball at the current spot. The
+ * drive starts on your own 20 and stops at the goal line: yards gained after
+ * that still count in the total, and are noted in the end zone.
  * The newest bar draws itself and the ball follows when `animateLast` is set.
  */
 export function Field({
@@ -36,18 +40,21 @@ export function Field({
   animateLast?: boolean;
   className?: string;
 }) {
+  // Yard lines, not yards gained: every play starts where the last one ended.
   const starts: number[] = [];
+  let spot = DRIVE_START_YARD;
   let total = 0;
   for (const p of plays) {
-    starts.push(total);
-    total = Math.min(MAX_DRIVE_YARDS, total + p.yards);
+    starts.push(spot);
+    spot = Math.min(100, spot + p.yards);
+    total += p.yards;
   }
-  const touchdown = total >= MAX_DRIVE_YARDS;
-  const ballX = X(total);
+  const touchdown = spot >= 100;
+  const ballX = X(spot);
   const ballY = plays.length ? LANE_Y[Math.min(plays.length, LANE_Y.length) - 1] : 268;
   const label =
     plays.length === 0
-      ? "Football field. The ball is on your own goal line."
+      ? `Football field. The ball is on your own ${DRIVE_START_YARD}.`
       : `Football field. ${plays
           .map((p, i) => `Play ${i + 1}: ${p.yards} yards`)
           .join(", ")}. Ball on ${fieldPosition(total)}.`;
@@ -201,7 +208,43 @@ export function Field({
           );
         }
         const isLast = i === plays.length - 1;
-        const labelInside = x0 + w + (isLast ? 110 : 80) > 1100;
+        if (w < 70 && x0 + w >= GOAL_X) {
+          // The drive is at the goal line: no room for a bar, so the gain is noted in the end zone.
+          return (
+            <g key={i}>
+              {w > 0 ? (
+                <rect
+                  x={x0}
+                  y={y - 17}
+                  width={w}
+                  height="34"
+                  rx={Math.min(17, w / 2)}
+                  fill={color}
+                  stroke="#060b16"
+                  strokeWidth="5"
+                  paintOrder="stroke"
+                  className={isNew ? "field-bar-new" : undefined}
+                />
+              ) : null}
+              <text
+                x={GOAL_X + (isLast ? 34 : 14)}
+                y={y}
+                dominantBaseline="central"
+                textAnchor="start"
+                className={`font-display ${isNew ? "field-label-new" : ""}`}
+                fontWeight="800"
+                fontSize="36"
+                fill={CHALK}
+                stroke="#060b16"
+                strokeWidth={6}
+                paintOrder="stroke"
+              >
+                +{p.yards}
+              </text>
+            </g>
+          );
+        }
+        const labelInside = x0 + w + (isLast ? 110 : 80) > GOAL_X;
         return (
           <g key={i}>
             <rect

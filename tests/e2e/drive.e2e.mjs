@@ -168,6 +168,7 @@ async function runDrive(browser, viewport, tag) {
   await page.goto(`${BASE}/?clock=${CLOCK}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Start drive" }).waitFor();
   check(await page.getByText(/Game #\d+ ·/).isVisible(), "landing shows game number and date");
+  check(/own 20\./.test((await page.getByRole("img", { name: /Football field/ }).first().getAttribute("aria-label")) ?? ""), "the drive starts on the own 20");
   check((await page.getByRole("timer").count()) === 0, "play clock not running before the snap");
   await page.screenshot({ path: join(SHOTS, `${tag}-01-landing.png`), fullPage: true });
 
@@ -293,7 +294,9 @@ async function runTouchdown(browser) {
   await page.waitForTimeout(1800);
   const title = await page.locator("#summary-title").textContent();
   console.log(`      result: ${title}`);
-  check(/Touchdown|Red Zone/.test(title), "five deep cuts reach the red zone or the end zone");
+  check(/Touchdown/.test(title), "five deep cuts are a touchdown (80 yards or more from the own 20)");
+  const caption = (await page.locator("main").innerText()).replace(/\s+/g, " ");
+  check(/Ball on End zone/.test(caption), "the ball is in the end zone");
   await page.screenshot({ path: join(SHOTS, "mobile-12-touchdown.png"), fullPage: true });
   await context.close();
 }

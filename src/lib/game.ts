@@ -11,10 +11,18 @@ export const GAME_TAGLINE = "The daily NFL trivia drive where the rarest answer 
 export const GAME_EPOCH = "2026-11-21";
 export const GAME_TIME_ZONE = "America/New_York";
 
-/** Five plays, twenty yards each: a perfect drive goes the length of the field. */
+/** Five plays, up to twenty yards each. */
 export const PLAYS_PER_DRIVE = 5;
 export const MAX_YARDS_PER_PLAY = 20;
+/** The most yards five plays can gain. A drive needs TOUCHDOWN_YARDS of them to score. */
 export const MAX_DRIVE_YARDS = PLAYS_PER_DRIVE * MAX_YARDS_PER_PLAY;
+/** The drive starts on your own 20-yard line, like a drive after a touchback. */
+export const DRIVE_START_YARD = 20;
+/**
+ * Yards to the end zone from there. A touchdown takes this many combined over
+ * the five plays (an average of 16 a play), not five perfect answers.
+ */
+export const TOUCHDOWN_YARDS = 100 - DRIVE_START_YARD;
 
 /** Play clock per question, in seconds. */
 export const PLAY_CLOCK_SECONDS = 40;
@@ -75,14 +83,20 @@ export interface DriveResultInfo {
   blurb: string;
 }
 
-/** The drive starts on your own goal line; total yards is where it ends. */
+/**
+ * How a drive ends, by total yards gained. The drive starts on your own 20, so
+ * each result is where the ball ends up: short of a first down (under 10
+ * yards), short of midfield (own 30 to own 49), past midfield (the 50 to the
+ * opponent's 36), in field-goal range (their 35 to their 21), in the red zone
+ * (their 20 or closer), or in the end zone (TOUCHDOWN_YARDS or more).
+ */
 export const DRIVE_RESULTS: DriveResultInfo[] = [
   { key: "three-and-out", label: "Three and Out", minYards: 0, blurb: "Bring on the punt team." },
-  { key: "punt", label: "Punt", minYards: 25, blurb: "Flipped the field, at least." },
-  { key: "midfield", label: "Crossed Midfield", minYards: 50, blurb: "Into opposing territory." },
-  { key: "field-goal", label: "Field Goal", minYards: 65, blurb: "Points on the board." },
-  { key: "red-zone", label: "Red Zone", minYards: 80, blurb: "So close you could taste it." },
-  { key: "touchdown", label: "Touchdown", minYards: 100, blurb: "A perfect 100-yard drive." },
+  { key: "punt", label: "Punt", minYards: 10, blurb: "Moved the chains, then stalled." },
+  { key: "midfield", label: "Crossed Midfield", minYards: 50 - DRIVE_START_YARD, blurb: "Into opposing territory." },
+  { key: "field-goal", label: "Field Goal", minYards: 65 - DRIVE_START_YARD, blurb: "Points on the board." },
+  { key: "red-zone", label: "Red Zone", minYards: 80 - DRIVE_START_YARD, blurb: "So close you could taste it." },
+  { key: "touchdown", label: "Touchdown", minYards: TOUCHDOWN_YARDS, blurb: "Eighty yards and into the end zone." },
 ];
 
 export function driveResultForYards(totalYards: number): DriveResultInfo {
@@ -91,13 +105,17 @@ export function driveResultForYards(totalYards: number): DriveResultInfo {
   return result;
 }
 
-/** "Own 35", "Midfield", "Opp 22", "End zone" for a drive that has gained `yards`. */
+/** The yard line (0 = your goal line, 100 = theirs) a drive that has gained `yards` is on. */
+export function fieldSpot(yards: number): number {
+  return Math.min(100, DRIVE_START_YARD + Math.max(0, Math.round(yards)));
+}
+
+/** "Own 20", "Own 35", "Midfield", "Opp 22", "End zone" for a drive that has gained `yards`. */
 export function fieldPosition(yards: number): string {
-  const y = Math.min(MAX_DRIVE_YARDS, Math.max(0, Math.round(yards)));
-  if (y >= 100) return "End zone";
-  if (y === 50) return "Midfield";
-  if (y === 0) return "Own goal line";
-  return y < 50 ? `Own ${y}` : `Opp ${100 - y}`;
+  const spot = fieldSpot(yards);
+  if (spot >= 100) return "End zone";
+  if (spot === 50) return "Midfield";
+  return spot < 50 ? `Own ${spot}` : `Opp ${100 - spot}`;
 }
 
 /** Game day (YYYY-MM-DD) in the game's time zone for a given instant. */

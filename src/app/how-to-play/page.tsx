@@ -3,12 +3,13 @@ import { TIER_COLOR } from "@/components/Field";
 import { ButtonLink, Card } from "@/components/ui";
 import {
   DRIVE_RESULTS,
-  MAX_DRIVE_YARDS,
+  DRIVE_START_YARD,
   MAX_YARDS_PER_PLAY,
   PLAY_CLOCK_SECONDS,
   PLAYS_PER_DRIVE,
   PRIOR_STRENGTH,
   TIERS,
+  TOUCHDOWN_YARDS,
 } from "@/lib/game";
 
 export const metadata: Metadata = {
@@ -45,8 +46,10 @@ export default function HowToPlayPage() {
             when the play appears and keeps running if you leave or reload.
           </Rule>
           <Rule n={5}>
-            Your drive starts on your own goal line. {PLAYS_PER_DRIVE} plays, {MAX_DRIVE_YARDS} yards to go: a perfect
-            drive is a touchdown. A new game starts every midnight Eastern.
+            Your drive starts on your own {DRIVE_START_YARD}-yard line with {TOUCHDOWN_YARDS} yards to go. Gain{" "}
+            {TOUCHDOWN_YARDS} or more over your {PLAYS_PER_DRIVE} plays and it’s a touchdown: that’s an average of{" "}
+            {TOUCHDOWN_YARDS / PLAYS_PER_DRIVE} a play, not five perfect answers. A new game starts every midnight
+            Eastern.
           </Rule>
         </ol>
       </Card>
@@ -96,12 +99,16 @@ export default function HowToPlayPage() {
           How the drive ends
         </h2>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {[...DRIVE_RESULTS].reverse().map((r) => (
-            <li key={r.key} className="flex items-baseline justify-between gap-3 rounded-xl border border-line bg-navy/60 px-4 py-2.5">
-              <span className={`font-semibold ${r.key === "touchdown" ? "text-blaze" : ""}`}>{r.label}</span>
-              <span className="tabular text-sm text-muted">{r.key === "touchdown" ? "100 yards" : `${r.minYards}+ yards`}</span>
-            </li>
-          ))}
+          {DRIVE_RESULTS.map((r, i) => ({ r, next: DRIVE_RESULTS[i + 1] }))
+            .reverse()
+            .map(({ r, next }) => (
+              <li key={r.key} className="flex items-baseline justify-between gap-3 rounded-xl border border-line bg-navy/60 px-4 py-2.5">
+                <span className={`font-semibold ${r.key === "touchdown" ? "text-blaze" : ""}`}>{r.label}</span>
+                <span className="tabular text-sm text-muted">
+                  {next ? `${r.minYards}–${next.minYards - 1} yards` : `${r.minYards}+ yards`}
+                </span>
+              </li>
+            ))}
         </ul>
       </section>
 

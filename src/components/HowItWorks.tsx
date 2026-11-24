@@ -1,4 +1,4 @@
-import { MAX_YARDS_PER_PLAY, PLAY_CLOCK_SECONDS, PLAYS_PER_DRIVE } from "@/lib/game";
+import { DRIVE_START_YARD, MAX_YARDS_PER_PLAY, PLAY_CLOCK_SECONDS, PLAYS_PER_DRIVE, TOUCHDOWN_YARDS } from "@/lib/game";
 
 /** One-paragraph rules with a tiny worked example. Server-safe. */
 export function HowItWorks() {
@@ -8,7 +8,8 @@ export function HowItWorks() {
         Five prompts: name a player, a team, a coach, a college, a season or a Super Bowl. Any right answer moves the
         ball, but{" "}
         <strong className="font-semibold text-chalk">the fewer players who think of it, the more yards it gains</strong>{" "}
-        (up to {MAX_YARDS_PER_PLAY}). {PLAYS_PER_DRIVE} plays from your own goal line: a perfect drive is a touchdown.
+        (up to {MAX_YARDS_PER_PLAY}). You start on your own {DRIVE_START_YARD} with {PLAYS_PER_DRIVE} plays: gain{" "}
+        {TOUCHDOWN_YARDS} yards in all for a touchdown.
         You get {PLAY_CLOCK_SECONDS} seconds a play. Type an answer and press Enter: if it doesn’t fit, the box shakes
         and you can try another.
       </p>
