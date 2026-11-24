@@ -16,7 +16,9 @@
  *   2. five different families in a day
  *   3. five different family groups in a day (FAMILY_GROUPS: families that feel alike)
  *   4. quality >= DAILY_MIN_QUALITY (higher quality wins if forced)
- *   5. at most one non-player question per day
+ *   5. a mix of answer types: at most MAX_PER_ANSWER_TYPE plays ask for the same kind of answer
+ *      (two players, two teams, two seasons, one each of Super Bowls, coaches and colleges), so
+ *      every drive asks for at least three kinds of answer
  *   6. at least four different categories per day (at most one shared category)
  *   7. groups in GROUP_COOLDOWN_DAYS rest between appearances
  *   8. the opening play is a marquee question (OPENER_MIN_QUALITY, not an excluded group)
@@ -88,12 +90,49 @@ export const FAMILY_GROUPS: Readonly<Record<string, string>> = {
   "team-season-feat": "team-stats",
   "team-leader": "team-stats",
   "team-td-pass": "team-stats",
+  // Team, season, Super Bowl and coach answers.
+  "sb-teams": "super-bowl-history",
+  "sb-opponents": "super-bowl-history",
+  "sb-games": "super-bowl-history",
+  "sb-seasons": "super-bowl-history",
+  "sb-coaches": "super-bowl-history",
+  "player-teams": "roster",
+  "qb-playoff-opponents": "playoff-history",
+  "team-playoff-opponents": "playoff-history",
+  "qb-playoff-seasons": "playoff-history",
+  "team-playoff-seasons": "playoff-history",
+  "team-runs": "playoff-history",
+  "big-game-opponents": "star-stats",
+  "player-seasons": "star-stats",
+  "team-had": "stat-marks",
+  "league-seasons": "stat-marks",
+  "team-record-seasons": "team-records",
+  "team-results": "team-records",
+  "season-playoff-teams": "team-records",
+  "draft-teams": "draft-facts",
+  "draft-years": "draft-facts",
 };
 /**
  * Groups that would otherwise crowd the schedule (they hold a large share of
  * the eligible bank): days that must pass before the group appears again.
  */
-export const GROUP_COOLDOWN_DAYS: Readonly<Record<string, number>> = { "qb-defense": 3 };
+export const GROUP_COOLDOWN_DAYS: Readonly<Record<string, number>> = {
+  "qb-defense": 3,
+  // Small pools that the answer-type mix would otherwise lean on every day ...
+  coach: 3,
+  "super-bowl-history": 2,
+  // ... and large ones that would otherwise show up most days.
+  "playoff-history": 2,
+  "star-stats": 2,
+  roster: 2,
+};
+/**
+ * How many plays of a day may ask for the same kind of answer (entity type). Types not listed
+ * get DEFAULT_MAX_PER_ANSWER_TYPE. Five plays against these limits always span at least three
+ * kinds of answer, and "name a player" is never more than two of them.
+ */
+export const MAX_PER_ANSWER_TYPE: Readonly<Record<string, number>> = { player: 2, team: 2, season: 2 };
+export const DEFAULT_MAX_PER_ANSWER_TYPE = 1;
 /** Groups that never open a drive. */
 export const OPENER_EXCLUDED_GROUPS: ReadonlySet<string> = new Set(["qb-defense"]);
 /** Allowed difficulties per play, easiest first. */
@@ -106,7 +145,7 @@ const P_SAME_FAMILY_TODAY = 1e10 / 2; // still far above all lower tiers combine
 const P_SAME_GROUP_TODAY = 1e9;
 const P_LOW_QUALITY = 1e8;
 const P_LOW_QUALITY_PER_POINT = 1e6;
-const P_EXTRA_NON_PLAYER = 1e7 / 2;
+const P_ANSWER_TYPE_FULL = 1e7 / 2;
 const P_CATEGORY = 1e6 / 2;
 const P_GROUP_RECENT = 2.5e5;
 const P_OPENER = 1e5;
@@ -122,6 +161,7 @@ interface Candidate {
   family: number;
   group: number;
   category: number;
+  type: number;
 }
 
 /** Day number meaning "never used". */
@@ -161,6 +201,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
   const familyIds = new Map<string, number>();
   const groupIds = new Map<string, number>();
   const categoryIds = new Map<string, number>();
+  const typeIds = new Map<string, number>();
   const dense = (map: Map<string, number>, key: string) => {
     let v = map.get(key);
     if (v === undefined) map.set(key, (v = map.size));
@@ -173,6 +214,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     family: dense(familyIds, entry.family),
     group: dense(groupIds, FAMILY_GROUPS[entry.family] ?? entry.family),
     category: dense(categoryIds, entry.category),
+    type: dense(typeIds, entry.entityType),
   }));
   const candidateById = new Map(candidates.map((c) => [c.entry.id, c]));
   const byDifficulty = new Map<number, Candidate[]>();
@@ -191,6 +233,8 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
   const lastGroupDay = new Int32Array(groupIds.size).fill(NEVER);
   const groupCooldown = new Int32Array(groupIds.size);
   const openerExcluded = new Uint8Array(groupIds.size);
+  const typeLimit = new Int32Array(typeIds.size);
+  for (const [name, id] of typeIds) typeLimit[id] = MAX_PER_ANSWER_TYPE[name] ?? DEFAULT_MAX_PER_ANSWER_TYPE;
   for (const [name, id] of groupIds) {
     groupCooldown[id] = GROUP_COOLDOWN_DAYS[name] ?? 0;
     if (OPENER_EXCLUDED_GROUPS.has(name)) openerExcluded[id] = 1;
@@ -215,7 +259,8 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     families: Uint8Array;
     groups: Uint8Array;
     categories: Uint8Array;
-    hasNonPlayer: boolean;
+    /** Plays so far per answer type. */
+    types: Uint8Array;
     /** Two picks already share a category. */
     hasSharedCategory: boolean;
   }
@@ -224,14 +269,14 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     const families = new Uint8Array(familyIds.size);
     const groups = new Uint8Array(groupIds.size);
     const categories = new Uint8Array(categoryIds.size);
-    let hasNonPlayer = false;
+    const types = new Uint8Array(typeIds.size);
     let distinct = 0;
     for (const q of picks) {
       families[q.family] = 1;
       groups[q.group] = 1;
       if (!categories[q.category]) distinct++;
       categories[q.category] = 1;
-      if (q.entry.entityType !== "player") hasNonPlayer = true;
+      types[q.type]++;
     }
     return {
       day,
@@ -240,7 +285,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
       families,
       groups,
       categories,
-      hasNonPlayer,
+      types,
       hasSharedCategory: distinct < picks.length,
     };
   }
@@ -253,7 +298,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     if (ctx.families[c.family]) p += P_SAME_FAMILY_TODAY;
     else if (ctx.groups[c.group]) p += P_SAME_GROUP_TODAY;
     if (e.quality < DAILY_MIN_QUALITY) p += P_LOW_QUALITY + (DAILY_MIN_QUALITY - e.quality) * P_LOW_QUALITY_PER_POINT;
-    if (ctx.hasNonPlayer && e.entityType !== "player") p += P_EXTRA_NON_PLAYER;
+    if (ctx.types[c.type] >= typeLimit[c.type]) p += P_ANSWER_TYPE_FULL;
     // A day may share one category between two plays (>= 4 distinct of 5), not more.
     if (ctx.hasSharedCategory && ctx.categories[c.category]) p += P_CATEGORY;
     if (ctx.day - lastGroupDay[c.group] < groupCooldown[c.group]) p += P_GROUP_RECENT;

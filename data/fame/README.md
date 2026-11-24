@@ -33,6 +33,11 @@ his stats or Super Bowls. The pipeline turns these into the *playing fame* used 
 
 Search ordering (universe `fame`) keeps the whole-person `z`.
 
+Seasons and Super Bowls (answer types added later) have no file here: their `z` is a function of
+age (`pipeline/nflq/fame_table.py`, `season_z` / `super_bowl_z`), with a slope taken from the
+pageviews of a sample of season and Super Bowl articles. The twenty Super Bowl head coaches from
+before 1999 are in `pipeline/curated/legend_coaches.json`.
+
 ## Signals
 
 1. **Wikidata (SPARQL, bulk)**: players are mapped by Pro-Football-Reference id (P3561), then ESPN NFL id

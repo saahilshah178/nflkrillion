@@ -18,13 +18,14 @@ import sys
 from pathlib import Path
 from typing import Any, Callable
 
-from .core import CATEGORIES, DATA, ENTITY_TYPES, FIRST_COMPLETE_STATS_SEASON
+from .core import CATEGORIES, CURRENT_SEASON, DATA, ENTITY_TYPES, FIRST_COMPLETE_STATS_SEASON
 
 PLAYER_COLS = ["id", "name", "pos", "from", "to", "fame", "alt"]
 SIMPLE_COLS = ["id", "name", "sub", "fame", "alt"]
 ENTRY_KEYS = ["id", "shard", "family", "category", "entityType", "difficulty", "quality", "n"]
 QUESTION_KEYS = ["id", "prompt", "note", "family", "category", "entityType", "difficulty", "quality", "answers"]
-FILES = {"player": "players", "team": "teams", "coach": "coaches", "college": "colleges"}
+FILES = {"player": "players", "team": "teams", "coach": "coaches", "college": "colleges",
+         "season": "seasons", "superbowl": "superbowls"}
 QID = re.compile(r"[a-z0-9][a-z0-9:._-]*")
 
 
@@ -218,6 +219,23 @@ MEMBERSHIP: list[tuple[str, list[str], list[str]]] = [
     ("season-feat:pass-td:40", [PEYTON, BRADY, RODGERS], [WARNER]),
     ("season-playoff-teams:2007", ["NE", "NYG", "GB", "IND"], ["MIA"]),
     ("season-playoff-teams:2019", ["KC", "SF", "BAL"], ["PIT"]),
+    # team, season, Super Bowl and coach answers
+    ("sb-teams:won", ["NE", "PIT", "KC", "NYJ", "NO", "IND", "LV", "SEA"], ["MIN", "BUF", "CLE", "DET"]),
+    ("sb-teams:never-won", ["MIN", "BUF", "CLE", "DET", "JAX", "HOU", "CIN", "ATL", "CAR", "TEN", "LAC", "ARI"],
+     ["NE", "SEA", "NO"]),
+    ("sb-games:margin-3", ["sb-5", "sb-25", "sb-36", "sb-42", "sb-58"], ["sb-51", "sb-20", "sb-49"]),
+    ("sb-games:played:ne", ["sb-20", "sb-31", "sb-36", "sb-51", "sb-60"], ["sb-50", "sb-54"]),
+    ("sb-games:qb:19596", ["sb-36", "sb-42", "sb-55"], ["sb-20", "sb-31", "sb-60"]),
+    ("sb-seasons:played:ne", ["1985", "1996", "2001", "2007", "2016", "2025"], ["2000", "2019"]),
+    ("sb-coaches:won", ["bill-belichick", "vince-lombardi", "chuck-noll", "andy-reid", "mike-macdonald"],
+     ["bud-grant", "marv-levy", "dan-reeves", "kyle-shanahan"]),
+    ("team-playoff-seasons:ne", ["2001", "2018", "2025"], ["2000", "2002", "2008", "2020"]),
+    ("player-teams:23682", ["LA", "CIN", "BUF", "TEN", "HOU", "NYJ", "TB", "MIA", "WAS"], ["NE", "DAL"]),
+    ("draft-teams:pick1:since2000", ["CLE", "CIN", "HOU", "LA", "CAR", "JAX", "CHI"], ["NE", "PIT", "GB"]),
+    ("league-seasons:rush-yds:1800", ["2003", "2009", "2012", "2020", "2024"], ["2010", "2015"]),
+    ("draft-years:qb-1-2:since1980", ["1998", "2012", "2021", "2024"], ["2018", "2020"]),
+    ("player-seasons:pass-yds:4500:19596", ["2007", "2011", "2021"], ["2008", "2016"]),
+    ("qb-playoff-opponents:lost-to:19596", ["DEN", "NYG", "BAL", "NYJ", "PHI", "TEN", "LA", "DAL", "IND"], ["KC", "PIT"]),
 ]
 # (question id, top answer must be one of these): priors must put the household names first
 TOP_ANSWER: list[tuple[str, list[str]]] = [
@@ -233,6 +251,10 @@ EXACT: list[tuple[str, str]] = [
                                   "UNION SELECT away_fr FROM games WHERE season = 2015 AND game_type <> 'REG'"),
     ("season-feat:pass-td:40", "SELECT pid FROM stats_season WHERE pid IS NOT NULL AND passing_tds >= 40 "
                                f"AND season >= {FIRST_COMPLETE_STATS_SEASON}"),
+    ("draft-teams:pick1:since2000", "SELECT DISTINCT fr FROM draft WHERE pick = 1 AND season >= 2000"),
+    ("team-playoff-seasons:kc", "SELECT DISTINCT CAST(season AS VARCHAR) FROM games WHERE game_type <> 'REG' "
+                                f"AND season < {CURRENT_SEASON} AND 'KC' IN (home_fr, away_fr)"),
+    ("draft-years:qb-first:since1980", "SELECT CAST(season AS VARCHAR) FROM draft WHERE pick = 1 AND pos = 'QB'"),
 ]
 UNIVERSE_ROWS: list[tuple[str, str, list[Any]]] = [
     ("player", BRADY, ["Tom Brady", "QB", 2000, 2022]),
@@ -240,6 +262,11 @@ UNIVERSE_ROWS: list[tuple[str, str, list[Any]]] = [
     ("player", "36441", ["Kenneth Murray Jr."]),  # source has "Kenneth Murray, Jr."
     ("team", "NE", ["New England Patriots", "AFC East"]),
     ("team", "LV", ["Las Vegas Raiders", "AFC West"]),
+    ("season", "2016", ["2016", "2016 season · Super Bowl LI"]),
+    ("season", "1958", ["1958", "1958 season"]),
+    ("superbowl", "sb-51", ["Super Bowl LI", "Feb 5, 2017 · Patriots 34, Falcons 28 (OT)"]),
+    ("superbowl", "sb-50", ["Super Bowl 50", "Feb 7, 2016 · Broncos 24, Panthers 10"]),
+    ("coach", "vince-lombardi", ["Vince Lombardi", "Head coach, Super Bowls I, II (Packers)"]),
 ]
 
 
@@ -292,7 +319,7 @@ def validate(out: Path = DATA, ctx=None, use_db: bool = True, quiet: bool = Fals
     uni_dir = out / "universe"
     for kind, name in FILES.items():
         path = uni_dir / f"{name}.json"
-        if path.exists() or kind in ("player", "team"):
+        if path.exists() or kind in ("player", "team", "season", "superbowl"):
             universes[kind] = check_universe(path, kind, rep)
     versions = set()
     for name in FILES.values():

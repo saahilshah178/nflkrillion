@@ -5,7 +5,7 @@
     python -m nflq.build --out /tmp/golong    # write somewhere else (tests)
     python -m nflq.build --skip-broken        # drop a family that raises instead of failing
 
-Stages: universes (players + legends, teams, coaches, colleges, each with fame z) ->
+Stages: universes (players + legends, teams, coaches, colleges, seasons, Super Bowls, each with fame z) ->
 run families -> hard checks -> priors -> difficulty / quality -> duplicate ids (error) and
 identical answer sets (keep the better question) -> shards + manifest -> validation.
 
@@ -52,6 +52,7 @@ class Built:
     deep: int
     top_share: float
     answer_set: frozenset[str]
+    anchor: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -95,7 +96,7 @@ def build_question(d: QuestionDraft, u: Universe, anchor_z: float | None = None)
     answers = [[ids[k], ppm[k], str(d.answers[k].detail or "")] for k in order]
     shares = [ppm[k] / 1_000_000 for k in order]
     sh = ql.shape([zs[k] for k in order], [sal[k] for k in order], shares, anchor_z)
-    qual, reasons = ql.quality(int(d.base_quality), sh)
+    qual, reasons = ql.quality(int(d.base_quality), sh, small=d.entity_type in ql.SMALL_UNIVERSES)
     q = {
         "id": d.id,
         "prompt": d.prompt.strip(),
@@ -103,11 +104,11 @@ def build_question(d: QuestionDraft, u: Universe, anchor_z: float | None = None)
         "family": d.family,
         "category": d.category,
         "entityType": d.entity_type,
-        "difficulty": ql.difficulty(sh),
+        "difficulty": ql.difficulty(sh, d.entity_type),
         "quality": qual,
         "answers": answers,
     }
-    return Built(q, reasons, sh.famous, sh.deep, sh.top_share, frozenset(ids))
+    return Built(q, reasons, sh.famous, sh.deep, sh.top_share, frozenset(ids), d.anchor)
 
 
 # ---------------------------------------------------------------------------
@@ -323,10 +324,16 @@ def build(out: Path = DATA, only: list[str] | None = None, skip_broken: bool = F
         anchor_z = universes["player"].fame.get(d.anchor) if d.anchor is not None else None
         built.append(build_question(d, universes[d.entity_type], anchor_z))
 
-    # identical answer sets: keep the better question (quality, then id)
-    groups: dict[tuple[str, frozenset[str]], list[Built]] = defaultdict(list)
+    # identical answer sets: keep the better question (quality, then id). Among a few dozen teams,
+    # seasons or Super Bowls two unrelated questions can share an answer set by chance (two players
+    # with the same six big seasons), so there only questions of one family about the same anchor
+    # count as the same question.
+    groups: dict[tuple, list[Built]] = defaultdict(list)
     for b in built:
-        groups[(b.q["entityType"], b.answer_set)].append(b)
+        key: tuple = (b.q["entityType"], b.answer_set)
+        if b.q["entityType"] in ql.SMALL_UNIVERSES:
+            key += (b.q["family"], b.anchor)
+        groups[key].append(b)
     keep: list[Built] = []
     dropped: list[tuple[str, str]] = []
     for g in groups.values():

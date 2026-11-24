@@ -1,0 +1,25 @@
+{
+ "note": "Fame z (log10 of estimated annual English-Wikipedia pageviews, the scale of data/fame) for the Super Bowl head coaches who are not in the games table (it starts in 1999), so not in data/fame/coaches.csv. Set by hand, like the z of the players in legends.json: the per-article pageview API allowed about a dozen requests an hour when this was written (2026-11-24). George Allen is measured (57,905 views in the trailing 12 months, 67,978 a year since 2015-07: z 4.81); the others are estimates placed around the measured coaches of comparable standing (Mike Ditka 6.50, Bill Belichick 6.27, Mike Shanahan 5.66, Tony Dungy 5.60, Bill Cowher 5.59). A coach missing here falls back to fame_table.super_bowl_coach_z.",
+ "z": {
+  "john-madden": 6.4,
+  "vince-lombardi": 6.1,
+  "don-shula": 5.9,
+  "tom-landry": 5.8,
+  "bill-walsh": 5.8,
+  "chuck-noll": 5.6,
+  "barry-switzer": 5.5,
+  "marv-levy": 5.4,
+  "bud-grant": 5.4,
+  "tom-flores": 5.3,
+  "raymond-berry": 5.2,
+  "hank-stram": 5.2,
+  "forrest-gregg": 5.1,
+  "sam-wyche": 5.1,
+  "weeb-ewbank": 5.0,
+  "george-allen": 4.81,
+  "red-miller": 4.6,
+  "john-rauch": 4.5,
+  "don-mccafferty": 4.5,
+  "ray-malavasi": 4.4
+ }
+}

@@ -1,3 +1,23 @@
 {
-  "2026-11-21": ["curated:ap-mvp", "qb-started-for:cle", "td-from-qb:19596", "played-both:dal:phi", "long-field-goals:60"]
+ "2026-11-21": [
+  "curated:ap-mvp",
+  "qb-started-for:cle",
+  "td-from-qb:19596",
+  "played-both:dal:phi",
+  "long-field-goals:60"
+ ],
+ "2026-11-22": [
+  "team-td-pass:sf",
+  "top-picks:top10:1990s",
+  "sacked-qb:23662",
+  "td-to-receiver:22127",
+  "sb-roster:2015:den"
+ ],
+ "2026-11-23": [
+  "qb-playoffs:started",
+  "college-producers:top3:since2000",
+  "journeyman:qb:7",
+  "first-round-year:2021",
+  "game-feat:sacks:4"
+ ]
 }

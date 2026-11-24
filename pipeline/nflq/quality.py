@@ -27,6 +27,14 @@ Quality - base_quality from the family, then shape adjustments:
                  < 4.33 (fame < 55): -8 and capped at 69 (never a daily question)
     clamped to 0..100.
 
+Small universes (SMALL_UNIVERSES: teams, seasons, Super Bowls - at most a hundred possible
+answers, all of them known to a fan) are judged on their own scale, because a list of nine
+teams is a perfectly good question:
+    answers      5: -10   6-7: -5   8+: 0
+    deep cuts    D < 1: -8   D < 2: -4
+    the famous, concentration and anchor steps are unchanged.
+Super Bowl answers are one difficulty step harder: few fans know the games by number.
+
 Hard limits (the draft is dropped with a logged reason): empty prompt, fewer than 5 or more
 than 1,500 answers, duplicate answer ids, answer ids missing from the entity universe.
 """
@@ -39,6 +47,8 @@ MIN_ANSWERS = 5
 MAX_ANSWERS = 1500
 DAILY_MIN_QUALITY = 70
 SMALL_LIST = 12  # top-share penalty starts later for lists this small
+SMALL_UNIVERSES = frozenset({"team", "season", "superbowl"})
+HARDER_TYPES = frozenset({"superbowl"})
 
 # Anchor fame thresholds on the z scale (universe fame = 16.5 * (z - 1): 4.95 -> 65, 4.64 -> 60,
 # 4.33 -> 55). Around 4.3-4.6 sit Rod Coleman, Bernard Berrian, Jason Babin, Keenan McCardell;
@@ -90,16 +100,19 @@ def anchor_difficulty(anchor_z: float | None) -> int:
         2 if anchor_z < ANCHOR_Z_KNOWN else 1
 
 
-def difficulty(sh: Shape) -> int:
+def difficulty(sh: Shape, entity_type: str = "player") -> int:
     f = sh.famous
     d = 1 if f >= 8 else 2 if f >= 4 else 3 if f >= 2 else 4 if f >= 0.75 else 5
     if sh.n >= 200 and d > 1:
         d -= 1
+    if entity_type in HARDER_TYPES:
+        d = min(5, d + 1)
     return max(d, anchor_difficulty(sh.anchor_z))
 
 
-def quality(base: int, sh: Shape) -> tuple[int, list[str]]:
-    """Quality and the list of adjustments applied (for the build log)."""
+def quality(base: int, sh: Shape, small: bool = False) -> tuple[int, list[str]]:
+    """Quality and the list of adjustments applied (for the build log).
+    `small`: the answers come from a small universe (SMALL_UNIVERSES)."""
     q = float(base)
     why: list[str] = []
 
@@ -109,7 +122,12 @@ def quality(base: int, sh: Shape) -> tuple[int, list[str]]:
         why.append(f"{delta:+d} {reason}")
 
     n = sh.n
-    if n <= 7:
+    if small:
+        if n <= 5:
+            adj(-10, f"only {n} answers")
+        elif n <= 7:
+            adj(-5, f"only {n} answers")
+    elif n <= 7:
         adj(-15, f"only {n} answers")
     elif n <= 11:
         adj(-6, f"only {n} answers")
@@ -123,7 +141,12 @@ def quality(base: int, sh: Shape) -> tuple[int, list[str]]:
         adj(-8, f"famous {sh.famous:.1f}")
     elif sh.famous < 3:
         adj(-3, f"famous {sh.famous:.1f}")
-    if sh.deep < 2:
+    if small:
+        if sh.deep < 1:
+            adj(-8, f"deep {sh.deep}")
+        elif sh.deep < 2:
+            adj(-4, f"deep {sh.deep}")
+    elif sh.deep < 2:
         adj(-15, f"deep {sh.deep}")
     elif sh.deep < 4:
         adj(-7, f"deep {sh.deep}")

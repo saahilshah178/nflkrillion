@@ -233,6 +233,31 @@ def onfield_coach_z(games_coached: int, wins: int = 0) -> float:
     return round(min(Z_MAX, 3.5 + 0.85 * math.log10(1 + games_coached) + 0.25 * math.log10(1 + wins)), 3)
 
 
+def super_bowl_coach_z(games_coached: int, wins: int) -> float:
+    """Super Bowl head coaches from before 1999 without a z in curated/legend_coaches.json:
+    one loss -> 4.7, four wins in four trips -> 5.8."""
+    return round(min(6.0, 4.5 + 0.2 * games_coached + 0.15 * wins), 3)
+
+
+# Seasons and Super Bowls: how easily a fan recalls one, which falls with age. The slope is what
+# Wikipedia readership shows on a sample of articles pulled 2026-11-24 with the players' formula
+# (0.35 log10 trailing-12-month views + 0.65 log10 mean annual views since 2015-07):
+#   "<year> NFL season"  2007: 5.13   1999: 5.01   1988: 4.73                  about 0.02 z a year
+#   "Super Bowl <n>"     LV: 5.98  XXXIX: 5.81  XXV: 5.65  XIX: 5.34  XV: 5.21  XIII: 5.12
+#                                                                              about 0.02 z a game
+# Priors only see differences within a question, so the level is free; it is set where the
+# difficulty rating (quality.recall: z 6.5 = everyone has it, 5.0 = nobody does) reads sensibly:
+# every fan can place last season, few can place 1972.
+def season_z(season: int) -> float:
+    """The last full season 6.3, fading 0.02 a year to a floor of 5.0 (reached in the 1960s)."""
+    return round(max(5.0, 6.3 - 0.02 * max(0, CURRENT_SEASON - 1 - season)), 3)
+
+
+def super_bowl_z(games_ago: int) -> float:
+    """The latest Super Bowl 6.3, fading 0.02 a game to a floor of 5.1."""
+    return round(max(5.1, 6.3 - 0.02 * max(0, games_ago)), 3)
+
+
 def onfield_college_z(picks: int) -> float:
     """Colleges: 0 draft picks -> 3.8, 30 -> ~5.1, 250+ -> ~6.0."""
     return round(min(Z_MAX, 3.8 + 0.9 * math.log10(1 + picks)), 3)

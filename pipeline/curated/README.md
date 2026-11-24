@@ -26,6 +26,23 @@ The loader raises on any unresolved, ambiguous or duplicated person, and on a ma
 does not include the `year` hint (so a pre-1974 legend never silently resolves to a modern player
 with the same name, e.g. Mel Farr 1967 vs the 1989 Mel Farr).
 
+## Super Bowl table
+
+- `super_bowls.json`: all sixty Super Bowls (I-LX), one row each: number and numeral, date, season,
+  winner and loser (current-franchise code plus the team's name at the time), score, overtime,
+  stadium (name at the time and current name), city, metro area and state, MVP(s) with position, and
+  both head coaches. Parsed from three English-Wikipedia tables (see `source` in the file).
+  `nflq/superbowls.py` loads it; the `sb-*` families (`nflq/families/sb_history.py`) and the
+  season and Super Bowl universes are built on it.
+- `legend_coaches.json`: fame `z` for the twenty Super Bowl head coaches who are not in the games
+  table (set by hand; the file says how).
+- Checked by `pipeline/tests/test_superbowls.py`: against the games table for the 1999-2025 seasons
+  (date, teams, score, overtime, head coaches), against `lists/super-bowl-mvp.json` (every MVP,
+  game by game), and against the winning / losing quarterback lists (one starter each per game,
+  on the right team; 1999 onwards also against the play-by-play starters).
+
+When a season ends: add the new game to `super_bowls.json` (the build fails until it is there).
+
 ## Lists
 
 | id | answers | scope | verification |

@@ -16,10 +16,12 @@ from pathlib import Path
 from typing import Any
 
 from . import fame_table as fm
+from . import superbowls as sbm
 from .core import RAW, REPO, Ctx, display_names, norm_name
 from .teams import TEAMS
 
 LEGENDS_PATH = REPO / "pipeline" / "curated" / "legends.json"
+LEGEND_COACHES_PATH = REPO / "pipeline" / "curated" / "legend_coaches.json"
 PLAYER_COLS = ["id", "name", "pos", "from", "to", "fame", "alt"]
 SIMPLE_COLS = ["id", "name", "sub", "fame", "alt"]
 
@@ -241,8 +243,8 @@ def build_teams() -> Universe:
     return Universe("team", _sort_rows(rows, 3), table, {r[0]: r[1] for r in rows})
 
 
-def _simple(entity: str, entries: list[tuple], fallback: dict[str, float], csv_name: str) -> Universe:
-    web = fm.read_z_csv(fm.FAME_DIR / csv_name, "id")
+def _simple(entity: str, entries: list[tuple], fallback: dict[str, float], csv_name: str | None) -> Universe:
+    web = fm.read_z_csv(fm.FAME_DIR / csv_name, "id") if csv_name else {}
     table = fm.merge(web, fallback)
     rows, seen = [], set()
     for ident, name, sub, alts in entries:
@@ -272,6 +274,26 @@ def build_coaches(ctx: Ctx) -> Universe | None:
             if (r[side] or 0) > (r[other] or 0):
                 wins[cid] += 1
     fallback = {e[0]: fm.onfield_coach_z(games[e[0]], wins[e[0]]) for e in entries}
+    # Super Bowl head coaches from before the games table (Lombardi, Noll, Walsh ...): ids follow
+    # the same slug rule, so a coach in both sources (Vermeil, Parcells, Reeves) keeps his 1999+ row.
+    known = {e[0] for e in entries}
+    curated_z = json.loads(LEGEND_COACHES_PATH.read_text(encoding="utf-8"))["z"]
+    sb_games: Counter[str] = Counter()
+    sb_wins: Counter[str] = Counter()
+    for g in sbm.super_bowls():
+        sb_games[mod.coach_id(g.winner_coach)] += 1
+        sb_games[mod.coach_id(g.loser_coach)] += 1
+        sb_wins[mod.coach_id(g.winner_coach)] += 1
+    for cid, name, sub, alts in sbm.sb_coach_entries():
+        assert mod.coach_id(name) == cid, (cid, name)
+        if cid not in known:
+            entries.append((cid, name, sub, alts))
+            fallback[cid] = float(curated_z.get(cid, fm.super_bowl_coach_z(sb_games[cid], sb_wins[cid])))
+    # ... and a coach whose Super Bowls came before 1999 says so next to his 1999+ seasons
+    # ("Head coach, 1999 (NO); Super Bowl XX (Bears)").
+    early = sbm.sb_coach_entries(before=1999)
+    entries = [(cid, name, f"{sub}; {early[cid]}" if cid in known and cid in early else sub, alts)
+               for cid, name, sub, alts in entries]
     return _simple("coach", entries, fallback, "coaches.csv")
 
 
@@ -289,8 +311,22 @@ def build_colleges(ctx: Ctx) -> Universe | None:
     return _simple("college", entries, fallback, "colleges.csv")
 
 
+def build_seasons() -> Universe:
+    """Every NFL season as an answer ("2016"). Fame fades with age (fame_table.season_z)."""
+    entries = sbm.season_entries()
+    return _simple("season", entries, {e[0]: fm.season_z(int(e[0])) for e in entries}, None)
+
+
+def build_superbowls() -> Universe:
+    """Every Super Bowl as an answer ("Super Bowl LI"). Fame fades with age (fame_table.super_bowl_z)."""
+    last = sbm.super_bowls()[-1].n
+    return _simple("superbowl", sbm.superbowl_entries(),
+                   {g.id: fm.super_bowl_z(last - g.n) for g in sbm.super_bowls()}, None)
+
+
 def build_universes(ctx: Ctx) -> dict[str, Universe]:
-    out = {"player": build_players(ctx, load_legends()), "team": build_teams()}
+    out = {"player": build_players(ctx, load_legends()), "team": build_teams(),
+           "season": build_seasons(), "superbowl": build_superbowls()}
     for key, fn in (("coach", build_coaches), ("college", build_colleges)):
         u = fn(ctx)
         if u is None:
@@ -305,4 +341,5 @@ def universe_file(u: Universe, version: str) -> dict[str, Any]:
     return {"version": version, "cols": cols, "rows": u.rows}
 
 
-FILE_NAMES = {"player": "players", "team": "teams", "coach": "coaches", "college": "colleges"}
+FILE_NAMES = {"player": "players", "team": "teams", "coach": "coaches", "college": "colleges",
+              "season": "seasons", "superbowl": "superbowls"}

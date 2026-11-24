@@ -4,6 +4,7 @@ import {
   FAMILY_COOLDOWN_DAYS,
   FAMILY_GROUPS,
   GROUP_COOLDOWN_DAYS,
+  MAX_PER_ANSWER_TYPE,
   OPENER_EXCLUDED_GROUPS,
   OPENER_MIN_QUALITY,
   QUESTION_COOLDOWN_DAYS,
@@ -14,14 +15,41 @@ import { dateForDayIndex } from "./dates";
 import { hashString } from "./hash";
 import type { Category, EntityType, ManifestEntry } from "./types";
 
-const CATEGORIES: Category[] = ["draft", "stats", "teams", "connections", "college", "awards", "games", "coaches"];
+const CATEGORIES: Category[] = [
+  "draft",
+  "stats",
+  "teams",
+  "connections",
+  "college",
+  "awards",
+  "games",
+  "coaches",
+  "superbowl",
+];
+/** Answer type by family number: about half players, a fifth teams, the rest spread over the other kinds. */
+const TYPES: EntityType[] = [
+  "player",
+  "team",
+  "player",
+  "season",
+  "player",
+  "team",
+  "player",
+  "coach",
+  "player",
+  "superbowl",
+  "player",
+  "season",
+  "player",
+  "college",
+];
 
-/** Deterministic synthetic manifest: ~80 families, all categories, ~15% non-player. */
+/** Deterministic synthetic manifest: ~80 families, all categories, every answer type. */
 function syntheticManifest(count: number, idPrefix = "q", salt = ""): ManifestEntry[] {
   return Array.from({ length: count }, (_, i) => {
     const h = hashString(`${salt}${idPrefix}${i}`);
     const familyNo = h % 80;
-    const entityType: EntityType = familyNo % 7 === 0 ? (["team", "coach", "college"] as const)[familyNo % 3] : "player";
+    const entityType: EntityType = TYPES[familyNo % TYPES.length];
     return {
       id: `fam${familyNo}:${idPrefix}${i}`,
       shard: Math.floor(i / 120),
@@ -65,12 +93,17 @@ describe("daily selection on a 2,000-question bank", () => {
     }
   });
 
-  it("uses five families, at least four categories and at most one non-player question per day", () => {
+  it("uses five families, at least four categories and a mix of answer types per day", () => {
     for (const ids of days) {
       const qs = ids.map((id) => byId.get(id)!);
       expect(new Set(qs.map((q) => q.family)).size).toBe(5);
       expect(new Set(qs.map((q) => q.category)).size).toBeGreaterThanOrEqual(4);
-      expect(qs.filter((q) => q.entityType !== "player").length).toBeLessThanOrEqual(1);
+      const perType = new Map<string, number>();
+      for (const q of qs) perType.set(q.entityType, (perType.get(q.entityType) ?? 0) + 1);
+      for (const [type, n] of perType) expect(n).toBeLessThanOrEqual(MAX_PER_ANSWER_TYPE[type] ?? 1);
+      // never more than two "name a player" plays, so at least three kinds of answer
+      expect(perType.get("player") ?? 0).toBeLessThanOrEqual(2);
+      expect(perType.size).toBeGreaterThanOrEqual(3);
     }
   });
 

@@ -3,7 +3,8 @@
 Offline Python that turns nflverse data plus web-fame signals into the files the game serves:
 
 ```
-data/universe/players.json  teams.json  coaches.json  colleges.json   (search universe)
+data/universe/players.json  teams.json  coaches.json  colleges.json
+              seasons.json  superbowls.json                            (search universe)
 data/bank/manifest.json     data/bank/shards/<n>.json                  (question bank)
 ```
 
@@ -44,18 +45,33 @@ two drafts share a question id, or when validation fails. Nothing is written on 
    suffix ("Ted Ginn" -> "Ted Ginn Jr.") and the draft-table spelling when it differs ("Pat
    Johnson" was drafted as "Patrick Johnson"), unless that is a clearly more famous player's
    name. Rows are sorted by fame, then id.
+   Two more universes come from the curated Super Bowl table (`nflq/superbowls.py`,
+   `pipeline/curated/super_bowls.json`): **seasons** (id and name "2016", subtitle "2016 season ·
+   Super Bowl LI", every season from 1920) and **Super Bowls** (id "sb-51", name "Super Bowl LI",
+   subtitle "Feb 5, 2017 · Patriots 34, Falcons 28 (OT)", alternates "Super Bowl 51" and "2017
+   Super Bowl"). Answer search matches these two on the number alone (exact, never a prefix), so
+   the alternates are the ways to type one. The coach universe also gets every Super Bowl head
+   coach the games table does not know (Lombardi, Noll, Walsh ...), and a 1999+ coach whose
+   Super Bowls came earlier says so in his subtitle ("Head coach, 1999 (NO); Super Bowl XX (Bears)").
 3. **Fame** (`nflq/fame_table.py`): one `z` per entity on the scale log10(annual English Wikipedia
    pageviews). Taken from `data/fame/{players,teams,coaches,colleges}.csv` when the entity is
    there; otherwise an on-field estimate on the same scale (per entity, so a pid missing from the
    CSV falls back). `fame` (0-99, search ordering only) = `clamp(round(16.5 * (z - 1)), 0, 99)`,
    from the whole-person `z`. Players with a `z_field` in `players.csv` also get a playing fame
    `z_play` (below), which question priors, difficulty and quality use instead of `z`.
+   Seasons and Super Bowls fade with age (`fame_table.season_z`, `super_bowl_z`: the latest 6.3,
+   minus 0.02 a year / a game; the slope is what Wikipedia readership shows on a sample of
+   "<year> NFL season" and "Super Bowl <n>" articles, the level is set so the difficulty rating
+   reads sensibly). Super Bowl coaches from before 1999 take a hand-set `z` from
+   `pipeline/curated/legend_coaches.json`.
 4. **Families** (`nflq/families/*.py`) yield `QuestionDraft`s. See "Adding a family".
 5. **Hard checks** drop a draft with a logged reason: empty prompt, < 5 or > 1,500 answers,
    duplicate answer ids, ids missing from the universe of its entity type, an `anchor` that is not
    a player in the universe. Duplicate question
    ids across drafts are a build error. Drafts with identical answer sets (same entity type)
-   keep only the higher-quality one (ties: smaller id).
+   keep only the higher-quality one (ties: smaller id). Among teams, seasons and Super Bowls two
+   unrelated questions can share an answer set by chance (two players with the same six big
+   seasons), so there only drafts of the same family about the same anchor are merged.
 6. **Priors, difficulty, quality** (below), then **output**: answers sorted by prior descending
    (ties by id); shards are contiguous chunks of the sorted question ids, at most 140 per shard;
    compact JSON. `version` is a hash of the content and is shared by the bank and universe files;
@@ -75,6 +91,15 @@ two drafts share a question id, or when validation fails. Nothing is written on 
 Answer sets must be exactly right, so every prompt or note states the seasons its data covers
 (full rules in the `nflq/core.py` docstring):
 
+* Super Bowl history (families `sb-*`) is not limited by the database: it comes from the curated
+  table of all sixty games (winner, loser, score, date, site, MVP, head coaches), which
+  `tests/test_superbowls.py` checks against the games table for 1999 onwards and against the
+  curated MVP and starting-quarterback lists game by game. A franchise carries its history
+  (the Colts' win as Baltimore), "in the 1980s" means the game was played in that decade, and a
+  season answer is the NFL season (its Super Bowl is played early the next year); notes say so.
+* `games.csv` gets a final score hours before that game's play-by-play and weekly stats are
+  published. `core.build_db` leaves such a game out (and logs it), so every table describes the
+  same games and a note never claims a week the statistics do not fully cover.
 * `games` (schedule, scores, starting quarterbacks, coaches) is complete from 1999: questions
   built only on it say "since 1999".
 * `pbp`, `stats_week`, `stats_season` and `stats_post` miss three regular-season games
@@ -192,6 +217,7 @@ recall(a) = clamp((z_play - 5.0) / 1.5, 0, 1) * min(1, salience) ** 0.5
 F = sum of recall                                  # "famous answers"
 difficulty = 1 if F >= 8, 2 if F >= 4, 3 if F >= 2, 4 if F >= 0.75, else 5
              one step easier when there are 200+ answers
+             one step harder when the answers are Super Bowls (few fans know them by number)
              anchored questions at least: 4 if anchor z < 4.33, 3 if < 4.64, 2 if < 4.95
 ```
 
@@ -213,6 +239,15 @@ quality = base_quality
                                                               <= 12 answers: the -5 step starts at .45)
   anchor z:       < 4.95 -3 | < 4.64 -8 | < 4.33 -8 and capped at 69
   clamped to 0..100; daily games draw from quality >= 70
+```
+
+Small universes (teams, seasons, Super Bowls: at most a hundred possible answers, all known to a
+fan) are judged on their own scale, because nine teams is a full question, not a short list:
+
+```
+  answers:        5 -10 | 6-7 -5 | 8+ 0
+  deep cuts D:    < 1 -8 | < 2 -4
+  (famous, top share and anchor steps as above)
 ```
 
 D counts answers whose prior rarity is at least 0.9 (90% of the prior mass is strictly more
@@ -244,7 +279,10 @@ def gen(ctx: Ctx):
 * Question ids are permanent: never change what an id means, never reuse one. Team codes in
   ids are lowercase (`:dal`); player ids are pids.
 * Answer ids must exist in the universe of `entity_type` (player pid, team abbreviation, coach
-  slug, college slug) or the whole draft is rejected.
+  slug, college slug, season year "2016", Super Bowl id "sb-51") or the whole draft is rejected.
+  Questions do not have to ask for a player: `families/team_answers.py`, `season_answers.py` and
+  `sb_history.py` ask for teams, seasons, Super Bowls and coaches, and the daily game mixes the
+  answer types (`src/lib/daily.ts`, `MAX_PER_ANSWER_TYPE`).
 * Name teams as they were for the whole scope: `team_rosters.the_team` (2000+: "Washington"),
   `draft_picks.draft_team` (from 1980: "the Titans or Houston Oilers"), `membership.nick_then` /
   `full_then` / `code_then` for one season in details ("Redskins", "St. Louis Rams", "OAK").

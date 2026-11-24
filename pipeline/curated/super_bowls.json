@@ -1,0 +1,1633 @@
+{
+ "as_of": "Super Bowl LX (February 8, 2026)",
+ "source": "English Wikipedia, pulled 2026-11-24: 'List of Super Bowl champions' (game, date, season, teams, score, venue, city), 'Super Bowl Most Valuable Player' (MVP, position) and 'List of Super Bowl head coaches'.",
+ "fields": "winner / loser are current-franchise codes (nflq.teams); *_name is the team's name at the time; venue is the stadium's name at the time and stadium its current or last name; metro groups suburbs with their city (Pasadena and Inglewood with Los Angeles, Miami Gardens with Miami, Tempe and Glendale with Phoenix, Stanford and Santa Clara with the San Francisco Bay Area, Pontiac with Detroit, Arlington with Dallas, East Rutherford with New York, Paradise with Las Vegas). overtime: Super Bowls LI and LVIII are the only two decided in overtime.",
+ "verification": "Parsed from the three tables (60 games each). Cross-checked by tests/test_superbowls.py against the games table for the 1999-2025 seasons (date, teams, score, overtime, head coaches) and against curated/lists/super-bowl-mvp.json (every MVP, game by game).",
+ "games": [
+  {
+   "n": 1,
+   "numeral": "I",
+   "date": "1967-01-15",
+   "season": 1966,
+   "winner": "GB",
+   "winner_name": "Green Bay Packers",
+   "winner_pts": 35,
+   "loser": "KC",
+   "loser_name": "Kansas City Chiefs",
+   "loser_pts": 10,
+   "overtime": false,
+   "winner_conf": "NFL",
+   "venue": "Los Angeles Memorial Coliseum",
+   "stadium": "Los Angeles Memorial Coliseum",
+   "city": "Los Angeles, California",
+   "metro": "Los Angeles",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Bart Starr",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Vince Lombardi",
+   "loser_coach": "Hank Stram"
+  },
+  {
+   "n": 2,
+   "numeral": "II",
+   "date": "1968-01-14",
+   "season": 1967,
+   "winner": "GB",
+   "winner_name": "Green Bay Packers",
+   "winner_pts": 33,
+   "loser": "LV",
+   "loser_name": "Oakland Raiders",
+   "loser_pts": 14,
+   "overtime": false,
+   "winner_conf": "NFL",
+   "venue": "Miami Orange Bowl",
+   "stadium": "Miami Orange Bowl",
+   "city": "Miami, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Bart Starr",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Vince Lombardi",
+   "loser_coach": "John Rauch"
+  },
+  {
+   "n": 3,
+   "numeral": "III",
+   "date": "1969-01-12",
+   "season": 1968,
+   "winner": "NYJ",
+   "winner_name": "New York Jets",
+   "winner_pts": 16,
+   "loser": "IND",
+   "loser_name": "Baltimore Colts",
+   "loser_pts": 7,
+   "overtime": false,
+   "winner_conf": "AFL",
+   "venue": "Miami Orange Bowl",
+   "stadium": "Miami Orange Bowl",
+   "city": "Miami, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Joe Namath",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Weeb Ewbank",
+   "loser_coach": "Don Shula"
+  },
+  {
+   "n": 4,
+   "numeral": "IV",
+   "date": "1970-01-11",
+   "season": 1969,
+   "winner": "KC",
+   "winner_name": "Kansas City Chiefs",
+   "winner_pts": 23,
+   "loser": "MIN",
+   "loser_name": "Minnesota Vikings",
+   "loser_pts": 7,
+   "overtime": false,
+   "winner_conf": "AFL",
+   "venue": "Tulane Stadium",
+   "stadium": "Tulane Stadium",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Len Dawson",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Hank Stram",
+   "loser_coach": "Bud Grant"
+  },
+  {
+   "n": 5,
+   "numeral": "V",
+   "date": "1971-01-17",
+   "season": 1970,
+   "winner": "IND",
+   "winner_name": "Baltimore Colts",
+   "winner_pts": 16,
+   "loser": "DAL",
+   "loser_name": "Dallas Cowboys",
+   "loser_pts": 13,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Miami Orange Bowl",
+   "stadium": "Miami Orange Bowl",
+   "city": "Miami, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Chuck Howley",
+     "pos": "LB",
+     "losing_team": true
+    }
+   ],
+   "winner_coach": "Don McCafferty",
+   "loser_coach": "Tom Landry"
+  },
+  {
+   "n": 6,
+   "numeral": "VI",
+   "date": "1972-01-16",
+   "season": 1971,
+   "winner": "DAL",
+   "winner_name": "Dallas Cowboys",
+   "winner_pts": 24,
+   "loser": "MIA",
+   "loser_name": "Miami Dolphins",
+   "loser_pts": 3,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Tulane Stadium",
+   "stadium": "Tulane Stadium",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Roger Staubach",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Tom Landry",
+   "loser_coach": "Don Shula"
+  },
+  {
+   "n": 7,
+   "numeral": "VII",
+   "date": "1973-01-14",
+   "season": 1972,
+   "winner": "MIA",
+   "winner_name": "Miami Dolphins",
+   "winner_pts": 14,
+   "loser": "WAS",
+   "loser_name": "Washington Redskins",
+   "loser_pts": 7,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Los Angeles Memorial Coliseum",
+   "stadium": "Los Angeles Memorial Coliseum",
+   "city": "Los Angeles, California",
+   "metro": "Los Angeles",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Jake Scott",
+     "pos": "S"
+    }
+   ],
+   "winner_coach": "Don Shula",
+   "loser_coach": "George Allen"
+  },
+  {
+   "n": 8,
+   "numeral": "VIII",
+   "date": "1974-01-13",
+   "season": 1973,
+   "winner": "MIA",
+   "winner_name": "Miami Dolphins",
+   "winner_pts": 24,
+   "loser": "MIN",
+   "loser_name": "Minnesota Vikings",
+   "loser_pts": 7,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Rice Stadium",
+   "stadium": "Rice Stadium",
+   "city": "Houston, Texas",
+   "metro": "Houston",
+   "state": "Texas",
+   "mvp": [
+    {
+     "name": "Larry Csonka",
+     "pos": "RB"
+    }
+   ],
+   "winner_coach": "Don Shula",
+   "loser_coach": "Bud Grant"
+  },
+  {
+   "n": 9,
+   "numeral": "IX",
+   "date": "1975-01-12",
+   "season": 1974,
+   "winner": "PIT",
+   "winner_name": "Pittsburgh Steelers",
+   "winner_pts": 16,
+   "loser": "MIN",
+   "loser_name": "Minnesota Vikings",
+   "loser_pts": 6,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Tulane Stadium",
+   "stadium": "Tulane Stadium",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Franco Harris",
+     "pos": "RB"
+    }
+   ],
+   "winner_coach": "Chuck Noll",
+   "loser_coach": "Bud Grant"
+  },
+  {
+   "n": 10,
+   "numeral": "X",
+   "date": "1976-01-18",
+   "season": 1975,
+   "winner": "PIT",
+   "winner_name": "Pittsburgh Steelers",
+   "winner_pts": 21,
+   "loser": "DAL",
+   "loser_name": "Dallas Cowboys",
+   "loser_pts": 17,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Miami Orange Bowl",
+   "stadium": "Miami Orange Bowl",
+   "city": "Miami, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Lynn Swann",
+     "pos": "WR"
+    }
+   ],
+   "winner_coach": "Chuck Noll",
+   "loser_coach": "Tom Landry"
+  },
+  {
+   "n": 11,
+   "numeral": "XI",
+   "date": "1977-01-09",
+   "season": 1976,
+   "winner": "LV",
+   "winner_name": "Oakland Raiders",
+   "winner_pts": 32,
+   "loser": "MIN",
+   "loser_name": "Minnesota Vikings",
+   "loser_pts": 14,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Rose Bowl",
+   "stadium": "Rose Bowl",
+   "city": "Pasadena, California",
+   "metro": "Los Angeles",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Fred Biletnikoff",
+     "pos": "WR"
+    }
+   ],
+   "winner_coach": "John Madden",
+   "loser_coach": "Bud Grant"
+  },
+  {
+   "n": 12,
+   "numeral": "XII",
+   "date": "1978-01-15",
+   "season": 1977,
+   "winner": "DAL",
+   "winner_name": "Dallas Cowboys",
+   "winner_pts": 27,
+   "loser": "DEN",
+   "loser_name": "Denver Broncos",
+   "loser_pts": 10,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Louisiana Superdome",
+   "stadium": "Louisiana Superdome",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Harvey Martin",
+     "pos": "DE"
+    },
+    {
+     "name": "Randy White",
+     "pos": "DT"
+    }
+   ],
+   "winner_coach": "Tom Landry",
+   "loser_coach": "Red Miller"
+  },
+  {
+   "n": 13,
+   "numeral": "XIII",
+   "date": "1979-01-21",
+   "season": 1978,
+   "winner": "PIT",
+   "winner_name": "Pittsburgh Steelers",
+   "winner_pts": 35,
+   "loser": "DAL",
+   "loser_name": "Dallas Cowboys",
+   "loser_pts": 31,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Miami Orange Bowl",
+   "stadium": "Miami Orange Bowl",
+   "city": "Miami, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Terry Bradshaw",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Chuck Noll",
+   "loser_coach": "Tom Landry"
+  },
+  {
+   "n": 14,
+   "numeral": "XIV",
+   "date": "1980-01-20",
+   "season": 1979,
+   "winner": "PIT",
+   "winner_name": "Pittsburgh Steelers",
+   "winner_pts": 31,
+   "loser": "LA",
+   "loser_name": "Los Angeles Rams",
+   "loser_pts": 19,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Rose Bowl",
+   "stadium": "Rose Bowl",
+   "city": "Pasadena, California",
+   "metro": "Los Angeles",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Terry Bradshaw",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Chuck Noll",
+   "loser_coach": "Ray Malavasi"
+  },
+  {
+   "n": 15,
+   "numeral": "XV",
+   "date": "1981-01-25",
+   "season": 1980,
+   "winner": "LV",
+   "winner_name": "Oakland Raiders",
+   "winner_pts": 27,
+   "loser": "PHI",
+   "loser_name": "Philadelphia Eagles",
+   "loser_pts": 10,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Louisiana Superdome",
+   "stadium": "Louisiana Superdome",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Jim Plunkett",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Tom Flores",
+   "loser_coach": "Dick Vermeil"
+  },
+  {
+   "n": 16,
+   "numeral": "XVI",
+   "date": "1982-01-24",
+   "season": 1981,
+   "winner": "SF",
+   "winner_name": "San Francisco 49ers",
+   "winner_pts": 26,
+   "loser": "CIN",
+   "loser_name": "Cincinnati Bengals",
+   "loser_pts": 21,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Pontiac Silverdome",
+   "stadium": "Pontiac Silverdome",
+   "city": "Pontiac, Michigan",
+   "metro": "Detroit",
+   "state": "Michigan",
+   "mvp": [
+    {
+     "name": "Joe Montana",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Bill Walsh",
+   "loser_coach": "Forrest Gregg"
+  },
+  {
+   "n": 17,
+   "numeral": "XVII",
+   "date": "1983-01-30",
+   "season": 1982,
+   "winner": "WAS",
+   "winner_name": "Washington Redskins",
+   "winner_pts": 27,
+   "loser": "MIA",
+   "loser_name": "Miami Dolphins",
+   "loser_pts": 17,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Rose Bowl",
+   "stadium": "Rose Bowl",
+   "city": "Pasadena, California",
+   "metro": "Los Angeles",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "John Riggins",
+     "pos": "RB"
+    }
+   ],
+   "winner_coach": "Joe Gibbs",
+   "loser_coach": "Don Shula"
+  },
+  {
+   "n": 18,
+   "numeral": "XVIII",
+   "date": "1984-01-22",
+   "season": 1983,
+   "winner": "LV",
+   "winner_name": "Los Angeles Raiders",
+   "winner_pts": 38,
+   "loser": "WAS",
+   "loser_name": "Washington Redskins",
+   "loser_pts": 9,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Tampa Stadium",
+   "stadium": "Tampa Stadium",
+   "city": "Tampa, Florida",
+   "metro": "Tampa",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Marcus Allen",
+     "pos": "RB"
+    }
+   ],
+   "winner_coach": "Tom Flores",
+   "loser_coach": "Joe Gibbs"
+  },
+  {
+   "n": 19,
+   "numeral": "XIX",
+   "date": "1985-01-20",
+   "season": 1984,
+   "winner": "SF",
+   "winner_name": "San Francisco 49ers",
+   "winner_pts": 38,
+   "loser": "MIA",
+   "loser_name": "Miami Dolphins",
+   "loser_pts": 16,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Stanford Stadium",
+   "stadium": "Stanford Stadium",
+   "city": "Stanford, California",
+   "metro": "San Francisco Bay Area",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Joe Montana",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Bill Walsh",
+   "loser_coach": "Don Shula"
+  },
+  {
+   "n": 20,
+   "numeral": "XX",
+   "date": "1986-01-26",
+   "season": 1985,
+   "winner": "CHI",
+   "winner_name": "Chicago Bears",
+   "winner_pts": 46,
+   "loser": "NE",
+   "loser_name": "New England Patriots",
+   "loser_pts": 10,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Louisiana Superdome",
+   "stadium": "Louisiana Superdome",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Richard Dent",
+     "pos": "DE"
+    }
+   ],
+   "winner_coach": "Mike Ditka",
+   "loser_coach": "Raymond Berry"
+  },
+  {
+   "n": 21,
+   "numeral": "XXI",
+   "date": "1987-01-25",
+   "season": 1986,
+   "winner": "NYG",
+   "winner_name": "New York Giants",
+   "winner_pts": 39,
+   "loser": "DEN",
+   "loser_name": "Denver Broncos",
+   "loser_pts": 20,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Rose Bowl",
+   "stadium": "Rose Bowl",
+   "city": "Pasadena, California",
+   "metro": "Los Angeles",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Phil Simms",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Bill Parcells",
+   "loser_coach": "Dan Reeves"
+  },
+  {
+   "n": 22,
+   "numeral": "XXII",
+   "date": "1988-01-31",
+   "season": 1987,
+   "winner": "WAS",
+   "winner_name": "Washington Redskins",
+   "winner_pts": 42,
+   "loser": "DEN",
+   "loser_name": "Denver Broncos",
+   "loser_pts": 10,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "San Diego–Jack Murphy Stadium",
+   "stadium": "Qualcomm Stadium",
+   "city": "San Diego, California",
+   "metro": "San Diego",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Doug Williams",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Joe Gibbs",
+   "loser_coach": "Dan Reeves"
+  },
+  {
+   "n": 23,
+   "numeral": "XXIII",
+   "date": "1989-01-22",
+   "season": 1988,
+   "winner": "SF",
+   "winner_name": "San Francisco 49ers",
+   "winner_pts": 20,
+   "loser": "CIN",
+   "loser_name": "Cincinnati Bengals",
+   "loser_pts": 16,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Joe Robbie Stadium",
+   "stadium": "Hard Rock Stadium",
+   "city": "Miami, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Jerry Rice",
+     "pos": "WR"
+    }
+   ],
+   "winner_coach": "Bill Walsh",
+   "loser_coach": "Sam Wyche"
+  },
+  {
+   "n": 24,
+   "numeral": "XXIV",
+   "date": "1990-01-28",
+   "season": 1989,
+   "winner": "SF",
+   "winner_name": "San Francisco 49ers",
+   "winner_pts": 55,
+   "loser": "DEN",
+   "loser_name": "Denver Broncos",
+   "loser_pts": 10,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Louisiana Superdome",
+   "stadium": "Louisiana Superdome",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Joe Montana",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "George Seifert",
+   "loser_coach": "Dan Reeves"
+  },
+  {
+   "n": 25,
+   "numeral": "XXV",
+   "date": "1991-01-27",
+   "season": 1990,
+   "winner": "NYG",
+   "winner_name": "New York Giants",
+   "winner_pts": 20,
+   "loser": "BUF",
+   "loser_name": "Buffalo Bills",
+   "loser_pts": 19,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Tampa Stadium",
+   "stadium": "Tampa Stadium",
+   "city": "Tampa, Florida",
+   "metro": "Tampa",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Ottis Anderson",
+     "pos": "RB"
+    }
+   ],
+   "winner_coach": "Bill Parcells",
+   "loser_coach": "Marv Levy"
+  },
+  {
+   "n": 26,
+   "numeral": "XXVI",
+   "date": "1992-01-26",
+   "season": 1991,
+   "winner": "WAS",
+   "winner_name": "Washington Redskins",
+   "winner_pts": 37,
+   "loser": "BUF",
+   "loser_name": "Buffalo Bills",
+   "loser_pts": 24,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Metrodome",
+   "stadium": "Metrodome",
+   "city": "Minneapolis, Minnesota",
+   "metro": "Minneapolis",
+   "state": "Minnesota",
+   "mvp": [
+    {
+     "name": "Mark Rypien",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Joe Gibbs",
+   "loser_coach": "Marv Levy"
+  },
+  {
+   "n": 27,
+   "numeral": "XXVII",
+   "date": "1993-01-31",
+   "season": 1992,
+   "winner": "DAL",
+   "winner_name": "Dallas Cowboys",
+   "winner_pts": 52,
+   "loser": "BUF",
+   "loser_name": "Buffalo Bills",
+   "loser_pts": 17,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Rose Bowl",
+   "stadium": "Rose Bowl",
+   "city": "Pasadena, California",
+   "metro": "Los Angeles",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Troy Aikman",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Jimmy Johnson",
+   "loser_coach": "Marv Levy"
+  },
+  {
+   "n": 28,
+   "numeral": "XXVIII",
+   "date": "1994-01-30",
+   "season": 1993,
+   "winner": "DAL",
+   "winner_name": "Dallas Cowboys",
+   "winner_pts": 30,
+   "loser": "BUF",
+   "loser_name": "Buffalo Bills",
+   "loser_pts": 13,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Georgia Dome",
+   "stadium": "Georgia Dome",
+   "city": "Atlanta, Georgia",
+   "metro": "Atlanta",
+   "state": "Georgia",
+   "mvp": [
+    {
+     "name": "Emmitt Smith",
+     "pos": "RB"
+    }
+   ],
+   "winner_coach": "Jimmy Johnson",
+   "loser_coach": "Marv Levy"
+  },
+  {
+   "n": 29,
+   "numeral": "XXIX",
+   "date": "1995-01-29",
+   "season": 1994,
+   "winner": "SF",
+   "winner_name": "San Francisco 49ers",
+   "winner_pts": 49,
+   "loser": "LAC",
+   "loser_name": "San Diego Chargers",
+   "loser_pts": 26,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Joe Robbie Stadium",
+   "stadium": "Hard Rock Stadium",
+   "city": "Miami, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Steve Young",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "George Seifert",
+   "loser_coach": "Bobby Ross"
+  },
+  {
+   "n": 30,
+   "numeral": "XXX",
+   "date": "1996-01-28",
+   "season": 1995,
+   "winner": "DAL",
+   "winner_name": "Dallas Cowboys",
+   "winner_pts": 27,
+   "loser": "PIT",
+   "loser_name": "Pittsburgh Steelers",
+   "loser_pts": 17,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Sun Devil Stadium",
+   "stadium": "Sun Devil Stadium",
+   "city": "Tempe, Arizona",
+   "metro": "Phoenix",
+   "state": "Arizona",
+   "mvp": [
+    {
+     "name": "Larry Brown",
+     "pos": "CB"
+    }
+   ],
+   "winner_coach": "Barry Switzer",
+   "loser_coach": "Bill Cowher"
+  },
+  {
+   "n": 31,
+   "numeral": "XXXI",
+   "date": "1997-01-26",
+   "season": 1996,
+   "winner": "GB",
+   "winner_name": "Green Bay Packers",
+   "winner_pts": 35,
+   "loser": "NE",
+   "loser_name": "New England Patriots",
+   "loser_pts": 21,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Louisiana Superdome",
+   "stadium": "Louisiana Superdome",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Desmond Howard",
+     "pos": "KR"
+    }
+   ],
+   "winner_coach": "Mike Holmgren",
+   "loser_coach": "Bill Parcells"
+  },
+  {
+   "n": 32,
+   "numeral": "XXXII",
+   "date": "1998-01-25",
+   "season": 1997,
+   "winner": "DEN",
+   "winner_name": "Denver Broncos",
+   "winner_pts": 31,
+   "loser": "GB",
+   "loser_name": "Green Bay Packers",
+   "loser_pts": 24,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Qualcomm Stadium",
+   "stadium": "Qualcomm Stadium",
+   "city": "San Diego, California",
+   "metro": "San Diego",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Terrell Davis",
+     "pos": "RB"
+    }
+   ],
+   "winner_coach": "Mike Shanahan",
+   "loser_coach": "Mike Holmgren"
+  },
+  {
+   "n": 33,
+   "numeral": "XXXIII",
+   "date": "1999-01-31",
+   "season": 1998,
+   "winner": "DEN",
+   "winner_name": "Denver Broncos",
+   "winner_pts": 34,
+   "loser": "ATL",
+   "loser_name": "Atlanta Falcons",
+   "loser_pts": 19,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Pro Player Stadium",
+   "stadium": "Hard Rock Stadium",
+   "city": "Miami, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "John Elway",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Mike Shanahan",
+   "loser_coach": "Dan Reeves"
+  },
+  {
+   "n": 34,
+   "numeral": "XXXIV",
+   "date": "2000-01-30",
+   "season": 1999,
+   "winner": "LA",
+   "winner_name": "St. Louis Rams",
+   "winner_pts": 23,
+   "loser": "TEN",
+   "loser_name": "Tennessee Titans",
+   "loser_pts": 16,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Georgia Dome",
+   "stadium": "Georgia Dome",
+   "city": "Atlanta, Georgia",
+   "metro": "Atlanta",
+   "state": "Georgia",
+   "mvp": [
+    {
+     "name": "Kurt Warner",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Dick Vermeil",
+   "loser_coach": "Jeff Fisher"
+  },
+  {
+   "n": 35,
+   "numeral": "XXXV",
+   "date": "2001-01-28",
+   "season": 2000,
+   "winner": "BAL",
+   "winner_name": "Baltimore Ravens",
+   "winner_pts": 34,
+   "loser": "NYG",
+   "loser_name": "New York Giants",
+   "loser_pts": 7,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Raymond James Stadium",
+   "stadium": "Raymond James Stadium",
+   "city": "Tampa, Florida",
+   "metro": "Tampa",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Ray Lewis",
+     "pos": "LB"
+    }
+   ],
+   "winner_coach": "Brian Billick",
+   "loser_coach": "Jim Fassel"
+  },
+  {
+   "n": 36,
+   "numeral": "XXXVI",
+   "date": "2002-02-03",
+   "season": 2001,
+   "winner": "NE",
+   "winner_name": "New England Patriots",
+   "winner_pts": 20,
+   "loser": "LA",
+   "loser_name": "St. Louis Rams",
+   "loser_pts": 17,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Louisiana Superdome",
+   "stadium": "Louisiana Superdome",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Tom Brady",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Bill Belichick",
+   "loser_coach": "Mike Martz"
+  },
+  {
+   "n": 37,
+   "numeral": "XXXVII",
+   "date": "2003-01-26",
+   "season": 2002,
+   "winner": "TB",
+   "winner_name": "Tampa Bay Buccaneers",
+   "winner_pts": 48,
+   "loser": "LV",
+   "loser_name": "Oakland Raiders",
+   "loser_pts": 21,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Qualcomm Stadium",
+   "stadium": "Qualcomm Stadium",
+   "city": "San Diego, California",
+   "metro": "San Diego",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Dexter Jackson",
+     "pos": "S"
+    }
+   ],
+   "winner_coach": "Jon Gruden",
+   "loser_coach": "Bill Callahan"
+  },
+  {
+   "n": 38,
+   "numeral": "XXXVIII",
+   "date": "2004-02-01",
+   "season": 2003,
+   "winner": "NE",
+   "winner_name": "New England Patriots",
+   "winner_pts": 32,
+   "loser": "CAR",
+   "loser_name": "Carolina Panthers",
+   "loser_pts": 29,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Reliant Stadium",
+   "stadium": "NRG Stadium",
+   "city": "Houston, Texas",
+   "metro": "Houston",
+   "state": "Texas",
+   "mvp": [
+    {
+     "name": "Tom Brady",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Bill Belichick",
+   "loser_coach": "John Fox"
+  },
+  {
+   "n": 39,
+   "numeral": "XXXIX",
+   "date": "2005-02-06",
+   "season": 2004,
+   "winner": "NE",
+   "winner_name": "New England Patriots",
+   "winner_pts": 24,
+   "loser": "PHI",
+   "loser_name": "Philadelphia Eagles",
+   "loser_pts": 21,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Alltel Stadium",
+   "stadium": "Alltel Stadium",
+   "city": "Jacksonville, Florida",
+   "metro": "Jacksonville",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Deion Branch",
+     "pos": "WR"
+    }
+   ],
+   "winner_coach": "Bill Belichick",
+   "loser_coach": "Andy Reid"
+  },
+  {
+   "n": 40,
+   "numeral": "XL",
+   "date": "2006-02-05",
+   "season": 2005,
+   "winner": "PIT",
+   "winner_name": "Pittsburgh Steelers",
+   "winner_pts": 21,
+   "loser": "SEA",
+   "loser_name": "Seattle Seahawks",
+   "loser_pts": 10,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Ford Field",
+   "stadium": "Ford Field",
+   "city": "Detroit, Michigan",
+   "metro": "Detroit",
+   "state": "Michigan",
+   "mvp": [
+    {
+     "name": "Hines Ward",
+     "pos": "WR"
+    }
+   ],
+   "winner_coach": "Bill Cowher",
+   "loser_coach": "Mike Holmgren"
+  },
+  {
+   "n": 41,
+   "numeral": "XLI",
+   "date": "2007-02-04",
+   "season": 2006,
+   "winner": "IND",
+   "winner_name": "Indianapolis Colts",
+   "winner_pts": 29,
+   "loser": "CHI",
+   "loser_name": "Chicago Bears",
+   "loser_pts": 17,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Dolphin Stadium",
+   "stadium": "Hard Rock Stadium",
+   "city": "Miami Gardens, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Peyton Manning",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Tony Dungy",
+   "loser_coach": "Lovie Smith"
+  },
+  {
+   "n": 42,
+   "numeral": "XLII",
+   "date": "2008-02-03",
+   "season": 2007,
+   "winner": "NYG",
+   "winner_name": "New York Giants",
+   "winner_pts": 17,
+   "loser": "NE",
+   "loser_name": "New England Patriots",
+   "loser_pts": 14,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "University of Phoenix Stadium",
+   "stadium": "State Farm Stadium",
+   "city": "Glendale, Arizona",
+   "metro": "Phoenix",
+   "state": "Arizona",
+   "mvp": [
+    {
+     "name": "Eli Manning",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Tom Coughlin",
+   "loser_coach": "Bill Belichick"
+  },
+  {
+   "n": 43,
+   "numeral": "XLIII",
+   "date": "2009-02-01",
+   "season": 2008,
+   "winner": "PIT",
+   "winner_name": "Pittsburgh Steelers",
+   "winner_pts": 27,
+   "loser": "ARI",
+   "loser_name": "Arizona Cardinals",
+   "loser_pts": 23,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Raymond James Stadium",
+   "stadium": "Raymond James Stadium",
+   "city": "Tampa, Florida",
+   "metro": "Tampa",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Santonio Holmes",
+     "pos": "WR"
+    }
+   ],
+   "winner_coach": "Mike Tomlin",
+   "loser_coach": "Ken Whisenhunt"
+  },
+  {
+   "n": 44,
+   "numeral": "XLIV",
+   "date": "2010-02-07",
+   "season": 2009,
+   "winner": "NO",
+   "winner_name": "New Orleans Saints",
+   "winner_pts": 31,
+   "loser": "IND",
+   "loser_name": "Indianapolis Colts",
+   "loser_pts": 17,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Sun Life Stadium",
+   "stadium": "Hard Rock Stadium",
+   "city": "Miami Gardens, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Drew Brees",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Sean Payton",
+   "loser_coach": "Jim Caldwell"
+  },
+  {
+   "n": 45,
+   "numeral": "XLV",
+   "date": "2011-02-06",
+   "season": 2010,
+   "winner": "GB",
+   "winner_name": "Green Bay Packers",
+   "winner_pts": 31,
+   "loser": "PIT",
+   "loser_name": "Pittsburgh Steelers",
+   "loser_pts": 25,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Cowboys Stadium",
+   "stadium": "Cowboys Stadium",
+   "city": "Arlington, Texas",
+   "metro": "Dallas",
+   "state": "Texas",
+   "mvp": [
+    {
+     "name": "Aaron Rodgers",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Mike McCarthy",
+   "loser_coach": "Mike Tomlin"
+  },
+  {
+   "n": 46,
+   "numeral": "XLVI",
+   "date": "2012-02-05",
+   "season": 2011,
+   "winner": "NYG",
+   "winner_name": "New York Giants",
+   "winner_pts": 21,
+   "loser": "NE",
+   "loser_name": "New England Patriots",
+   "loser_pts": 17,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Lucas Oil Stadium",
+   "stadium": "Lucas Oil Stadium",
+   "city": "Indianapolis, Indiana",
+   "metro": "Indianapolis",
+   "state": "Indiana",
+   "mvp": [
+    {
+     "name": "Eli Manning",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Tom Coughlin",
+   "loser_coach": "Bill Belichick"
+  },
+  {
+   "n": 47,
+   "numeral": "XLVII",
+   "date": "2013-02-03",
+   "season": 2012,
+   "winner": "BAL",
+   "winner_name": "Baltimore Ravens",
+   "winner_pts": 34,
+   "loser": "SF",
+   "loser_name": "San Francisco 49ers",
+   "loser_pts": 31,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Mercedes-Benz Superdome",
+   "stadium": "Louisiana Superdome",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Joe Flacco",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "John Harbaugh",
+   "loser_coach": "Jim Harbaugh"
+  },
+  {
+   "n": 48,
+   "numeral": "XLVIII",
+   "date": "2014-02-02",
+   "season": 2013,
+   "winner": "SEA",
+   "winner_name": "Seattle Seahawks",
+   "winner_pts": 43,
+   "loser": "DEN",
+   "loser_name": "Denver Broncos",
+   "loser_pts": 8,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "MetLife Stadium",
+   "stadium": "MetLife Stadium",
+   "city": "East Rutherford, New Jersey",
+   "metro": "New York",
+   "state": "New Jersey",
+   "mvp": [
+    {
+     "name": "Malcolm Smith",
+     "pos": "LB"
+    }
+   ],
+   "winner_coach": "Pete Carroll",
+   "loser_coach": "John Fox"
+  },
+  {
+   "n": 49,
+   "numeral": "XLIX",
+   "date": "2015-02-01",
+   "season": 2014,
+   "winner": "NE",
+   "winner_name": "New England Patriots",
+   "winner_pts": 28,
+   "loser": "SEA",
+   "loser_name": "Seattle Seahawks",
+   "loser_pts": 24,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "University of Phoenix Stadium",
+   "stadium": "State Farm Stadium",
+   "city": "Glendale, Arizona",
+   "metro": "Phoenix",
+   "state": "Arizona",
+   "mvp": [
+    {
+     "name": "Tom Brady",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Bill Belichick",
+   "loser_coach": "Pete Carroll"
+  },
+  {
+   "n": 50,
+   "numeral": "50",
+   "date": "2016-02-07",
+   "season": 2015,
+   "winner": "DEN",
+   "winner_name": "Denver Broncos",
+   "winner_pts": 24,
+   "loser": "CAR",
+   "loser_name": "Carolina Panthers",
+   "loser_pts": 10,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Levi's Stadium",
+   "stadium": "Levi's Stadium",
+   "city": "Santa Clara, California",
+   "metro": "San Francisco Bay Area",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Von Miller",
+     "pos": "LB"
+    }
+   ],
+   "winner_coach": "Gary Kubiak",
+   "loser_coach": "Ron Rivera"
+  },
+  {
+   "n": 51,
+   "numeral": "LI",
+   "date": "2017-02-05",
+   "season": 2016,
+   "winner": "NE",
+   "winner_name": "New England Patriots",
+   "winner_pts": 34,
+   "loser": "ATL",
+   "loser_name": "Atlanta Falcons",
+   "loser_pts": 28,
+   "overtime": true,
+   "winner_conf": "AFC",
+   "venue": "NRG Stadium",
+   "stadium": "NRG Stadium",
+   "city": "Houston, Texas",
+   "metro": "Houston",
+   "state": "Texas",
+   "mvp": [
+    {
+     "name": "Tom Brady",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Bill Belichick",
+   "loser_coach": "Dan Quinn"
+  },
+  {
+   "n": 52,
+   "numeral": "LII",
+   "date": "2018-02-04",
+   "season": 2017,
+   "winner": "PHI",
+   "winner_name": "Philadelphia Eagles",
+   "winner_pts": 41,
+   "loser": "NE",
+   "loser_name": "New England Patriots",
+   "loser_pts": 33,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "U.S. Bank Stadium",
+   "stadium": "U.S. Bank Stadium",
+   "city": "Minneapolis, Minnesota",
+   "metro": "Minneapolis",
+   "state": "Minnesota",
+   "mvp": [
+    {
+     "name": "Nick Foles",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Doug Pederson",
+   "loser_coach": "Bill Belichick"
+  },
+  {
+   "n": 53,
+   "numeral": "LIII",
+   "date": "2019-02-03",
+   "season": 2018,
+   "winner": "NE",
+   "winner_name": "New England Patriots",
+   "winner_pts": 13,
+   "loser": "LA",
+   "loser_name": "Los Angeles Rams",
+   "loser_pts": 3,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Mercedes-Benz Stadium",
+   "stadium": "Mercedes-Benz Stadium",
+   "city": "Atlanta, Georgia",
+   "metro": "Atlanta",
+   "state": "Georgia",
+   "mvp": [
+    {
+     "name": "Julian Edelman",
+     "pos": "WR"
+    }
+   ],
+   "winner_coach": "Bill Belichick",
+   "loser_coach": "Sean McVay"
+  },
+  {
+   "n": 54,
+   "numeral": "LIV",
+   "date": "2020-02-02",
+   "season": 2019,
+   "winner": "KC",
+   "winner_name": "Kansas City Chiefs",
+   "winner_pts": 31,
+   "loser": "SF",
+   "loser_name": "San Francisco 49ers",
+   "loser_pts": 20,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "Hard Rock Stadium",
+   "stadium": "Hard Rock Stadium",
+   "city": "Miami Gardens, Florida",
+   "metro": "Miami",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Patrick Mahomes",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Andy Reid",
+   "loser_coach": "Kyle Shanahan"
+  },
+  {
+   "n": 55,
+   "numeral": "LV",
+   "date": "2021-02-07",
+   "season": 2020,
+   "winner": "TB",
+   "winner_name": "Tampa Bay Buccaneers",
+   "winner_pts": 31,
+   "loser": "KC",
+   "loser_name": "Kansas City Chiefs",
+   "loser_pts": 9,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Raymond James Stadium",
+   "stadium": "Raymond James Stadium",
+   "city": "Tampa, Florida",
+   "metro": "Tampa",
+   "state": "Florida",
+   "mvp": [
+    {
+     "name": "Tom Brady",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Bruce Arians",
+   "loser_coach": "Andy Reid"
+  },
+  {
+   "n": 56,
+   "numeral": "LVI",
+   "date": "2022-02-13",
+   "season": 2021,
+   "winner": "LA",
+   "winner_name": "Los Angeles Rams",
+   "winner_pts": 23,
+   "loser": "CIN",
+   "loser_name": "Cincinnati Bengals",
+   "loser_pts": 20,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "SoFi Stadium",
+   "stadium": "SoFi Stadium",
+   "city": "Inglewood, California",
+   "metro": "Los Angeles",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Cooper Kupp",
+     "pos": "WR"
+    }
+   ],
+   "winner_coach": "Sean McVay",
+   "loser_coach": "Zac Taylor"
+  },
+  {
+   "n": 57,
+   "numeral": "LVII",
+   "date": "2023-02-12",
+   "season": 2022,
+   "winner": "KC",
+   "winner_name": "Kansas City Chiefs",
+   "winner_pts": 38,
+   "loser": "PHI",
+   "loser_name": "Philadelphia Eagles",
+   "loser_pts": 35,
+   "overtime": false,
+   "winner_conf": "AFC",
+   "venue": "State Farm Stadium",
+   "stadium": "State Farm Stadium",
+   "city": "Glendale, Arizona",
+   "metro": "Phoenix",
+   "state": "Arizona",
+   "mvp": [
+    {
+     "name": "Patrick Mahomes",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Andy Reid",
+   "loser_coach": "Nick Sirianni"
+  },
+  {
+   "n": 58,
+   "numeral": "LVIII",
+   "date": "2024-02-11",
+   "season": 2023,
+   "winner": "KC",
+   "winner_name": "Kansas City Chiefs",
+   "winner_pts": 25,
+   "loser": "SF",
+   "loser_name": "San Francisco 49ers",
+   "loser_pts": 22,
+   "overtime": true,
+   "winner_conf": "AFC",
+   "venue": "Allegiant Stadium",
+   "stadium": "Allegiant Stadium",
+   "city": "Paradise, Nevada",
+   "metro": "Las Vegas",
+   "state": "Nevada",
+   "mvp": [
+    {
+     "name": "Patrick Mahomes",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Andy Reid",
+   "loser_coach": "Kyle Shanahan"
+  },
+  {
+   "n": 59,
+   "numeral": "LIX",
+   "date": "2025-02-09",
+   "season": 2024,
+   "winner": "PHI",
+   "winner_name": "Philadelphia Eagles",
+   "winner_pts": 40,
+   "loser": "KC",
+   "loser_name": "Kansas City Chiefs",
+   "loser_pts": 22,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Caesars Superdome",
+   "stadium": "Louisiana Superdome",
+   "city": "New Orleans, Louisiana",
+   "metro": "New Orleans",
+   "state": "Louisiana",
+   "mvp": [
+    {
+     "name": "Jalen Hurts",
+     "pos": "QB"
+    }
+   ],
+   "winner_coach": "Nick Sirianni",
+   "loser_coach": "Andy Reid"
+  },
+  {
+   "n": 60,
+   "numeral": "LX",
+   "date": "2026-02-08",
+   "season": 2025,
+   "winner": "SEA",
+   "winner_name": "Seattle Seahawks",
+   "winner_pts": 29,
+   "loser": "NE",
+   "loser_name": "New England Patriots",
+   "loser_pts": 13,
+   "overtime": false,
+   "winner_conf": "NFC",
+   "venue": "Levi's Stadium",
+   "stadium": "Levi's Stadium",
+   "city": "Santa Clara, California",
+   "metro": "San Francisco Bay Area",
+   "state": "California",
+   "mvp": [
+    {
+     "name": "Kenneth Walker III",
+     "pos": "RB"
+    }
+   ],
+   "winner_coach": "Mike Macdonald",
+   "loser_coach": "Mike Vrabel"
+  }
+ ]
+}

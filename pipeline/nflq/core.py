@@ -119,8 +119,10 @@ MISSING_STATS_GAMES = ("1999_01_BAL_STL", "2000_03_SD_KC", "2000_06_BUF_MIA")
 FIRST_COMPLETE_STATS_SEASON = 2001
 CURRENT_SEASON = 2026
 
-CATEGORIES = {"draft", "stats", "teams", "connections", "college", "awards", "games", "coaches"}
-ENTITY_TYPES = {"player", "team", "coach", "college"}
+CATEGORIES = {"draft", "stats", "teams", "connections", "college", "awards", "games", "coaches", "superbowl"}
+# What an answer can be. "season" is an NFL season ("2016"), "superbowl" one Super Bowl ("sb-51");
+# both universes come from nflq.superbowls.
+ENTITY_TYPES = {"player", "team", "coach", "college", "season", "superbowl"}
 
 PID_MACRO_SQL = (
     "CREATE OR REPLACE MACRO pid(g) AS CASE "
@@ -230,6 +232,17 @@ def build_db(force: bool = False) -> Path:
         FROM {_csv('games.csv')} g
         WHERE home_score IS NOT NULL
     """)
+    # games.csv gets a final score hours before the play-by-play and weekly stats of that game are
+    # published. Until then the game counts as not played, so every table describes the same games
+    # (otherwise a note would claim a week the statistics do not fully cover yet).
+    pending = con.execute(f"""
+        DELETE FROM games WHERE season = {CURRENT_SEASON} AND game_id NOT IN (
+            SELECT DISTINCT game_id FROM read_parquet('{RAW / f'play_by_play_{CURRENT_SEASON}.parquet'}'))
+        RETURNING game_id
+    """).fetchall()
+    if pending:
+        print(f"build_db: {len(pending)} finished game(s) without play-by-play yet, left out: "
+              + ", ".join(sorted(g for (g,) in pending)))
 
     con.execute(f"""
         CREATE TABLE stats_season AS
@@ -441,7 +454,8 @@ def connect() -> duckdb.DuckDBPyConnection:
 class Answer:
     """One accepted answer.
 
-    id        entity id: a player pid, a franchise abbreviation, a coach slug or a college slug
+    id        entity id: a player pid, a franchise abbreviation, a coach slug, a college slug,
+              a season year ("2016") or a Super Bowl id ("sb-51")
     detail    short proof shown after answering: "1,964 yds in 2012", "2011-2014", "Pick 199, 2000"
     salience  how strongly this answer is tied to THIS category, relative to the
               other answers (1.0 = neutral). The build multiplies the entity's
