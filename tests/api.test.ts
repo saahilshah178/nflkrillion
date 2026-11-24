@@ -10,6 +10,7 @@ import { POST as postAnswer } from "@/app/api/answer/route";
 import { GET as getDaily } from "@/app/api/daily/route";
 import { GET as getPractice } from "@/app/api/practice/route";
 import { GET as getStats } from "@/app/api/stats/route";
+import { acceptKeys, decodeAccept, isAcceptedKey } from "@/lib/accept";
 import { clearPromptCache } from "@/lib/api/daily-game";
 import { resetBankCache } from "@/lib/bank";
 import { MemoryStore, setStoreForTesting } from "@/lib/store";
@@ -22,6 +23,8 @@ import type {
   BankShardFile,
   DailyResponse,
   DayStatsResponse,
+  NotApplicableError,
+  PlayPrompt,
   PracticeResponse,
 } from "@/lib/types";
 
@@ -57,7 +60,7 @@ const daily = (query = "") => call<DailyResponse>(getDaily(new Request(`${BASE}/
 const practice = (query = "") => call<PracticeResponse>(getPractice(new Request(`${BASE}/api/practice${query}`)));
 const stats = (query = "") => call<DayStatsResponse>(getStats(new Request(`${BASE}/api/stats${query}`)));
 const answer = (body: Partial<AnswerRequest> | string, headers: Record<string, string> = {}) =>
-  call<AnswerResponse & ApiError>(
+  call<AnswerResponse & ApiError & Partial<NotApplicableError>>(
     postAnswer(
       new Request(`${BASE}/api/answer`, {
         method: "POST",
@@ -70,6 +73,40 @@ const answer = (body: Partial<AnswerRequest> | string, headers: Record<string, s
 /** The most common (by prior) accepted answer, and the rarest one. */
 const commonAnswer = (id: string) => QUESTIONS.get(id)!.answers[0][0];
 const rareAnswer = (id: string) => QUESTIONS.get(id)!.answers.at(-1)![0];
+
+const UNIVERSE_FILES = {
+  player: "players",
+  team: "teams",
+  coach: "coaches",
+  college: "colleges",
+  season: "seasons",
+  superbowl: "superbowls",
+} as const;
+/** [id, name] of every entity in a fixture universe. */
+function universeRows(type: keyof typeof UNIVERSE_FILES): [string, string][] {
+  const file = JSON.parse(readFileSync(path.join(FIXTURES, "universe", `${UNIVERSE_FILES[type]}.json`), "utf8")) as {
+    rows: [string, string, ...unknown[]][];
+  };
+  return file.rows.map((r) => [r[0], r[1]]);
+}
+/** An entity of the question's own type that is not one of its answers. */
+function wrongAnswer(id: string): { id: string; name: string } {
+  const q = QUESTIONS.get(id)!;
+  const accepted = new Set(q.answers.map((a) => a[0]));
+  const [entityId, name] = universeRows(q.entityType).find(([e]) => !accepted.has(e))!;
+  return { id: entityId, name };
+}
+
+/** The prompt's filter lets through exactly the question's answers (up to hash collisions, none in the fixtures). */
+function expectAcceptMatchesBank(play: PlayPrompt) {
+  const q = QUESTIONS.get(play.id)!;
+  const keys = decodeAccept(play.accept);
+  const answers = new Set(q.answers.map((a) => a[0]));
+  expect(keys.length).toBe(answers.size);
+  expect(Array.from(keys)).toEqual(Array.from(acceptKeys(q.id, answers)));
+  const passing = universeRows(q.entityType).filter(([e]) => isAcceptedKey(keys, q.id, e)).map(([e]) => e);
+  expect(new Set(passing)).toEqual(answers);
+}
 
 function useDataDir(dir: string) {
   process.env.GO_LONG_DATA_DIR = dir;
@@ -93,7 +130,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/daily", () => {
-  it("serves today's five prompts without answers", async () => {
+  it("serves today's five prompts without the answers, with a filter for the search box", async () => {
     const { status, body, raw } = await daily();
     expect(status).toBe(200);
     expect(body.date).toBe(TODAY);
@@ -103,10 +140,11 @@ describe("GET /api/daily", () => {
     expect(body.progress).toEqual([]);
     expect(body.summary).toBeNull();
     for (const play of body.plays) {
-      expect(Object.keys(play).sort()).toEqual(["category", "difficulty", "entityType", "id", "note", "prompt"]);
+      expect(Object.keys(play).sort()).toEqual(["accept", "category", "difficulty", "entityType", "id", "note", "prompt"]);
       expect(QUESTIONS.has(play.id)).toBe(true);
+      expectAcceptMatchesBank(play);
     }
-    // Nothing from any answer set, no priors, no details.
+    // No answer ids in the clear, no priors, no details.
     expect(raw).not.toMatch(/answers|prior|quality|family/);
     for (const play of body.plays) {
       for (const [id, , detail] of QUESTIONS.get(play.id)!.answers) {
@@ -185,18 +223,67 @@ describe("POST /api/answer (daily)", () => {
     expect(again.body.daily).toEqual({ playIndex: 0, totalYards: first.body.result.yards, done: false, summary: null });
   });
 
-  it("grades wrong answers, passes and timeouts as 0 yards", async () => {
+  it("refuses an answer that does not fit and leaves the play open", async () => {
     const playerId = newPlayer();
     const { plays } = (await daily()).body;
-    const wrong = await answer({ questionId: plays[0].id, entityId: "NE", mode: "daily", date: TODAY, playerId });
-    expect(wrong.body.result).toMatchObject({ valid: false, outcome: "answered", yards: 0, tier: "incomplete", share: 0 });
-    expect(wrong.body.result.answer).toEqual({ id: "NE", name: "New England Patriots", detail: "" });
-    // The reveal still shows the real answers after committing.
-    expect(wrong.body.result.reveal.top.length).toBeGreaterThan(0);
+    const q = plays[0].id;
+    const wrong = wrongAnswer(q);
+    const base = { questionId: q, mode: "daily" as const, date: TODAY, playerId };
 
-    const pass = await answer({ questionId: plays[1].id, entityId: null, mode: "daily", date: TODAY, playerId });
-    expect(pass.body.result).toMatchObject({ outcome: "pass", yards: 0, answer: null });
-    const timeout = await answer({ questionId: plays[2].id, entityId: null, outcome: "timeout", mode: "daily", date: TODAY, playerId });
+    const refused = await answer({ ...base, entityId: wrong.id });
+    expect(refused.status).toBe(422);
+    expect(refused.body).toEqual({
+      error: `${wrong.name} is not an applicable answer for this question.`,
+      code: "not-applicable",
+      entity: wrong,
+    });
+    // Nothing leaks with the refusal, and nothing was recorded: the play is still open.
+    expect(refused.raw).not.toMatch(/reveal|answers|prior/);
+    expect((await daily(`?playerId=${playerId}`)).body.progress).toEqual([null, null, null, null, null]);
+
+    // An id from another universe, or from none, has no name to show.
+    const foreign = plays[0].entityType === "team" ? "19596" : "NE";
+    for (const entityId of [foreign, "no-such-entity"]) {
+      const unknown = await answer({ ...base, entityId });
+      expect(unknown.status).toBe(422);
+      expect(unknown.body).toEqual({
+        error: "That is not an applicable answer for this question.",
+        code: "not-applicable",
+        entity: null,
+      });
+    }
+
+    // The same player can still answer, is graded as the first answer and is counted once.
+    const rare = rareAnswer(q);
+    const ok = await answer({ ...base, entityId: rare });
+    expect(ok.status).toBe(200);
+    expect(ok.body.result).toMatchObject({ valid: true, outcome: "answered", sampleSize: 0 });
+    expect(ok.body.daily).toMatchObject({ playIndex: 0, done: false });
+    const next = await answer({ ...base, entityId: rare, playerId: newPlayer() });
+    expect(next.body.result.sampleSize).toBe(1);
+
+    // Once the play is answered, a wrong id is still refused rather than replayed.
+    expect((await answer({ ...base, entityId: wrong.id })).status).toBe(422);
+    expect((await answer({ ...base, entityId: rare })).body.result).toEqual(ok.body.result);
+  });
+
+  it("refuses before checking the order of plays, without consuming anything", async () => {
+    const playerId = newPlayer();
+    const { plays } = (await daily()).body;
+    const ahead = await answer({ questionId: plays[3].id, entityId: wrongAnswer(plays[3].id).id, mode: "daily", date: TODAY, playerId });
+    expect(ahead.status).toBe(422);
+    expect((await daily(`?playerId=${playerId}`)).body.progress).toEqual([null, null, null, null, null]);
+  });
+
+  it("grades passes and timeouts as 0 yards", async () => {
+    const playerId = newPlayer();
+    const { plays } = (await daily()).body;
+    const pass = await answer({ questionId: plays[0].id, entityId: null, mode: "daily", date: TODAY, playerId });
+    expect(pass.status).toBe(200);
+    expect(pass.body.result).toMatchObject({ valid: false, outcome: "pass", yards: 0, tier: "incomplete", answer: null });
+    // The reveal shows the real answers once the play is over.
+    expect(pass.body.result.reveal.top.length).toBeGreaterThan(0);
+    const timeout = await answer({ questionId: plays[1].id, entityId: null, outcome: "timeout", mode: "daily", date: TODAY, playerId });
     expect(timeout.body.result).toMatchObject({ outcome: "timeout", yards: 0 });
     expect(timeout.body.daily!.totalYards).toBe(0);
   });
@@ -288,8 +375,10 @@ describe("practice", () => {
     const { status, body, raw } = await practice();
     expect(status).toBe(200);
     expect(body.clockSeconds).toBe(40);
-    expect(Object.keys(body.play).sort()).toEqual(["category", "difficulty", "entityType", "id", "note", "prompt"]);
+    expect(Object.keys(body.play).sort()).toEqual(["accept", "category", "difficulty", "entityType", "id", "note", "prompt"]);
     expect(raw).not.toMatch(/answers|prior/);
+    expectAcceptMatchesBank(body.play);
+    expect((await practice("?category=superbowl")).body.play).toMatchObject({ id: "sb-margin:3", entityType: "superbowl" });
 
     for (let i = 0; i < 10; i++) expect((await practice("?category=coaches")).body.play.id).toBe("head-coaches:CLE");
     const all = [...QUESTIONS.keys()];
@@ -311,12 +400,31 @@ describe("practice", () => {
     expect(res.body.daily).toBeUndefined();
     expect((await answer({ questionId: "no-such:question", entityId: null, mode: "practice", playerId: newPlayer() })).status).toBe(404);
   });
+
+  it("refuses a practice answer that does not fit and counts nothing", async () => {
+    const id = "sb-seasons:NE";
+    const playerId = newPlayer();
+    const refused = await answer({ questionId: id, entityId: "2015", mode: "practice", playerId });
+    expect(refused.status).toBe(422);
+    expect(refused.body).toEqual({
+      error: "2015 is not an applicable answer for this question.",
+      code: "not-applicable",
+      entity: { id: "2015", name: "2015" },
+    });
+    // Not marked as having answered: the same player's real answer is the first one counted.
+    const ok = await answer({ questionId: id, entityId: "2016", mode: "practice", playerId });
+    expect(ok.body.result).toMatchObject({ valid: true, sampleSize: 0, answer: { id: "2016", name: "2016" } });
+    expect((await answer({ questionId: id, entityId: "2016", mode: "practice", playerId: newPlayer() })).body.result.sampleSize).toBe(1);
+    // A pass is still a pass.
+    const pass = await answer({ questionId: id, entityId: null, mode: "practice", playerId: newPlayer() });
+    expect(pass.body.result).toMatchObject({ valid: false, outcome: "pass", yards: 0 });
+  });
 });
 
 describe("practice on a larger bank", () => {
   let dir: string;
   beforeAll(() => {
-    // 48 questions: the 8 fixtures cloned 6 times under new ids.
+    // 60 questions: the 10 fixtures cloned 6 times under new ids.
     dir = mkdtempSync(path.join(tmpdir(), "go-long-bank-"));
     cpSync(path.join(FIXTURES, "universe"), path.join(dir, "universe"), { recursive: true });
     mkdirSync(path.join(dir, "bank", "shards"), { recursive: true });

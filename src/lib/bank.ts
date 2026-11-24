@@ -11,13 +11,14 @@
  *  - shards one at a time, when a question in them is needed,
  *  - universe files one entity type at a time, as id -> { name, fame }.
  * A cold answer submission therefore reads the manifest, one shard and one
- * universe file.
+ * universe file (always the one of the question's own entity type).
  *
  * The files are bundled into the serverless functions through
  * `outputFileTracingIncludes` in next.config.ts.
  */
 import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
+import { encodeAccept } from "./accept";
 import type {
   BankManifestFile,
   BankQuestion,
@@ -54,10 +55,9 @@ const ENTITY_FILES: Record<EntityType, string> = {
   team: "teams.json",
   coach: "coaches.json",
   college: "colleges.json",
+  season: "seasons.json",
+  superbowl: "superbowls.json",
 };
-
-/** Lookup order when an id's type is unknown: smallest files first. */
-const LOOKUP_ORDER: EntityType[] = ["team", "coach", "college", "player"];
 
 interface BankCache {
   paths?: DataPaths;
@@ -155,6 +155,22 @@ export async function getQuestion(id: string): Promise<BankQuestion | null> {
   return question;
 }
 
+/** `PlayPrompt.accept` per question object: a question lives as long as its shard is cached. */
+const acceptCache = new WeakMap<BankQuestion, string>();
+
+/** The membership filter the browser gets for a question (lib/accept.ts). */
+export function acceptFilter(q: BankQuestion): string {
+  let accept = acceptCache.get(q);
+  if (accept === undefined) {
+    accept = encodeAccept(
+      q.id,
+      q.answers.map(([id]) => id),
+    );
+    acceptCache.set(q, accept);
+  }
+  return accept;
+}
+
 export function toPlayPrompt(q: BankQuestion): PlayPrompt {
   return {
     id: q.id,
@@ -163,6 +179,7 @@ export function toPlayPrompt(q: BankQuestion): PlayPrompt {
     category: q.category,
     entityType: q.entityType,
     difficulty: q.difficulty,
+    accept: acceptFilter(q),
   };
 }
 
@@ -182,18 +199,6 @@ export function getEntities(type: EntityType): Promise<Map<EntityId, EntityInfo>
     }
     return map;
   });
-}
-
-/**
- * Find an entity by id, looking in the expected type first. Other types are
- * only loaded when the id is not found there (a wrong answer of another type).
- */
-export async function findEntity(id: EntityId, preferred: EntityType): Promise<EntityInfo | null> {
-  for (const type of [preferred, ...LOOKUP_ORDER.filter((t) => t !== preferred)]) {
-    const hit = (await getEntities(type)).get(id);
-    if (hit) return hit;
-  }
-  return null;
 }
 
 /**

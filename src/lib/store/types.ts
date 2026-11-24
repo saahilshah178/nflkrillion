@@ -5,7 +5,12 @@ import type { AnswerResult } from "../types";
 export type CountKind =
   /** An accepted answer: counts toward share and N. */
   | "correct"
-  /** A wrong answer by a known entity id: recorded separately for analysis. */
+  /**
+   * A wrong answer by a known entity id: recorded separately for analysis.
+   * No longer written: POST /api/answer refuses an answer that does not fit the
+   * question before it reaches the store (lib/api/answer.ts). The stores still
+   * understand it, and counts written earlier stay where they are.
+   */
   | "wrong"
   /** Pass, timeout, or an unknown id: nothing is counted. */
   | "none";

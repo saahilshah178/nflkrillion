@@ -11,16 +11,18 @@
 // Entities
 // ---------------------------------------------------------------------------
 
-export type EntityType = "player" | "team" | "coach" | "college";
+export type EntityType = "player" | "team" | "coach" | "college" | "season" | "superbowl";
 
 /**
  * Stable entity id (stable across pipeline rebuilds; answer counts are keyed by it).
- *  - player:  nflverse gsis_id with the "00-00" prefix and leading zeros removed
- *             ("00-0019596" -> "19596"); legacy non-numeric ids are kept as-is ("BRA301078");
- *             curated pre-1974 legends use "x-<slug>".
- *  - team:    current franchise abbreviation ("NE", "LV", "LA", "LAC", ...)
- *  - coach:   slug of the full name ("bill-belichick")
- *  - college: slug of the canonical school name ("ohio-state")
+ *  - player:    nflverse gsis_id with the "00-00" prefix and leading zeros removed
+ *               ("00-0019596" -> "19596"); legacy non-numeric ids are kept as-is ("BRA301078");
+ *               curated pre-1974 legends use "x-<slug>".
+ *  - team:      current franchise abbreviation ("NE", "LV", "LA", "LAC", ...)
+ *  - coach:     slug of the full name ("bill-belichick")
+ *  - college:   slug of the canonical school name ("ohio-state")
+ *  - season:    the four-digit NFL season year ("2016")
+ *  - superbowl: "sb-<number>" ("sb-51" is Super Bowl LI)
  */
 export type EntityId = string;
 
@@ -38,7 +40,7 @@ export interface PlayerUniverseFile {
   rows: [EntityId, string, string, number, number, number, string[]][];
 }
 
-/** data/universe/{teams,coaches,colleges}.json */
+/** data/universe/{teams,coaches,colleges,seasons,superbowls}.json */
 export interface SimpleUniverseFile {
   version: string;
   cols: ["id", "name", "sub", "fame", "alt"];
@@ -46,6 +48,10 @@ export interface SimpleUniverseFile {
    * [id, display name, subtitle shown in suggestions, fame 0-99, alternate names]
    * e.g. ["NE", "New England Patriots", "AFC East", 80, ["Pats", "Boston Patriots"]]
    *      ["bill-belichick", "Bill Belichick", "Head coach 1991-2023", 95, []]
+   *      ["2016", "2016", "2016 season · Super Bowl LI", 60, []]
+   *      ["sb-51", "Super Bowl LI", "Feb 5, 2017 · Patriots 34, Falcons 28", 70, ["Super Bowl 51", "2017 Super Bowl"]]
+   * Seasons and Super Bowls are searched by exact number only (see client/search-core.ts):
+   * the name and every alternate name contribute their non-filler words as keys.
    */
   rows: [EntityId, string, string, number, string[]][];
 }
@@ -62,7 +68,8 @@ export type Category =
   | "college" // where players went to school
   | "awards" // MVPs, Hall of Fame, All-Pro, Super Bowl honors
   | "games" // starters, playoff and Super Bowl participants, results
-  | "coaches"; // head coaches
+  | "coaches" // head coaches
+  | "superbowl"; // the Super Bowls themselves: who played, where, how they ended
 
 /**
  * One accepted answer: [entity id, prior, detail].
@@ -121,8 +128,11 @@ export interface BankManifestFile {
 }
 
 // ---------------------------------------------------------------------------
-// HTTP API (server -> browser). Nothing here may leak answers before the
-// player has committed to one.
+// HTTP API (server -> browser). Before the player has committed to an answer
+// the browser gets no answer list, no priors (how common each answer is) and
+// no details. It does get a membership filter (`PlayPrompt.accept`), because
+// the answer search only offers entities that fit the question: so a player
+// can find out whether a given name fits, but not which answers are rare.
 // ---------------------------------------------------------------------------
 
 /** A question as the browser sees it before answering. */
@@ -133,6 +143,13 @@ export interface PlayPrompt {
   category: Category;
   entityType: EntityType;
   difficulty: 1 | 2 | 3 | 4 | 5;
+  /**
+   * Which entities fit the question, as salted hashes of the accepted answer
+   * ids: base64 of a little-endian Uint32Array of sorted, distinct
+   * `answerKey(question id, entity id)` values (see lib/accept.ts). Collisions
+   * are possible but rare; POST /api/answer has the final say.
+   */
+  accept: string;
 }
 
 /** GET /api/daily[?date=YYYY-MM-DD][&playerId=...] */
@@ -161,7 +178,11 @@ export interface PracticeResponse {
 /** POST /api/answer */
 export interface AnswerRequest {
   questionId: string;
-  /** Chosen entity, or null when the clock ran out / the player passed. */
+  /**
+   * Chosen entity, or null when the clock ran out / the player passed. An entity
+   * that is not an accepted answer is refused with a NotApplicableError (HTTP 422)
+   * and the play stays open.
+   */
   entityId: EntityId | null;
   /** Why entityId is null. */
   outcome?: "timeout" | "pass";
@@ -192,6 +213,11 @@ export interface RevealAnswer {
 
 export interface AnswerResult {
   questionId: string;
+  /**
+   * True for an accepted answer. False for a pass or a timeout, and for wrong
+   * answers stored before wrong answers stopped being accepted (those have
+   * outcome "answered" and 0 yards; they can still come back as progress).
+   */
   valid: boolean;
   outcome: "answered" | "timeout" | "pass";
   yards: number;
@@ -258,4 +284,16 @@ export interface DayStatsResponse {
 
 export interface ApiError {
   error: string;
+  /** Machine-readable reason, when the client handles the error specially. */
+  code?: "not-applicable";
+}
+
+/**
+ * POST /api/answer, HTTP 422: the chosen entity is not an accepted answer.
+ * Nothing was stored and the play is still open, so the player can answer again.
+ */
+export interface NotApplicableError extends ApiError {
+  code: "not-applicable";
+  /** The entity as the question's universe names it; null when the id is not in that universe. */
+  entity: { id: EntityId; name: string } | null;
 }

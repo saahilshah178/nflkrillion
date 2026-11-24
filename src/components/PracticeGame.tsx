@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { api, describeError } from "@/lib/client/api";
+import { api, describeError, notApplicable } from "@/lib/client/api";
 import { getPlayerId, loadPractice, savePractice, type PracticeState } from "@/lib/client/storage";
 import { clockOverride } from "@/lib/client/test-hooks";
 import { preloadUniverse } from "@/lib/client/universe";
 import type { AnswerResult, PracticeResponse } from "@/lib/types";
-import { PlayCard, type PlayChoice } from "./PlayCard";
+import { PlayCard, type PlayChoice, type PlayRejection } from "./PlayCard";
 import { PlayResult } from "./PlayResult";
 import { Button, ErrorNote } from "./ui";
 
@@ -20,6 +20,8 @@ export function PracticeGame() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submit, setSubmit] = useState<{ choice: PlayChoice; pending: boolean; error: string | null } | null>(null);
   const [deadline, setDeadline] = useState<number | null>(null);
+  const [rejection, setRejection] = useState<PlayRejection | null>(null);
+  const rejections = useRef(0);
   const busy = useRef(false);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -36,6 +38,7 @@ export function PracticeGame() {
       setCurrent(res);
       setResult(null);
       setSubmit(null);
+      setRejection(null);
       const secs = clockOverride() ?? res.clockSeconds;
       setDeadline(Date.now() + secs * 1000);
       setView("play");
@@ -68,7 +71,13 @@ export function PracticeGame() {
         yards: tally.yards + res.result.yards,
       });
     } catch (err) {
-      setSubmit({ choice, pending: false, error: describeError(err) });
+      const refused = notApplicable(err);
+      if (refused) {
+        // Not an answer that fits: nothing was recorded, so the question stays open.
+        rejections.current += 1;
+        setRejection({ seq: rejections.current, name: refused.name ?? (choice.kind === "answer" ? choice.name : null) });
+        setSubmit(null);
+      } else setSubmit({ choice, pending: false, error: describeError(err) });
     } finally {
       busy.current = false;
     }
@@ -142,6 +151,7 @@ export function PracticeGame() {
             pending={submit?.pending ?? false}
             submitted={submit?.choice ?? null}
             error={submit?.error ?? null}
+            rejected={rejection}
             onSubmit={send}
             onRetry={() => submit && send(submit.choice)}
           />

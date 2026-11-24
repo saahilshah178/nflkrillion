@@ -11,6 +11,7 @@ import type {
   AnswerResponse,
   DailyResponse,
   DayStatsResponse,
+  NotApplicableError,
   PracticeResponse,
 } from "../types";
 
@@ -24,14 +25,26 @@ export interface GoLongApi {
 export class ApiError extends Error {
   /** HTTP status, or 0 when the request never got a response (offline, timeout). */
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Machine-readable reason from the error body, when it has one. */
+  readonly code?: NotApplicableError["code"];
+  /** With code "not-applicable": the entity the server refused (null when it does not know the id). */
+  readonly entity?: NotApplicableError["entity"];
+  constructor(status: number, message: string, details?: Pick<NotApplicableError, "code" | "entity">) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = details?.code;
+    this.entity = details?.entity;
   }
   get offline(): boolean {
     return this.status === 0;
   }
+}
+
+/** The refusal of an answer that does not fit the question: the play is still open. */
+export function notApplicable(err: unknown): { name: string | null } | null {
+  if (!(err instanceof ApiError) || err.code !== "not-applicable") return null;
+  return { name: err.entity?.name ?? null };
 }
 
 /** A message fit to show a player. */
@@ -75,10 +88,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       body && typeof body === "object" && "error" in body && typeof body.error === "string"
         ? body.error
         : `Request failed (${res.status})`;
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, refusal(body));
   }
   if (body === null) throw new ApiError(res.status, "Empty response");
   return body as T;
+}
+
+/** The code and entity of a NotApplicableError body; undefined for any other error body. */
+function refusal(body: unknown): Pick<NotApplicableError, "code" | "entity"> | undefined {
+  if (!body || typeof body !== "object" || !("code" in body) || body.code !== "not-applicable") return undefined;
+  const entity = "entity" in body ? body.entity : null;
+  const known =
+    entity && typeof entity === "object" && "id" in entity && "name" in entity && typeof entity.id === "string" && typeof entity.name === "string"
+      ? { id: entity.id, name: entity.name }
+      : null;
+  return { code: "not-applicable", entity: known };
 }
 
 const qs = (params: Record<string, string | undefined>) => {

@@ -13,6 +13,16 @@ export type PlayChoice =
   | { kind: "timeout" }
   | { kind: "pass" };
 
+/**
+ * The server refused an answer as not applicable (a stale tab, or a rare miss
+ * of the search filter). `seq` changes with every refusal; `name` is the entity
+ * it refused, when known.
+ */
+export interface PlayRejection {
+  seq: number;
+  name: string | null;
+}
+
 export function PlayCard({
   play,
   label,
@@ -20,6 +30,7 @@ export function PlayCard({
   pending,
   submitted,
   error,
+  rejected = null,
   onSubmit,
   onRetry,
 }: {
@@ -31,11 +42,22 @@ export function PlayCard({
   /** The choice that was sent (pending or failed); locks the card. */
   submitted: PlayChoice | null;
   error: string | null;
+  /** Set when the last submitted answer was refused: the card is open again and says so. */
+  rejected?: PlayRejection | null;
   onSubmit: (choice: PlayChoice) => void;
   onRetry: () => void;
 }) {
   const [selected, setSelected] = useState<Suggestion | null>(null);
   const [query, setQuery] = useState("");
+  // A refusal puts the player back at an empty search box, with the warning under it.
+  const [seenRejection, setSeenRejection] = useState(0);
+  const [warnRejection, setWarnRejection] = useState(false);
+  if (rejected && rejected.seq !== seenRejection) {
+    setSeenRejection(rejected.seq);
+    setWarnRejection(true);
+    setSelected(null);
+    setQuery("");
+  }
   const [kneeArmed, setKneeArmed] = useState(false);
   const lockRef = useRef<HTMLButtonElement>(null);
 
@@ -105,13 +127,17 @@ export function PlayCard({
           </div>
         ) : (
           <AnswerSearch
-            key={play.id}
+            key={`${play.id}:${rejected?.seq ?? 0}`}
             entityType={play.entityType}
+            questionId={play.id}
+            accept={play.accept}
             initialQuery={query}
+            rejectedName={rejected && warnRejection ? rejected.name : undefined}
             autoFocus
             onSelect={(s, q) => {
               setQuery(q);
               setSelected(s);
+              setWarnRejection(false);
             }}
           />
         )}

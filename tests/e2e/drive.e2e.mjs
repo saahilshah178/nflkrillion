@@ -3,11 +3,12 @@
 //   NEXT_PUBLIC_MOCK_API=1 npm run dev          # or: build + start with the same env
 //   node tests/e2e/drive.e2e.mjs                # BASE_URL defaults to http://localhost:3000
 //
-// Plays a complete daily drive at 390x844 and 1280x800 (correct answer, wrong
-// answer, delay of game via the ?clock= test hook, a knee, a failed-then-retried
-// submission), checks the summary and the share text, checks that reloading
-// cannot reset the play clock, runs a practice play, and writes screenshots to
-// tests/e2e/screenshots/.
+// Plays a complete daily drive at 390x844 and 1280x800 (correct answer, a name
+// that does not fit the question: warned about and never submitted, delay of
+// game via the ?clock= test hook, a knee, a failed-then-retried submission),
+// checks the summary and the share text, checks that reloading cannot reset the
+// play clock, runs a practice play in which the server refuses the first pick,
+// and writes screenshots to tests/e2e/screenshots/.
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -25,10 +26,12 @@ mkdirSync(SHOTS, { recursive: true });
 
 const readJson = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
 const bank = [0, 1].flatMap((n) => readJson(`data/fixtures/bank/shards/${n}.json`).questions);
+const fileFor = { player: "players", team: "teams", coach: "coaches", college: "colleges", season: "seasons", superbowl: "superbowls" };
 const universe = Object.fromEntries(
-  ["players", "teams", "coaches", "colleges"].map((f) => [f, readJson(`data/fixtures/universe/${f}.json`).rows]),
+  Object.values(fileFor).map((f) => [f, readJson(`data/fixtures/universe/${f}.json`).rows]),
 );
-const fileFor = { player: "players", team: "teams", coach: "coaches", college: "colleges" };
+/** Seasons and Super Bowls are found by their exact number only. */
+const exactSearch = (type) => type === "season" || type === "superbowl";
 
 /** Names that appear once in a universe, so the suggestion is unambiguous. */
 function uniqueNames(type) {
@@ -50,10 +53,11 @@ function pickCorrect(q, which) {
   return names.get(a[0]);
 }
 
+/** The best-known entity of the question's type that is not one of its answers. */
 function pickWrong(q) {
   const accepted = new Set(q.answers.map((a) => a[0]));
   const names = uniqueNames(q.entityType);
-  for (const [id, name] of names) if (!accepted.has(id) && name.length > 6) return name;
+  for (const [id, name] of names) if (!accepted.has(id) && (name.length > 6 || exactSearch(q.entityType))) return name;
   throw new Error("no wrong answer available");
 }
 
@@ -82,6 +86,39 @@ async function answerWith(page, name, tag) {
   await page.getByRole("button", { name: "Lock it in" }).waitFor();
 }
 
+/**
+ * Type a name that does not fit the question: it is not offered, the box says
+ * why, and Enter submits nothing but makes the warning stick.
+ */
+async function tryNotApplicable(page, q, tag) {
+  const name = pickWrong(q);
+  const box = page.getByRole("combobox");
+  await box.click();
+  await box.fill(name);
+  const inline = page.getByTestId("answer-not-applicable");
+  await inline.waitFor({ timeout: 8000 });
+  const inlineText = (await inline.innerText()).replace(/\s+/g, " ");
+  check(inlineText.includes(name) && /applicable answer for this question/.test(inlineText), `"${name}" is flagged as not applicable while typing`);
+  const exactOption = page.getByRole("option").filter({ has: page.getByText(name, { exact: true }) });
+  check((await exactOption.count()) === 0, `"${name}" is not offered as a suggestion`);
+  if (tag) await page.screenshot({ path: join(SHOTS, `${tag}-05-not-applicable.png`) });
+
+  await box.press("Enter");
+  const alert = page.getByTestId("answer-warning");
+  await alert.waitFor({ timeout: 4000 });
+  const alertText = (await alert.innerText()).replace(/\s+/g, " ");
+  check((await alert.getAttribute("role")) === "alert" && alertText.includes(name), `Enter keeps the warning on screen: "${alertText}"`);
+  await page.waitForTimeout(500);
+  check((await page.getByRole("button", { name: "Lock it in" }).count()) === 0, "Enter on a name that does not fit selects nothing");
+  check((await page.locator("#result-title").count()) === 0, "the play is still open after the warning");
+  check((await page.getByRole("timer").count()) === 1, "the play clock is still running");
+  if (tag) await page.screenshot({ path: join(SHOTS, `${tag}-05b-warning.png`) });
+
+  // Typing again clears the warning.
+  await box.fill("");
+  check((await alert.count()) === 0, "the warning clears when the query changes");
+}
+
 async function waitForResult(page) {
   await page.locator("#result-title").waitFor({ timeout: 15000 });
   await page.waitForTimeout(1400); // let the count-up and the ball finish
@@ -104,14 +141,15 @@ async function runDrive(browser, viewport, tag) {
 
   await page.getByRole("button", { name: "Start drive" }).click();
   const expected = [];
-  const plan = ["rare", "wrong", "timeout", "knee", "common"];
+  const plan = ["rare", "blocked", "timeout", "knee", "common"];
   for (let i = 0; i < plan.length; i++) {
     const prompt = await page.locator("#play-prompt").textContent();
     const q = questionFor(prompt);
     check(await page.getByText(`Play ${i + 1} of 5`).first().isVisible(), `play ${i + 1}: indicator shown (${q.id})`);
     const action = plan[i];
-    if (action === "rare" || action === "common") {
-      const name = pickCorrect(q, action);
+    if (action === "rare" || action === "common" || action === "blocked") {
+      if (action === "blocked") await tryNotApplicable(page, q, tag);
+      const name = pickCorrect(q, action === "rare" ? "rare" : "common");
       await answerWith(page, name, i === 0 ? `${tag}-02-play1` : undefined);
       if (i === 0) await page.screenshot({ path: join(SHOTS, `${tag}-03-lock-in.png`) });
       if (action === "common") {
@@ -133,13 +171,6 @@ async function runDrive(browser, viewport, tag) {
       check(await page.getByText(/(Based on [\d,]+ answers?)|(estimated from how well known)/).isVisible(), `play ${i + 1}: basis line shown`);
       expected.push(yards);
       if (i === 0) await page.screenshot({ path: join(SHOTS, `${tag}-04-result-correct.png`), fullPage: true });
-    } else if (action === "wrong") {
-      await answerWith(page, pickWrong(q));
-      await page.getByRole("button", { name: "Lock it in" }).click();
-      await waitForResult(page);
-      check((await page.locator("#result-title").textContent()).includes("Incomplete"), "wrong answer is Incomplete");
-      expected.push(0);
-      await page.screenshot({ path: join(SHOTS, `${tag}-05-result-wrong.png`), fullPage: true });
     } else if (action === "timeout") {
       await page.getByRole("timer").waitFor();
       await page.waitForTimeout(1500);
@@ -194,7 +225,20 @@ async function runDrive(browser, viewport, tag) {
   await page.getByRole("button", { name: "Start practice" }).click();
   await page.locator("#play-prompt").waitFor();
   const pq = questionFor(await page.locator("#play-prompt").textContent());
-  await answerWith(page, pickCorrect(pq, "common"));
+  // The server has the last word: it refuses the first pick (as it would a stale
+  // tab or a miss of the search filter), the card reopens and says so.
+  const refusedName = pickCorrect(pq, "common");
+  await answerWith(page, refusedName);
+  await page.evaluate(() => (window.__goLongMockRefuse = 1));
+  await page.getByRole("button", { name: "Lock it in" }).click();
+  const refusal = page.getByTestId("answer-warning");
+  await refusal.waitFor({ timeout: 8000 });
+  const refusalText = (await refusal.innerText()).replace(/\s+/g, " ");
+  check(refusalText.includes(refusedName) && /not an applicable answer for this question\. Pick another\./.test(refusalText), `a refused answer reopens the card: "${refusalText}"`);
+  check((await page.getByTestId("practice-plays").textContent()) === "0", "a refused answer is not counted as a play");
+  check((await page.getByRole("combobox").inputValue()) === "", "the search box is empty and ready after a refusal");
+  await page.screenshot({ path: join(SHOTS, `${tag}-11a-practice-refused.png`) });
+  await answerWith(page, pickCorrect(pq, "rare"));
   await page.getByRole("button", { name: "Lock it in" }).click();
   await waitForResult(page);
   check((await page.getByTestId("practice-plays").textContent()) === "1", "practice tally counts the play");
