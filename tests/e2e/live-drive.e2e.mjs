@@ -3,9 +3,12 @@
 //
 //   BASE_URL=http://localhost:3000 node tests/e2e/live-drive.e2e.mjs
 //
-// Answers are found by trying a list of well-known names per play until the search box
-// offers one (it only offers answers that fit the question), so the script does not need
-// to know the day's questions. Screenshots go to tests/e2e/screenshots/.
+// Answers are typed and submitted with Enter, as a player does. The script finds a
+// right answer the way the page checks one: each prompt carries a membership filter
+// (PlayPrompt.accept, lib/accept.ts) and the universe files are public, so it types
+// the best-known entity that passes the filter. Before that, on every play, it types
+// a name that does not pass and checks that the box only shakes. Screenshots go to
+// tests/e2e/screenshots/. It submits real answers, so they are counted like any player's.
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -17,29 +20,7 @@ const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const SHOTS = join(dirname(fileURLToPath(import.meta.url)), "screenshots");
 mkdirSync(SHOTS, { recursive: true });
 
-const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
-// Tried in order. Short prefixes come last: they match many names, so some answer usually fits.
-const GUESSES = {
-  player: ["Tom Brady", "Peyton Manning", "Aaron Rodgers", "Brett Favre", "Drew Brees", "Patrick Mahomes", "Adrian Peterson",
-    "Randy Moss", "Larry Fitzgerald", "Smith", "Johnson", "Williams", "Jones", "Brown", "Jo", "Ma", "Da", "Ch", "Ja", "Mi", "Br", "An", "Ke", "Ro"],
-  team: ["Patriots", "Chiefs", "Cowboys", "Packers", "Steelers", "49ers", "Eagles", "Giants", "Broncos", "Ravens", "Seahawks", "Rams",
-    "Bears", "Saints", "Colts", "Dolphins", "Raiders", "Bills", "Vikings", "Commanders", "Buccaneers", "Falcons", "Panthers", "Cardinals",
-    "Chargers", "Titans", "Bengals", "Browns", "Jets", "Lions", "Jaguars", "Texans"],
-  coach: ["Bill Belichick", "Andy Reid", "Sean Payton", "Mike Tomlin", "Pete Carroll", "John Harbaugh", "Mike", "John", "Jim", "Bill", "Jo", "Ma", "Da", "Ro"],
-  college: ["Alabama", "Ohio State", "USC", "LSU", "Georgia", "Michigan", "Notre Dame", "Oklahoma", "Florida", "Miami", "Texas", "Clemson",
-    "State", "Ca", "Te", "Mi", "No"],
-  season: range(1999, 2026).reverse().concat(range(1966, 1998).reverse()),
-  superbowl: range(1, 60).reverse(),
-};
-function typeOf(prompt) {
-  const p = prompt.toLowerCase();
-  if (/name a (franchise|team)/.test(p)) return "team";
-  if (p.includes("head coach")) return "coach";
-  if (p.includes("name a college")) return "college";
-  if (/name a (season|year)/.test(p)) return "season";
-  if (p.includes("name a super bowl")) return "superbowl";
-  return "player";
-}
+const FILES = { player: "players", team: "teams", coach: "coaches", college: "colleges", season: "seasons", superbowl: "superbowls" };
 // Optional overrides by play number, e.g. ANSWERS='{"1":"Lawrence Taylor"}'.
 // VIEWPORTS=mobile (or desktop) limits the run to one browser size; default is both.
 const ANSWERS = JSON.parse(process.env.ANSWERS ?? "{}");
@@ -50,35 +31,97 @@ function check(ok, label) {
   if (!ok) failures++;
 }
 
-/** Try each query until the box offers an answer that fits, then lock in the first one offered. */
-async function answer(page, queries) {
-  const box = page.getByRole("combobox");
-  const option = page.getByRole("option").first();
-  // The universe may still be loading on the first query: give that one longer.
-  let wait = 15000;
-  for (const query of queries) {
-    await box.fill(query);
-    // Either an option appears, or the box says nothing fits / nothing matches.
-    const settled = page.getByRole("option").first().or(page.getByTestId("answer-not-applicable")).or(page.getByText(/^No .+ match/));
-    await settled.first().waitFor({ timeout: wait }).catch(() => {});
-    wait = 4000;
-    if (await option.isVisible().catch(() => false)) {
-      const picked = (await option.innerText()).replace(/\s+/g, " ");
-      await option.click();
-      await page.getByRole("button", { name: "Lock it in" }).click();
-      await page.locator("#result-title").waitFor({ timeout: 20000 });
-      return picked;
-    }
+/** lib/accept.ts: FNV-1a over `${questionId}\n${entityId}`. */
+function answerKey(questionId, entityId) {
+  const text = `${questionId}\n${entityId}`;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
   }
-  throw new Error(`none of ${queries.length} guesses fits this question`);
+  return h >>> 0;
+}
+function acceptedKeys(accept) {
+  const bytes = Buffer.from(accept, "base64");
+  const keys = new Set();
+  for (let i = 0; i + 4 <= bytes.length; i += 4) keys.add(bytes.readUInt32LE(i));
+  return keys;
+}
+
+const universes = new Map();
+async function universe(type) {
+  if (!universes.has(type)) {
+    const file = await (await fetch(`${BASE}/universe/${FILES[type]}.json`)).json();
+    const fameAt = file.cols.indexOf("fame");
+    const rows = file.rows.map((r) => ({ id: r[0], name: r[1], fame: r[fameAt] })).sort((a, b) => b.fame - a.fame);
+    const counts = new Map();
+    for (const r of rows) counts.set(r.name, (counts.get(r.name) ?? 0) + 1);
+    universes.set(type, rows.filter((r) => counts.get(r.name) === 1)); // names that mean one entity
+  }
+  return universes.get(type);
+}
+
+/** The best-known name that fits the play, and the best-known one that does not. */
+async function namesFor(play) {
+  const keys = acceptedKeys(play.accept);
+  const rows = await universe(play.entityType);
+  const fits = (r) => keys.has(answerKey(play.id, r.id));
+  return { right: rows.find(fits)?.name, wrong: rows.find((r) => !fits(r))?.name };
+}
+
+const input = (page) => page.getByRole("textbox", { name: "Your answer" });
+const answerBox = (page) => page.getByTestId("answer-box");
+
+/** Type `text`, press Enter, and wait until the box has reacted or the card has moved on. */
+async function enter(page, text) {
+  const before = Number(await answerBox(page).getAttribute("data-attempts"));
+  if (text !== null) await input(page).fill(text);
+  await input(page).press("Enter");
+  await page.waitForFunction(
+    (n) => {
+      const box = document.querySelector('[data-testid="answer-box"]');
+      return !box || Number(box.getAttribute("data-attempts")) > n;
+    },
+    before,
+    { timeout: 30000 }, // the first answer of a type waits for its universe file
+  );
+  return (await answerBox(page).count()) ? answerBox(page).getAttribute("data-feedback") : "accepted";
+}
+
+/** One play: a name that does not fit only shakes the box; then the right answer is graded. */
+async function playOne(page, play, label, override) {
+  const { right, wrong } = await namesFor(play);
+  if (wrong) {
+    await input(page).fill(wrong);
+    await page.waitForTimeout(400);
+    const text = (await page.locator("main").innerText()).replace(/\s+/g, " ");
+    check((await page.getByRole("option").count()) === 0 && !/applicable|not an answer|fit this/i.test(text), `${label}: typing "${wrong}" shows nothing about whether it fits`);
+    check((await enter(page, null)) === "wrong", `${label}: Enter on "${wrong}" only shakes the box`);
+    check((await page.locator("#result-title").count()) === 0, `${label}: the play is still open`);
+  }
+  const answer = override ?? right;
+  if (!answer) throw new Error(`${label}: no answer found for ${play.id}`);
+  let outcome = await enter(page, answer);
+  if (outcome === "corrected") outcome = await enter(page, null); // a spelling fix asks for Enter again
+  check(outcome === "accepted", `${label}: "${answer}" is accepted`);
+  await page.locator("#result-title").waitFor({ timeout: 20000 });
+  const title = (await page.locator("#result-title").textContent()).replace(/\s+/g, " ").trim();
+  console.log(`     ${label}: ${play.prompt}\n       typed "${answer}" -> ${title}`);
+  return Number(title.match(/\+?(\d+)\s*yards?/i)?.[1] ?? 0);
 }
 
 async function drive(page, tag) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   const api = [];
-  page.on("response", (r) => {
-    if (r.url().includes("/api/")) api.push(`${r.status()} ${new URL(r.url()).pathname}`);
+  let daily = null;
+  let practice = null;
+  page.on("response", async (r) => {
+    const path = new URL(r.url()).pathname;
+    if (!path.startsWith("/api/")) return;
+    api.push(`${r.status()} ${path}`);
+    if (r.ok() && path === "/api/daily") daily = await r.json().catch(() => null);
+    if (r.ok() && path === "/api/practice") practice = await r.json().catch(() => null);
   });
 
   await page.goto(BASE, { waitUntil: "networkidle" });
@@ -90,14 +133,11 @@ async function drive(page, tag) {
   for (let i = 0; i < 5; i++) {
     await page.locator("#play-prompt").waitFor();
     const prompt = (await page.locator("#play-prompt").textContent()).trim();
-    const type = typeOf(prompt);
-    const queries = ANSWERS[String(i + 1)] ? [ANSWERS[String(i + 1)]] : GUESSES[type];
+    const play = daily.plays[i];
+    check(play.prompt === prompt, `play ${i + 1}: the page shows the play the API served`);
     if (i === 0) await page.screenshot({ path: join(SHOTS, `${tag}-live-02-play.png`) });
-    const picked = await answer(page, queries);
-    const title = (await page.locator("#result-title").textContent()).replace(/\s+/g, " ").trim();
-    const yards = Number(title.match(/\+?(\d+)\s*yards?/i)?.[1] ?? 0);
+    const yards = await playOne(page, play, `play ${i + 1}`, ANSWERS[String(i + 1)]);
     total += yards;
-    console.log(`     play ${i + 1}: ${prompt}\n       picked "${picked}" -> ${title}`);
     check(yards >= 1 && yards <= 20, `play ${i + 1} graded (${yards} yards)`);
     await page.screenshot({ path: join(SHOTS, `${tag}-live-03-result-${i + 1}.png`), fullPage: true });
     await page.getByRole("button", { name: i < 4 ? /Next play/ : "See the final drive" }).click();
@@ -115,9 +155,7 @@ async function drive(page, tag) {
   await page.goto(`${BASE}/practice`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Start practice" }).click();
   await page.locator("#play-prompt").waitFor();
-  const pPrompt = (await page.locator("#play-prompt").textContent()).trim();
-  const pPicked = await answer(page, GUESSES[typeOf(pPrompt)]);
-  console.log(`     practice: ${pPrompt}\n       picked "${pPicked}" -> ${(await page.locator("#result-title").textContent()).replace(/\s+/g, " ").trim()}`);
+  await playOne(page, practice.play, "practice");
   await page.screenshot({ path: join(SHOTS, `${tag}-live-05-practice.png`), fullPage: true });
 
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);

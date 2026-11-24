@@ -3,12 +3,13 @@
 //   NEXT_PUBLIC_MOCK_API=1 npm run dev          # or: build + start with the same env
 //   node tests/e2e/drive.e2e.mjs                # BASE_URL defaults to http://localhost:3000
 //
-// Plays a complete daily drive at 390x844 and 1280x800 (correct answer, a name
-// that does not fit the question: warned about and never submitted, delay of
-// game via the ?clock= test hook, a knee, a failed-then-retried submission),
-// checks the summary and the share text, checks that reloading cannot reset the
-// play clock, runs a practice play in which the server refuses the first pick,
-// and writes screenshots to tests/e2e/screenshots/.
+// Plays a complete daily drive at 390x844 and 1280x800 (a misspelled answer that is
+// corrected and then accepted; a name that does not fit the question: nothing is
+// said while it is typed, Enter shakes the box and submits nothing; text that names
+// nobody; delay of game via the ?clock= test hook; a knee; a failed-then-retried
+// submission), checks the summary and the share text, checks that reloading cannot
+// reset the play clock, runs a practice play in which the server refuses the first
+// answer, and writes screenshots to tests/e2e/screenshots/.
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -30,10 +31,10 @@ const fileFor = { player: "players", team: "teams", coach: "coaches", college: "
 const universe = Object.fromEntries(
   Object.values(fileFor).map((f) => [f, readJson(`data/fixtures/universe/${f}.json`).rows]),
 );
-/** Seasons and Super Bowls are found by their exact number only. */
+/** Seasons and Super Bowls are named by their exact number only. */
 const exactSearch = (type) => type === "season" || type === "superbowl";
 
-/** Names that appear once in a universe, so the suggestion is unambiguous. */
+/** Names that appear once in a universe, so typing one means one entity. */
 function uniqueNames(type) {
   const counts = new Map();
   for (const r of universe[fileFor[type]]) counts.set(r[1], (counts.get(r[1]) ?? 0) + 1);
@@ -70,53 +71,84 @@ function check(cond, message) {
   }
 }
 
-async function answerWith(page, name, tag) {
-  const box = page.getByRole("combobox");
-  await box.click();
-  // Type a slightly mangled query to exercise fuzzy matching on longer names.
-  const query = name.toLowerCase();
-  await box.pressSequentially(query.slice(0, Math.min(query.length, 9)), { delay: 25 });
-  const option = page.getByRole("option").filter({ hasText: name }).first();
-  if (!(await option.isVisible().catch(() => false))) {
-    await box.fill(query);
+const input = (page) => page.getByRole("textbox", { name: "Your answer" });
+const answerBox = (page) => page.getByTestId("answer-box");
+
+/** Type `text` and submit it (Enter, or the button); resolves once the box has reacted or the card has moved on. */
+async function enter(page, text, { viaButton = false } = {}) {
+  const before = Number(await answerBox(page).getAttribute("data-attempts"));
+  if (text !== null) await input(page).fill(text);
+  if (viaButton) await page.getByRole("button", { name: "Submit answer" }).click();
+  else await input(page).press("Enter");
+  await page.waitForFunction(
+    (n) => {
+      const box = document.querySelector('[data-testid="answer-box"]');
+      return !box || Number(box.getAttribute("data-attempts")) > n;
+    },
+    before,
+    { timeout: 15000 },
+  );
+}
+const feedback = async (page) => ((await answerBox(page).count()) ? answerBox(page).getAttribute("data-feedback") : "accepted");
+
+/** Swap two letters in the last word: a typo the box should fix. Null when the name is too short to mangle. */
+function misspell(name) {
+  const words = name.split(" ");
+  const last = words[words.length - 1];
+  if (!/^[A-Za-z]{6,}$/.test(last)) return null;
+  words[words.length - 1] = last.slice(0, 2) + last[3] + last[2] + last.slice(4);
+  return words.join(" ");
+}
+
+/** Answer with `name`. With `typo`, type it misspelled first: the box corrects it and Enter again submits. */
+async function answerWith(page, name, { typo = false, tag, viaButton = false } = {}) {
+  await input(page).click();
+  const mangled = typo ? misspell(name) : null;
+  if (mangled) {
+    await input(page).pressSequentially(mangled, { delay: 15 });
+    check((await page.getByRole("option").count()) === 0 && (await page.getByRole("listbox").count()) === 0, "nothing is suggested while typing");
+    if (tag) await page.screenshot({ path: join(SHOTS, `${tag}-typing.png`) });
+    await enter(page, null);
+    check((await feedback(page)) === "corrected", `"${mangled}" is corrected instead of judged`);
+    check((await input(page).inputValue()) === name, `the box now reads "${name}"`);
+    check((await page.locator("#result-title").count()) === 0, "a correction does not submit by itself");
+    if (tag) await page.screenshot({ path: join(SHOTS, `${tag}-corrected.png`) });
+    await enter(page, null, { viaButton });
+  } else {
+    await enter(page, name, { viaButton });
   }
-  await option.waitFor({ timeout: 8000 });
-  if (tag) await page.screenshot({ path: join(SHOTS, `${tag}-suggestions.png`) });
-  await option.click();
-  await page.getByRole("button", { name: "Lock it in" }).waitFor();
 }
 
 /**
- * Type a name that does not fit the question: it is not offered, the box says
- * why, and Enter submits nothing but makes the warning stick.
+ * A name that does not fit the question: nothing says so while it is typed; Enter
+ * shakes the box and submits nothing. Then text that names nobody.
  */
 async function tryNotApplicable(page, q, tag) {
   const name = pickWrong(q);
-  const box = page.getByRole("combobox");
-  await box.click();
-  await box.fill(name);
-  const inline = page.getByTestId("answer-not-applicable");
-  await inline.waitFor({ timeout: 8000 });
-  const inlineText = (await inline.innerText()).replace(/\s+/g, " ");
-  check(inlineText.includes(name) && /applicable answer for this question/.test(inlineText), `"${name}" is flagged as not applicable while typing`);
-  const exactOption = page.getByRole("option").filter({ has: page.getByText(name, { exact: true }) });
-  check((await exactOption.count()) === 0, `"${name}" is not offered as a suggestion`);
-  if (tag) await page.screenshot({ path: join(SHOTS, `${tag}-05-not-applicable.png`) });
+  await input(page).click();
+  await input(page).pressSequentially(name, { delay: 10 });
+  await page.waitForTimeout(600);
+  const quiet = async () => (await page.locator("main").innerText()).replace(/\s+/g, " ");
+  check((await feedback(page)) === "" && !/applicable|fit this|not an answer/i.test(await quiet()), `typing "${name}" shows nothing about whether it fits`);
+  check((await page.getByRole("option").count()) === 0, "no suggestions are offered");
+  if (tag) await page.screenshot({ path: join(SHOTS, `${tag}-05-typed.png`) });
 
-  await box.press("Enter");
-  const alert = page.getByTestId("answer-warning");
-  await alert.waitFor({ timeout: 4000 });
-  const alertText = (await alert.innerText()).replace(/\s+/g, " ");
-  check((await alert.getAttribute("role")) === "alert" && alertText.includes(name), `Enter keeps the warning on screen: "${alertText}"`);
-  await page.waitForTimeout(500);
-  check((await page.getByRole("button", { name: "Lock it in" }).count()) === 0, "Enter on a name that does not fit selects nothing");
-  check((await page.locator("#result-title").count()) === 0, "the play is still open after the warning");
+  await enter(page, null);
+  check((await feedback(page)) === "wrong", `Enter on "${name}" is refused (the box shakes)`);
+  check((await input(page).getAttribute("aria-invalid")) === "true", "the box is marked invalid");
+  check((await input(page).inputValue()) === name, "the text stays in the box");
+  check((await page.locator("#result-title").count()) === 0, "the play is still open");
   check((await page.getByRole("timer").count()) === 1, "the play clock is still running");
-  if (tag) await page.screenshot({ path: join(SHOTS, `${tag}-05b-warning.png`) });
+  if (tag) await page.screenshot({ path: join(SHOTS, `${tag}-05b-shake.png`) });
 
-  // Typing again clears the warning.
-  await box.fill("");
-  check((await alert.count()) === 0, "the warning clears when the query changes");
+  // Typing again clears the mark.
+  await input(page).fill("");
+  check((await feedback(page)) === "", "the mark clears when the text changes");
+
+  // Text that names nothing at all: a shake and a hint to check the spelling, no verdict.
+  await enter(page, exactSearch(q.entityType) ? "7" : "Zzyzx Qwerty");
+  check((await feedback(page)) === "unknown", "unknown text is not judged, the box asks to check it");
+  await input(page).fill("");
 }
 
 async function waitForResult(page) {
@@ -150,18 +182,16 @@ async function runDrive(browser, viewport, tag) {
     if (action === "rare" || action === "common" || action === "blocked") {
       if (action === "blocked") await tryNotApplicable(page, q, tag);
       const name = pickCorrect(q, action === "rare" ? "rare" : "common");
-      await answerWith(page, name, i === 0 ? `${tag}-02-play1` : undefined);
-      if (i === 0) await page.screenshot({ path: join(SHOTS, `${tag}-03-lock-in.png`) });
       if (action === "common") {
         // Simulate a dropped connection: the submission fails, then succeeds on retry.
         await page.evaluate(() => (window.__goLongMockFail = 1));
-        await page.getByRole("button", { name: "Lock it in" }).click();
+        await answerWith(page, name, { viaButton: true });
         await page.getByRole("button", { name: "Send again" }).waitFor({ timeout: 8000 });
         await page.screenshot({ path: join(SHOTS, `${tag}-07-retry.png`) });
         check(true, "failed submission shows a retry affordance");
         await page.getByRole("button", { name: "Send again" }).click();
       } else {
-        await page.getByRole("button", { name: "Lock it in" }).click();
+        await answerWith(page, name, { typo: i === 0, tag: i === 0 ? `${tag}-02-play1` : undefined });
       }
       await waitForResult(page);
       const yardsText = await page.locator("#result-title").textContent();
@@ -225,21 +255,19 @@ async function runDrive(browser, viewport, tag) {
   await page.getByRole("button", { name: "Start practice" }).click();
   await page.locator("#play-prompt").waitFor();
   const pq = questionFor(await page.locator("#play-prompt").textContent());
-  // The server has the last word: it refuses the first pick (as it would a stale
-  // tab or a miss of the search filter), the card reopens and says so.
+  // The server has the last word: it refuses the first answer (as it would a stale
+  // tab or a miss of the accept filter), and the card reopens with the box shaking.
   const refusedName = pickCorrect(pq, "common");
-  await answerWith(page, refusedName);
   await page.evaluate(() => (window.__goLongMockRefuse = 1));
-  await page.getByRole("button", { name: "Lock it in" }).click();
-  const refusal = page.getByTestId("answer-warning");
-  await refusal.waitFor({ timeout: 8000 });
-  const refusalText = (await refusal.innerText()).replace(/\s+/g, " ");
-  check(refusalText.includes(refusedName) && /not an applicable answer for this question\. Pick another\./.test(refusalText), `a refused answer reopens the card: "${refusalText}"`);
+  await input(page).fill(refusedName);
+  await input(page).press("Enter");
+  await page.getByText("Locked in").waitFor({ state: "detached", timeout: 8000 }).catch(() => {});
+  await answerBox(page).waitFor({ timeout: 8000 });
+  check((await input(page).inputValue()) === refusedName, "a refused answer reopens the card with the text back in the box");
+  check((await page.locator("#result-title").count()) === 0, "a refused answer is not a result");
   check((await page.getByTestId("practice-plays").textContent()) === "0", "a refused answer is not counted as a play");
-  check((await page.getByRole("combobox").inputValue()) === "", "the search box is empty and ready after a refusal");
   await page.screenshot({ path: join(SHOTS, `${tag}-11a-practice-refused.png`) });
   await answerWith(page, pickCorrect(pq, "rare"));
-  await page.getByRole("button", { name: "Lock it in" }).click();
   await waitForResult(page);
   check((await page.getByTestId("practice-plays").textContent()) === "1", "practice tally counts the play");
   await page.screenshot({ path: join(SHOTS, `${tag}-11-practice.png`), fullPage: true });
@@ -258,7 +286,6 @@ async function runTouchdown(browser) {
   for (let i = 0; i < 5; i++) {
     const q = questionFor(await page.locator("#play-prompt").textContent());
     await answerWith(page, pickCorrect(q, "rare"));
-    await page.getByRole("button", { name: "Lock it in" }).click();
     await waitForResult(page);
     await page.getByRole("button", { name: i < 4 ? /Next play/ : "See the final drive" }).click();
   }

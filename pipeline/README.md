@@ -49,7 +49,7 @@ two drafts share a question id, or when validation fails. Nothing is written on 
    `pipeline/curated/super_bowls.json`): **seasons** (id and name "2016", subtitle "2016 season ·
    Super Bowl LI", every season from 1920) and **Super Bowls** (id "sb-51", name "Super Bowl LI",
    subtitle "Feb 5, 2017 · Patriots 34, Falcons 28 (OT)", alternates "Super Bowl 51" and "2017
-   Super Bowl"). Answer search matches these two on the number alone (exact, never a prefix), so
+   Super Bowl"). The answer box matches these two on the number alone (exact, never a prefix), so
    the alternates are the ways to type one. The coach universe also gets every Super Bowl head
    coach the games table does not know (Lombardi, Noll, Walsh ...), and a 1999+ coach whose
    Super Bowls came earlier says so in his subtitle ("Head coach, 1999 (NO); Super Bowl XX (Bears)").

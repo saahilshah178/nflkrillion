@@ -9,12 +9,11 @@ import {
   buildIndex,
   entitiesFromFile,
   exactTokens,
-  MAX_BLOCKED,
+  MIN_CORRECT_CHARS,
   normalize,
-  queryReady,
+  resolveEntry,
   search,
   searchMode,
-  searchScoped,
   tokenize,
   type SearchIndex,
 } from "./search-core";
@@ -83,9 +82,6 @@ describe("search", () => {
   it("needs two characters", () => {
     expect(search(pIndex, "t")).toEqual([]);
     expect(search(pIndex, "to").length).toBeGreaterThan(0);
-    expect(queryReady("prefix", "t")).toBe(false);
-    expect(queryReady("prefix", " t  o ")).toBe(true);
-    expect(queryReady("prefix", "''")).toBe(false);
   });
   it("caps suggestions at eight", () => {
     expect(search(pIndex, "jo").length).toBe(8);
@@ -122,13 +118,6 @@ describe("search", () => {
     expect(smiths.length).toBeGreaterThan(1);
     expect(new Set(smiths.map((s) => s.sub)).size).toBe(smiths.length);
   });
-  it("marks a suggestion that is exactly what was typed", () => {
-    expect(search(pIndex, "tom brady")[0]).toMatchObject({ name: "Tom Brady", exact: true });
-    expect(search(pIndex, "tombrady")[0]).toMatchObject({ name: "Tom Brady", exact: true });
-    expect(search(pIndex, "gronk")[0]).toMatchObject({ name: "Rob Gronkowski", exact: true }); // an alternate name in full
-    expect(search(pIndex, "tom b")[0].exact).toBeUndefined();
-    expect(search(pIndex, "brady")[0].exact).toBeUndefined();
-  });
   it("stays fast on a production-sized universe", () => {
     const rows = [] as PlayerUniverseFile["rows"];
     for (let i = 0; i < 25_000; i++) {
@@ -145,7 +134,7 @@ describe("search", () => {
     expect(built).toBeLessThan(1500);
     expect(per).toBeLessThan(60);
 
-    // Scoping: one mask per question (a hash per entity), then filtered searches at the same speed.
+    // One mask per question (a hash per entity), then answers resolve at the same speed.
     const keys = decodeAccept(
       encodeAccept(
         "q",
@@ -156,7 +145,7 @@ describe("search", () => {
     const mask = acceptMask(big, "q", keys);
     const masked = performance.now() - t2;
     const t3 = performance.now();
-    for (const q of ["ma", "mich", "fitzgerald", "johnsn", "patrick mah", "cal joh"]) searchScoped(big, q, mask);
+    for (const q of ["tom brady", "mahomes", "fitzgerald", "johnsn", "patrick mah", "tmo brady"]) resolveEntry(big, q, mask);
     const perScoped = (performance.now() - t3) / 6;
     expect(mask.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(625);
     expect(masked).toBeLessThan(250);
@@ -164,9 +153,11 @@ describe("search", () => {
   });
 });
 
-describe("search scoped to a question", () => {
+describe("resolving a typed answer", () => {
   const TD = "td-from-qb:19596"; // caught a touchdown pass from Tom Brady
   const mask = maskFor(pIndex, TD);
+  const QB = "qb-starts:DAL"; // another question, to show corrections do not depend on the question
+  const other = maskFor(pIndex, QB);
 
   it("builds a mask that marks exactly the question's answers", () => {
     const marked = pIndex.entities.filter((_, i) => mask[i]).map((e) => e.id);
@@ -174,64 +165,102 @@ describe("search scoped to a question", () => {
     expect(mask.length).toBe(pIndex.entities.length);
   });
 
-  it("only suggests entities that fit", () => {
-    const answers = answerIds(TD);
-    for (const q of ["jo", "ch", "rob", "mo", "edel", "gronk"]) {
-      const out = searchScoped(pIndex, q, mask);
-      expect(out.results.every((s) => answers.has(s.id))).toBe(true);
+  it("accepts a name in full when it fits the question", () => {
+    for (const q of ["Rob Gronkowski", "rob gronkowski", "  ROB   GRONKOWSKI ", "robgronkowski", "Gronk"]) {
+      expect(resolveEntry(pIndex, q, mask), q).toMatchObject({ kind: "named", answer: { id: "27656", name: "Rob Gronkowski" } });
     }
-    expect(searchScoped(pIndex, "gronk", mask).results[0].name).toBe("Rob Gronkowski");
+    expect(resolveEntry(pIndex, "Julian Edelman", mask)).toMatchObject({ kind: "named", answer: { name: "Julian Edelman" } });
   });
 
-  it("filters before the cut to eight, so famous names that do not fit cannot crowd out ones that do", () => {
-    const answers = answerIds(TD);
-    const all = searchScoped(pIndex, "jo", null, 10_000).results;
-    const fitting = all.filter((s) => answers.has(s.id));
-    const unscopedTop = search(pIndex, "jo");
-    // The plain top eight miss answers that the scoped top eight contain.
-    expect(unscopedTop.filter((s) => answers.has(s.id)).length).toBeLessThan(Math.min(8, fitting.length));
-    const scoped = searchScoped(pIndex, "jo", mask);
-    expect(scoped.results.map((s) => s.id)).toEqual(fitting.slice(0, 8).map((s) => s.id));
-    expect(scoped.blockedCount).toBe(all.length - fitting.length);
-  });
-
-  it("reports the best matches that were left out", () => {
+  it("names it but gives no answer when it does not fit", () => {
     // Brady did not catch a touchdown pass from himself.
-    const exact = searchScoped(pIndex, "Tom Brady", mask);
-    expect(exact.results).toEqual([]);
-    expect(exact.blocked[0]).toMatchObject({ id: "19596", name: "Tom Brady" });
-    expect(exact.blockedExact).toBe(true);
-    expect(exact.blockedCount).toBeGreaterThanOrEqual(1);
-
-    const partial = searchScoped(pIndex, "peyton", mask);
-    expect(partial.results).toEqual([]);
-    expect(partial.blocked[0].name).toBe("Peyton Manning");
-    expect(partial.blockedExact).toBe(false);
-    expect(partial.blocked.length).toBeLessThanOrEqual(MAX_BLOCKED);
-    expect(partial.blockedCount).toBeGreaterThanOrEqual(partial.blocked.length);
-
-    // Blocked matches keep their order: best match first, then fame.
-    const many = searchScoped(pIndex, "manning", mask);
-    expect(many.blocked.map((s) => s.name).slice(0, 2)).toEqual(["Peyton Manning", "Eli Manning"]);
-    expect(many.blockedCount).toBeGreaterThan(many.blocked.length - 1);
+    const brady = resolveEntry(pIndex, "Tom Brady", mask);
+    expect(brady).toEqual({ kind: "named", named: expect.objectContaining({ id: "19596", name: "Tom Brady" }), answer: null });
+    expect(resolveEntry(pIndex, "TB12", mask)).toMatchObject({ kind: "named", named: { name: "Tom Brady" }, answer: null });
+    // Without a mask every named entity counts; the server decides.
+    expect(resolveEntry(pIndex, "Tom Brady")).toMatchObject({ kind: "named", answer: { id: "19596" } });
   });
 
-  it("says nothing is blocked when the text matches nobody, and nothing at all without a scope", () => {
-    expect(searchScoped(pIndex, "zzzzqqq", mask)).toEqual({ results: [], blocked: [], blockedCount: 0, blockedExact: false });
-    const open = searchScoped(pIndex, "Tom Brady");
-    expect(open.results[0].name).toBe("Tom Brady");
-    expect(open).toMatchObject({ blocked: [], blockedCount: 0, blockedExact: false });
-    expect(searchScoped(pIndex, "t", mask).results).toEqual([]);
+  it("takes words that belong to one entity only as that entity", () => {
+    expect(resolveEntry(pIndex, "Gronkowski", mask)).toMatchObject({ kind: "named", answer: { name: "Rob Gronkowski" } });
+    expect(resolveEntry(pIndex, "mahomes", mask)).toMatchObject({ kind: "named", named: { name: "Patrick Mahomes" }, answer: null });
   });
 
-  it("scopes teams the same way", () => {
+  it("corrects shared last names to the best known, for the player to confirm", () => {
+    expect(resolveEntry(pIndex, "Manning", mask)).toEqual({ kind: "corrected", text: "Peyton Manning" });
+    expect(resolveEntry(pIndex, "brady", mask)).toEqual({ kind: "corrected", text: "Tom Brady" });
+    // Confirming is then a name in full.
+    expect(resolveEntry(pIndex, "Peyton Manning", mask)).toMatchObject({ kind: "named", answer: null });
+  });
+
+  it("fixes misspellings instead of judging them", () => {
+    const fixes: [string, string][] = [
+      ["Tom Brody", "Tom Brady"],
+      ["Tmo Brady", "Tom Brady"],
+      ["tom bradey", "Tom Brady"],
+      ["gronkowsky", "Rob Gronkowski"],
+      ["Rob Gronkowsky", "Rob Gronkowski"],
+      ["roethlisburger", "Ben Roethlisberger"],
+      ["Patrik Mahomes", "Patrick Mahomes"],
+      ["Pat Mahomes", "Patrick Mahomes"],
+      ["Tom Bra", "Tom Brady"],
+      ["julian edleman", "Julian Edelman"],
+    ];
+    for (const [typed, fixed] of fixes) expect(resolveEntry(pIndex, typed, mask), typed).toEqual({ kind: "corrected", text: fixed });
+  });
+
+  it("never lets the question steer a correction", () => {
+    for (const q of ["Tom Brody", "Manning", "gronkowsky", "Pat Mahomes", "kelce", "zzzzqqq", "Tom B", "jo"]) {
+      const blind = resolveEntry(pIndex, q, null);
+      expect(blind.kind, q).not.toBe("named");
+      expect(resolveEntry(pIndex, q, mask), q).toEqual(blind);
+      expect(resolveEntry(pIndex, q, other), q).toEqual(blind);
+    }
+  });
+
+  it("does not guess from a few letters or from nothing known", () => {
+    expect("tomb".length).toBeLessThan(MIN_CORRECT_CHARS);
+    for (const q of ["", " ", "t", "jo", "Tom B", "zzzzqqq", "qwertyuiop asdf"]) {
+      expect(resolveEntry(pIndex, q, mask), q).toEqual({ kind: "unknown" });
+    }
+  });
+
+  it("picks the namesake that fits, and respects a suffix that was typed", () => {
+    const both = pIndex.entities.map((e, i) => (e.name === "Adrian Peterson" ? i : -1)).filter((i) => i >= 0);
+    expect(both.length).toBe(2);
+    const [famous, lesser] = [...both].sort((a, b) => pIndex.entities[b].fame - pIndex.entities[a].fame);
+    const only = (i: number) => {
+      const m = new Uint8Array(pIndex.entities.length);
+      m[i] = 1;
+      return m;
+    };
+    expect(resolveEntry(pIndex, "Adrian Peterson")).toMatchObject({ answer: { id: pIndex.entities[famous].id } });
+    expect(resolveEntry(pIndex, "Adrian Peterson", only(lesser))).toMatchObject({
+      named: { id: pIndex.entities[famous].id },
+      answer: { id: pIndex.entities[lesser].id },
+    });
+    expect(resolveEntry(pIndex, "Adrian Peterson", new Uint8Array(pIndex.entities.length))).toMatchObject({ kind: "named", answer: null });
+
+    // "Marvin Harrison" is the father; with "Jr." it is the son and nobody else.
+    expect(resolveEntry(pIndex, "Marvin Harrison")).toMatchObject({ kind: "named", answer: { name: "Marvin Harrison" } });
+    expect(resolveEntry(pIndex, "marvin harrison jr")).toMatchObject({ kind: "named", answer: { name: "Marvin Harrison Jr." } });
+    const senior = pIndex.entities.findIndex((e) => e.name === "Marvin Harrison");
+    expect(resolveEntry(pIndex, "Marvin Harrison Jr.", only(senior))).toMatchObject({ kind: "named", answer: null });
+    // A suffix the name always carries is optional.
+    expect(resolveEntry(pIndex, "Odell Beckham")).toMatchObject({ kind: "named", answer: { name: "Odell Beckham Jr." } });
+  });
+
+  it("resolves teams by nickname, city or alternate name", () => {
     const SB = "sb-winners-since-1999";
     const tMask = maskFor(tIndex, SB);
-    expect(searchScoped(tIndex, "new", tMask).results.map((s) => s.id).sort()).toEqual(["NE", "NO", "NYG"]);
-    const jets = searchScoped(tIndex, "jets", tMask);
-    expect(jets.results).toEqual([]);
-    expect(jets.blocked.map((s) => s.id)).toEqual(["NYJ"]);
-    expect(jets.blockedCount).toBe(1);
+    for (const q of ["Patriots", "new england", "Pats", "New England Patriots", "newenglandpatriots"]) {
+      expect(resolveEntry(tIndex, q, tMask), q).toMatchObject({ kind: "named", answer: { id: "NE" } });
+    }
+    expect(resolveEntry(tIndex, "Jets", tMask)).toMatchObject({ kind: "named", named: { id: "NYJ" }, answer: null });
+    // Two teams share the city: a correction to confirm, never a verdict.
+    expect(resolveEntry(tIndex, "New York", tMask)).toMatchObject({ kind: "corrected" });
+    expect(resolveEntry(tIndex, "Patroits", tMask)).toEqual({ kind: "corrected", text: "New England Patriots" });
+    expect(resolveEntry(tIndex, "Dolphns", tMask)).toEqual({ kind: "corrected", text: "Miami Dolphins" });
   });
 });
 
@@ -250,7 +279,7 @@ describe("exact search (seasons and Super Bowls)", () => {
     expect(ids("2016", sIndex)).toEqual(["2016"]);
     expect(ids(" 2016 season ", sIndex)).toEqual(["2016"]);
     expect(ids("the 2016 season", sIndex)).toEqual(["2016"]);
-    expect(search(sIndex, "2016")[0]).toMatchObject({ name: "2016", sub: "2016 season · Super Bowl LI", exact: true });
+    expect(search(sIndex, "2016")[0]).toMatchObject({ name: "2016", sub: "2016 season · Super Bowl LI" });
     for (const q of ["2", "20", "201", "20166", "season", "2016 2017", "2016-17", "li", ""]) expect(ids(q, sIndex)).toEqual([]);
   });
 
@@ -320,32 +349,24 @@ describe("exact search (seasons and Super Bowls)", () => {
     expect(ids("vi", index)).toEqual([]);
   });
 
-  it("is ready after one non-filler character", () => {
-    expect(queryReady("exact", "X")).toBe(true);
-    expect(queryReady("exact", "5")).toBe(true);
-    expect(queryReady("exact", "super bowl x")).toBe(true);
-    expect(queryReady("exact", "Super Bowl ")).toBe(false);
-    expect(queryReady("exact", "the season")).toBe(false);
-    expect(queryReady("exact", "")).toBe(false);
+  it("ignores filler words and unpacks glued numbers", () => {
     expect(exactTokens("The 51st Super Bowl")).toEqual(["51"]);
     expect(exactTokens("Super Bowl II")).toEqual(["ii"]);
     expect(exactTokens("sb")).toEqual([]);
   });
 
-  it("is scoped like any other search", () => {
+  it("resolves a typed season or Super Bowl against the question, with no corrections", () => {
     const sMask = maskFor(sIndex, "sb-seasons:NE");
-    expect(searchScoped(sIndex, "2016", sMask).results.map((s) => s.id)).toEqual(["2016"]);
-    const miss = searchScoped(sIndex, "2015", sMask);
-    expect(miss.results).toEqual([]);
-    expect(miss).toMatchObject({ blockedCount: 1, blockedExact: true });
-    expect(miss.blocked[0]).toMatchObject({ id: "2015", name: "2015" });
-    expect(searchScoped(sIndex, "1850", sMask)).toEqual({ results: [], blocked: [], blockedCount: 0, blockedExact: false });
+    expect(resolveEntry(sIndex, "2016", sMask)).toMatchObject({ kind: "named", answer: { id: "2016" } });
+    expect(resolveEntry(sIndex, "the 2016 season", sMask)).toMatchObject({ kind: "named", answer: { id: "2016" } });
+    expect(resolveEntry(sIndex, "2015", sMask)).toMatchObject({ kind: "named", named: { id: "2015", name: "2015" }, answer: null });
+    for (const q of ["20", "201", "1850", "season", "2016 2017", ""]) expect(resolveEntry(sIndex, q, sMask), q).toEqual({ kind: "unknown" });
 
     const bMask = maskFor(bIndex, "sb-margin:3");
-    expect(searchScoped(bIndex, "42", bMask).results.map((s) => s.id)).toEqual(["sb-42"]);
-    const blowout = searchScoped(bIndex, "Super Bowl XLVIII", bMask);
-    expect(blowout.results).toEqual([]);
-    expect(blowout.blocked[0].name).toBe("Super Bowl XLVIII");
-    expect(blowout.blockedExact).toBe(true);
+    for (const q of ["42", "XLII", "Super Bowl 42", "sb xlii", "2008"]) {
+      expect(resolveEntry(bIndex, q, bMask), q).toMatchObject({ kind: "named", answer: { id: "sb-42" } });
+    }
+    expect(resolveEntry(bIndex, "Super Bowl XLVIII", bMask)).toMatchObject({ kind: "named", named: { name: "Super Bowl XLVIII" }, answer: null });
+    for (const q of ["super bowl", "sb", "4", "x", "99"]) expect(resolveEntry(bIndex, q, bMask), q).toEqual({ kind: "unknown" });
   });
 });

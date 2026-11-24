@@ -1,27 +1,37 @@
 /**
- * Answer search: normalisation, indexing and ranking over one entity universe.
+ * Typed answers: normalisation, indexing and matching over one entity universe.
  *
- * Pure module (no DOM, no fetch) so it runs inside the search worker, on the
+ * Pure module (no DOM, no fetch) so it runs inside the answer worker, on the
  * main thread as a fallback, and in unit tests.
  *
- * Two modes, by entity type (searchMode):
+ * The player types an answer and presses Enter; nothing is suggested while
+ * typing. resolveEntry decides what that text means, in this order:
+ *
+ *   1. "named"     The text names an entity: its full name or an alternate name
+ *                  ("Tom Brady", "tombrady", "Megatron"), or words that belong
+ *                  to exactly one entity ("Mahomes", "Patriots"). Only now is
+ *                  the question consulted: `answer` is the named entity that
+ *                  fits it, or null when none does (the box shakes).
+ *   2. "corrected" The text is close to a known name (a typo, a first name cut
+ *                  short, a last name several players share): `text` is the
+ *                  best-known name it could be, to put back in the box for the
+ *                  player to confirm with Enter. The correction never looks at
+ *                  the question, so it says nothing about what fits.
+ *   3. "unknown"   Nothing in the universe is close.
+ *
+ * Two matching modes, by entity type (searchMode):
  *
  *  - "prefix" (players, teams, coaches, colleges): case-, diacritic- and
- *    punctuation-insensitive, works on token prefixes of the display name and
- *    of every alternate name, ignores generational suffixes (Jr., III) and
- *    tolerates small typos on longer tokens. Ranking is match quality first,
- *    then fame.
- *  - "exact" (seasons, Super Bowls): the query must name one entity by its
+ *    punctuation-insensitive, on the words of the display name and of every
+ *    alternate name; generational suffixes (Jr., III) are optional; small typos
+ *    on longer words are tolerated. Candidates rank by match quality, then fame.
+ *  - "exact" (seasons, Super Bowls): the text must name one entity by its
  *    number. Filler words ("super", "bowl", "season", ...) are ignored and what
  *    is left must be a single token equal to a key of the entity: a non-filler
  *    word of its name or of an alternate name ("2016"; "li", "51", "2017" for
- *    Super Bowl LI). No prefixes, no typo tolerance: typing "20" or "Super
- *    Bowl" lists nothing, so the box cannot be used to enumerate the answers.
+ *    Super Bowl LI). No prefixes, no corrections.
  *
- * A search can be scoped to the entities that fit a question (acceptMask, built
- * from PlayPrompt.accept). Only those are suggested; the best matches that were
- * left out are reported separately, so the UI can say that a name the player
- * typed does not fit.
+ * Which entities fit a question comes from acceptMask (PlayPrompt.accept).
  */
 import { answerKey, hasKey } from "../accept";
 import type { EntityId, EntityType, PlayerUniverseFile, SimpleUniverseFile } from "../types";
@@ -29,7 +39,7 @@ import type { EntityId, EntityType, PlayerUniverseFile, SimpleUniverseFile } fro
 export interface SearchEntity {
   id: EntityId;
   name: string;
-  /** Subtitle shown under the name: "QB · 2000–2022", "AFC East", ... */
+  /** Subtitle shown with the name: "QB · 2000–2022", "AFC East", ... */
   sub: string;
   fame: number;
 }
@@ -37,28 +47,27 @@ export interface SearchEntity {
 export interface Suggestion extends SearchEntity {
   /** Set when the match came from an alternate name ("Megatron"). */
   aka?: string;
-  /** Set when the query is exactly this entity's full name or one of its alternate names. */
-  exact?: true;
 }
 
-/** What a search found, split by whether the match fits the question. */
-export interface SearchOutcome {
-  /** Suggestions that fit the question (every match when the search is not scoped), best first. */
-  results: Suggestion[];
-  /** The best matches that do not fit the question, best first, at most MAX_BLOCKED. */
-  blocked: Suggestion[];
-  /** How many matching entities do not fit the question. */
-  blockedCount: number;
-  /** The best blocked match is exactly what was typed: its full name or an alternate name. */
-  blockedExact: boolean;
-}
+/** What pressing Enter on a typed answer means (see the module comment). */
+export type EntryOutcome =
+  | {
+      kind: "named";
+      /** The best-known entity the text names. */
+      named: SearchEntity;
+      /** The named entity that fits the question, or null when none of them does. */
+      answer: SearchEntity | null;
+    }
+  | { kind: "corrected"; text: string }
+  | { kind: "unknown" };
 
 export type SearchMode = "prefix" | "exact";
 
-/** Letters needed before a prefix search runs. Exact mode needs one non-filler token. */
+/** Shortest text (letters and digits) that can name anything in prefix mode. */
 export const MIN_QUERY_CHARS = 2;
+/** Shortest text that is corrected to a merely similar name; shorter text must be a whole word of a name. */
+export const MIN_CORRECT_CHARS = 5;
 export const MAX_SUGGESTIONS = 8;
-export const MAX_BLOCKED = 3;
 
 export function searchMode(type: EntityType): SearchMode {
   return type === "season" || type === "superbowl" ? "exact" : "prefix";
@@ -106,16 +115,12 @@ export function exactTokens(text: string): string[] {
   return out;
 }
 
-/** Whether a query is long enough to search; until then the UI shows its hint. */
-export function queryReady(mode: SearchMode, query: string): boolean {
-  if (mode === "exact") return exactTokens(query).length > 0;
-  return tokenize(query).join("").length >= MIN_QUERY_CHARS;
-}
-
 interface IndexedName {
   entity: number;
   tokens: string[];
   compact: string;
+  /** The whole name normalised, generational suffix included ("marvin harrison jr"). */
+  norm: string;
   /** null = display name, otherwise the alternate name's text. */
   alt: string | null;
 }
@@ -134,6 +139,8 @@ export interface SearchIndex {
   tokens: string[];
   /** token -> name indices containing it. */
   postings: Map<string, number[]>;
+  /** Prefix mode: a name's letters run together ("tombrady") -> name indices. */
+  byCompact: Map<string, number[]>;
   /** Exact mode: key token -> the entities it names. Empty in prefix mode. */
   keys: Map<string, KeyHit[]>;
 }
@@ -177,7 +184,7 @@ function buildExactIndex(entities: SearchEntity[], alts: string[][]): SearchInde
     add(i, e.name, null); // the display name first, so its keys are not reported as an alternate
     for (const a of alts[i] ?? []) add(i, a, a);
   });
-  return { mode: "exact", entities, names: [], tokens: [], postings: new Map(), keys };
+  return { mode: "exact", entities, names: [], tokens: [], postings: new Map(), byCompact: new Map(), keys };
 }
 
 /** Index a universe. `mode` comes from searchMode(entity type). */
@@ -185,29 +192,34 @@ export function buildIndex(entities: SearchEntity[], alts: string[][], mode: Sea
   if (mode === "exact") return buildExactIndex(entities, alts);
   const names: IndexedName[] = [];
   const postings = new Map<string, number[]>();
+  const byCompact = new Map<string, number[]>();
   const add = (entity: number, text: string, alt: string | null) => {
     const tokens = tokenize(text);
     if (!tokens.length) return;
     const idx = names.length;
-    names.push({ entity, tokens, compact: tokens.join(""), alt });
+    const compact = tokens.join("");
+    names.push({ entity, tokens, compact, norm: normalize(text), alt });
     for (const t of new Set(tokens)) {
       const list = postings.get(t);
       if (list) list.push(idx);
       else postings.set(t, [idx]);
     }
+    const same = byCompact.get(compact);
+    if (same) same.push(idx);
+    else byCompact.set(compact, [idx]);
   };
   entities.forEach((e, i) => {
     add(i, e.name, null);
     for (const a of alts[i] ?? []) add(i, a, a);
   });
   const tokens = [...postings.keys()].sort();
-  return { mode: "prefix", entities, names, tokens, postings, keys: new Map() };
+  return { mode: "prefix", entities, names, tokens, postings, byCompact, keys: new Map() };
 }
 
 /**
  * Which entities of an index fit a question: mask[i] is 1 when entity i passes
  * the question's accept filter (`keys` = decodeAccept(PlayPrompt.accept)). One
- * hash per entity, so build it once per question, not per keystroke.
+ * hash per entity, so build it once per question, not per answer.
  */
 export function acceptMask(index: SearchIndex, questionId: string, keys: Uint32Array): Uint8Array {
   const mask = new Uint8Array(index.entities.length);
@@ -254,6 +266,7 @@ export function boundedDistance(a: string, b: string, max: number): number {
 }
 
 function maxTypos(len: number): number {
+  if (len >= 12) return 3;
   if (len >= 8) return 2;
   if (len >= 4) return 1;
   return 0;
@@ -298,11 +311,7 @@ interface Scored {
   entity: number;
   score: number;
   aka: string | null;
-  /** The query is this name in full. */
-  exact: boolean;
 }
-
-const nothing = (): SearchOutcome => ({ results: [], blocked: [], blockedCount: 0, blockedExact: false });
 
 /** Best first: match quality, then fame, then name. */
 function rank(index: SearchIndex, matches: Scored[]): Scored[] {
@@ -315,62 +324,12 @@ function rank(index: SearchIndex, matches: Scored[]): Scored[] {
   });
 }
 
-/** Split ranked matches into the ones that fit (cut to `limit`) and the ones that do not. */
-function partition(index: SearchIndex, ranked: Scored[], allowed: Uint8Array | null, limit: number): SearchOutcome {
-  const out = nothing();
-  const suggestion = (s: Scored): Suggestion => {
-    const out: Suggestion = { ...index.entities[s.entity] };
-    if (s.aka) out.aka = s.aka;
-    if (s.exact) out.exact = true;
-    return out;
-  };
-  for (const s of ranked) {
-    if (!allowed || allowed[s.entity]) {
-      if (out.results.length < limit) out.results.push(suggestion(s));
-      else if (!allowed) break; // not scoped: nothing left to count
-      continue;
-    }
-    if (out.blockedCount === 0) out.blockedExact = s.exact;
-    out.blockedCount++;
-    if (out.blocked.length < MAX_BLOCKED) out.blocked.push(suggestion(s));
-  }
-  return out;
-}
-
-function searchExact(index: SearchIndex, query: string, allowed: Uint8Array | null, limit: number): SearchOutcome {
-  const q = exactTokens(query);
-  if (q.length !== 1) return nothing();
-  const matches: Scored[] = (index.keys.get(q[0]) ?? []).map((h) => ({ entity: h.entity, score: 0, aka: h.alt, exact: true }));
-  return partition(index, rank(index, matches), allowed, limit);
-}
-
-/** Suggestions for a query, best first, not scoped to a question. */
-export function search(index: SearchIndex, query: string, limit = MAX_SUGGESTIONS): Suggestion[] {
-  return searchScoped(index, query, null, limit).results;
-}
-
-/**
- * Search scoped to the entities that fit a question. `allowed` is an acceptMask
- * of this index; without one every match is a result. The filter applies before
- * the cut to `limit`, so an answer that fits is never crowded out by more famous
- * names that do not.
- */
-export function searchScoped(
-  index: SearchIndex,
-  query: string,
-  allowed: Uint8Array | null = null,
-  limit = MAX_SUGGESTIONS,
-): SearchOutcome {
-  if (index.mode === "exact") return searchExact(index, query, allowed, limit);
-  const qTokens = tokenize(query);
-  const qCompact = qTokens.join("");
-  if (qCompact.length < MIN_QUERY_CHARS) return nothing();
-
+/** Every entity a prefix-mode query could mean (word prefixes and small typos included), best first. */
+function rankedMatches(index: SearchIndex, qTokens: string[], qCompact: string): Scored[] {
   const perToken = qTokens.map((q) => matchToken(index, q));
   // Candidates: names matched by every query token.
   const [first, ...rest] = perToken;
   const byName = new Map<number, number>();
-  const exactNames = new Set<number>();
   for (const [n, s] of first) {
     let min = s;
     let sum = s;
@@ -388,10 +347,7 @@ export function searchScoped(
     const name = index.names[n];
     // Quality: weakest token dominates, then total strength, then an exact full-name bonus.
     let score = min * 100 + sum * 10;
-    if (qTokens.length === name.tokens.length && qCompact === name.compact) {
-      score += 40;
-      exactNames.add(n);
-    }
+    if (qTokens.length === name.tokens.length && qCompact === name.compact) score += 40;
     if (name.alt) score -= 3;
     byName.set(n, score);
   }
@@ -401,9 +357,7 @@ export function searchScoped(
     for (let n = 0; n < index.names.length; n++) {
       const name = index.names[n];
       if (name.tokens.length > 1 && name.compact.startsWith(qCompact) && !byName.has(n)) {
-        const whole = name.compact === qCompact;
-        byName.set(n, PREFIX * 100 + PREFIX * 10 + (whole ? 40 : 0) - (name.alt ? 3 : 0));
-        if (whole) exactNames.add(n);
+        byName.set(n, PREFIX * 100 + PREFIX * 10 + (name.compact === qCompact ? 40 : 0) - (name.alt ? 3 : 0));
       }
     }
   }
@@ -412,9 +366,122 @@ export function searchScoped(
   for (const [n, score] of byName) {
     const name = index.names[n];
     const cur = best.get(name.entity);
-    if (!cur || score > cur.score) {
-      best.set(name.entity, { entity: name.entity, score, aka: name.alt, exact: exactNames.has(n) });
+    if (!cur || score > cur.score) best.set(name.entity, { entity: name.entity, score, aka: name.alt });
+  }
+  return rank(index, [...best.values()]);
+}
+
+/**
+ * The entities a query could mean, best first: the matcher behind corrections.
+ * Not scoped to any question.
+ */
+export function search(index: SearchIndex, query: string, limit = MAX_SUGGESTIONS): Suggestion[] {
+  let ranked: Scored[];
+  if (index.mode === "exact") {
+    const q = exactTokens(query);
+    if (q.length !== 1) return [];
+    ranked = rank(index, (index.keys.get(q[0]) ?? []).map((h) => ({ entity: h.entity, score: 0, aka: h.alt })));
+  } else {
+    const qTokens = tokenize(query);
+    const qCompact = qTokens.join("");
+    if (qCompact.length < MIN_QUERY_CHARS) return [];
+    ranked = rankedMatches(index, qTokens, qCompact);
+  }
+  return ranked.slice(0, limit).map((s) => {
+    const e = index.entities[s.entity];
+    return s.aka ? { ...e, aka: s.aka } : { ...e };
+  });
+}
+
+const UNKNOWN: EntryOutcome = { kind: "unknown" };
+
+/** Most famous first; ties by name, so the choice is stable. */
+function byFame(index: SearchIndex, entities: Iterable<number>): number[] {
+  return [...new Set(entities)].sort((a, b) => {
+    const ea = index.entities[a];
+    const eb = index.entities[b];
+    return eb.fame - ea.fame || ea.name.localeCompare(eb.name);
+  });
+}
+
+function named(index: SearchIndex, entities: number[], allowed: Uint8Array | null): EntryOutcome {
+  const fits = entities.find((e) => !allowed || allowed[e]);
+  return {
+    kind: "named",
+    named: index.entities[entities[0]],
+    answer: fits === undefined ? null : index.entities[fits],
+  };
+}
+
+/** Entities with a name in which every query word is a whole word ("patriots", "smith schuster"). */
+function wholeWordMatches(index: SearchIndex, qTokens: string[]): number[] {
+  let names: number[] | null = null;
+  for (const t of new Set(qTokens)) {
+    const hits: number[] = index.postings.get(t) ?? [];
+    if (names === null) names = hits;
+    else {
+      const keep = new Set(hits);
+      names = names.filter((n) => keep.has(n));
+    }
+    if (!names.length) return [];
+  }
+  return byFame(index, (names ?? []).map((n) => index.names[n].entity));
+}
+
+/** The name closest to the text as a whole ("tmo brady"), within the typo allowance; null when none is. */
+function closestName(index: SearchIndex, qCompact: string): number | null {
+  const max = maxTypos(qCompact.length);
+  if (max === 0) return null;
+  let best: number | null = null;
+  let bestDistance = max + 1;
+  for (const name of index.names) {
+    const d = boundedDistance(qCompact, name.compact, max);
+    if (d > max) continue;
+    const better =
+      d < bestDistance ||
+      (d === bestDistance && best !== null && index.entities[name.entity].fame > index.entities[best].fame);
+    if (best === null || better) {
+      best = name.entity;
+      bestDistance = d;
     }
   }
-  return partition(index, rank(index, [...best.values()]), allowed, limit);
+  return best;
+}
+
+/**
+ * What a typed answer means when the player presses Enter (see the module
+ * comment). `allowed` is the question's acceptMask over this index; without one
+ * every named entity counts as fitting and the server decides.
+ */
+export function resolveEntry(index: SearchIndex, query: string, allowed: Uint8Array | null = null): EntryOutcome {
+  if (index.mode === "exact") {
+    const q = exactTokens(query);
+    if (q.length !== 1) return UNKNOWN;
+    const hits = byFame(index, (index.keys.get(q[0]) ?? []).map((h) => h.entity));
+    return hits.length ? named(index, hits, allowed) : UNKNOWN;
+  }
+
+  const qTokens = tokenize(query);
+  const qCompact = qTokens.join("");
+  if (qCompact.length < MIN_QUERY_CHARS) return UNKNOWN;
+
+  // 1. A name in full. Spelled with its suffix ("Marvin Harrison Jr.") it means that person
+  //    only; otherwise everyone the letters spell, suffix or not, spaces or not.
+  const full = index.byCompact.get(qCompact) ?? [];
+  if (full.length) {
+    const norm = normalize(query);
+    const literal = full.filter((n) => index.names[n].norm === norm);
+    return named(index, byFame(index, (literal.length ? literal : full).map((n) => index.names[n].entity)), allowed);
+  }
+
+  // 2. Whole words of a name. One entity: that is the answer given. Several ("Brady",
+  //    "New York"): the best known, as a correction to confirm.
+  const whole = wholeWordMatches(index, qTokens);
+  if (whole.length === 1) return named(index, whole, allowed);
+  if (whole.length > 1) return { kind: "corrected", text: index.entities[whole[0]].name };
+
+  // 3. A near miss: a typo, or a word not finished.
+  if (qCompact.length < MIN_CORRECT_CHARS) return UNKNOWN;
+  const best = rankedMatches(index, qTokens, qCompact)[0]?.entity ?? closestName(index, qCompact);
+  return best === null || best === undefined ? UNKNOWN : { kind: "corrected", text: index.entities[best].name };
 }

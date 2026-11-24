@@ -17,14 +17,21 @@ season or a Super Bowl. The daily game mixes them (at most two "name a player" p
 Grading is relative to what players actually answer, with a web-obscurity estimate standing
 in until enough people have played.
 
-1. **Does it fit?** The player picks an entity (player, team, coach, college, season or Super
-   Bowl) from a search box, so the answer is an exact id, never fuzzy text. Only answers that
-   fit the question can be picked: the search box suggests nothing else, and typing a name that
-   does not fit ("Tom Brady" for a Bengals question) shows a warning instead of a suggestion.
-   The server checks again, and an answer outside the question's answer set (computed from
-   league data) is refused with a "not an applicable answer" message without using up the play.
-   Seasons and Super Bowls are found by typing the whole number ("2016", "51", "LI"), never by
-   a prefix.
+1. **Does it fit?** The player types an answer and presses Enter. Nothing is suggested while
+   typing and nothing says whether a name fits before Enter. On Enter the text is matched
+   against the universe of the question's answer type (players, teams, coaches, colleges,
+   seasons or Super Bowls; `src/lib/client/search-core.ts`, `resolveEntry`):
+   - a name in full ("Tom Brady", "Gronk"), or words that belong to one entity only ("Mahomes",
+     "Patriots"), is an answer given. If it is in the question's answer set (computed from
+     league data) it is graded; if not, the box shakes, the play stays open and the clock keeps
+     running.
+   - a near miss (a typo such as "Tom Brody", or a last name several players share) is
+     corrected in place to the best-known name it could be, and the player presses Enter again
+     to answer with it. The correction never looks at the question, so it gives nothing away.
+   - text that names nobody shakes the box with a note to check the spelling.
+
+   Seasons and Super Bowls are named by the whole number ("2016", "51", "LI"). The server checks
+   every answer again and refuses one outside the answer set (HTTP 422) without using up the play.
 2. **How common is it?** For every accepted answer `a` of the question:
 
    ```
@@ -62,8 +69,8 @@ prior(a) = w(a) / sum of w over the question's answers
 ```
 
 `z_field` is the fame the player's on-field record alone predicts. `salience` says how strongly
-the answer is tied to the category (90 touchdown catches from a quarterback outranks 1). Search
-suggestions are ordered by the whole-person `z`. Details live in `pipeline/` and `data/fame/`.
+the answer is tied to the category (90 touchdown catches from a quarterback outranks 1). When typed
+text could mean several entities, the whole-person `z` decides which is meant. Details live in `pipeline/` and `data/fame/`.
 
 ## Layout
 
@@ -82,9 +89,10 @@ scripts/sync-data.mjs  copies the universe into public/ before dev and build
 
 The server reads `data/bank` and `data/universe` when `data/bank/manifest.json` exists and
 falls back to `data/fixtures` otherwise. The browser loads `/universe/*.json` for answer
-search; those files never say which answers are correct. Each prompt carries a membership
+answers; those files never say which answers are correct. Each prompt carries a membership
 filter for its own question (hashes of the accepted ids, without names, details or how common
-each answer is), which is what lets the search box offer only answers that fit.
+each answer is), which is what lets the page shake the box at once on an answer that does not
+fit, without a round trip.
 
 ## Running it
 

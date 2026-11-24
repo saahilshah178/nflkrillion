@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { Suggestion } from "@/lib/client/universe";
+import { useEffect, useState } from "react";
 import type { PlayPrompt } from "@/lib/types";
-import { AnswerSearch } from "./AnswerSearch";
+import { AnswerBox } from "./AnswerBox";
 import { CATEGORY_LABEL } from "./format";
 import { PlayClock } from "./PlayClock";
-import { Button, ErrorNote } from "./ui";
+import { ErrorNote } from "./ui";
 
 export type PlayChoice =
   | { kind: "answer"; entityId: string; name: string; sub: string }
@@ -15,8 +14,8 @@ export type PlayChoice =
 
 /**
  * The server refused an answer as not applicable (a stale tab, or a rare miss
- * of the search filter). `seq` changes with every refusal; `name` is the entity
- * it refused, when known.
+ * of the accept filter). `seq` changes with every refusal; `name` is the entity
+ * it refused, when known. The card reopens with the answer box shaking.
  */
 export interface PlayRejection {
   seq: number;
@@ -47,29 +46,15 @@ export function PlayCard({
   onSubmit: (choice: PlayChoice) => void;
   onRetry: () => void;
 }) {
-  const [selected, setSelected] = useState<Suggestion | null>(null);
-  const [query, setQuery] = useState("");
-  // A refusal puts the player back at an empty search box, with the warning under it.
-  const [seenRejection, setSeenRejection] = useState(0);
-  const [warnRejection, setWarnRejection] = useState(false);
-  if (rejected && rejected.seq !== seenRejection) {
-    setSeenRejection(rejected.seq);
-    setWarnRejection(true);
-    setSelected(null);
-    setQuery("");
-  }
+  // What was typed for the answer being sent; a refusal brings it back into the box.
+  const [typed, setTyped] = useState("");
   const [kneeArmed, setKneeArmed] = useState(false);
-  const lockRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!kneeArmed) return;
     const t = window.setTimeout(() => setKneeArmed(false), 3500);
     return () => window.clearTimeout(t);
   }, [kneeArmed]);
-
-  useEffect(() => {
-    if (selected) lockRef.current?.focus({ preventScroll: true });
-  }, [selected]);
 
   const locked = pending || submitted !== null;
 
@@ -106,38 +91,18 @@ export function PlayCard({
       <div className="mt-5">
         {submitted ? (
           <SubmittedState choice={submitted} pending={pending} error={error} onRetry={onRetry} />
-        ) : selected ? (
-          <div className="animate-fade rounded-2xl border border-amber/40 bg-navy-2 p-4 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
-            <p className="text-xs font-semibold tracking-wider text-amber uppercase">Your answer</p>
-            <p className="mt-1 text-xl font-bold">{selected.name}</p>
-            <p className="text-sm text-muted">{selected.sub}</p>
-            <div className="mt-4 flex gap-3">
-              <Button
-                ref={lockRef}
-                variant="primary"
-                className="flex-1"
-                onClick={() => onSubmit({ kind: "answer", entityId: selected.id, name: selected.name, sub: selected.sub })}
-              >
-                Lock it in
-              </Button>
-              <Button variant="ghost" onClick={() => setSelected(null)}>
-                Change
-              </Button>
-            </div>
-          </div>
         ) : (
-          <AnswerSearch
+          <AnswerBox
             key={`${play.id}:${rejected?.seq ?? 0}`}
             entityType={play.entityType}
             questionId={play.id}
             accept={play.accept}
-            initialQuery={query}
-            rejectedName={rejected && warnRejection ? rejected.name : undefined}
+            initialText={rejected ? typed : ""}
+            refused={rejected !== null}
             autoFocus
-            onSelect={(s, q) => {
-              setQuery(q);
-              setSelected(s);
-              setWarnRejection(false);
+            onAnswer={(entity, text) => {
+              setTyped(text);
+              onSubmit({ kind: "answer", entityId: entity.id, name: entity.name, sub: entity.sub });
             }}
           />
         )}

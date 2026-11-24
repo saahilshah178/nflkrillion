@@ -9,8 +9,8 @@ export function HowItWorks() {
         ball, but{" "}
         <strong className="font-semibold text-chalk">the fewer players who think of it, the more yards it gains</strong>{" "}
         (up to {MAX_YARDS_PER_PLAY}). {PLAYS_PER_DRIVE} plays from your own goal line: a perfect drive is a touchdown.
-        You get {PLAY_CLOCK_SECONDS} seconds a play. An answer that doesn’t fit the prompt isn’t accepted, so you can
-        try another.
+        You get {PLAY_CLOCK_SECONDS} seconds a play. Type an answer and press Enter: if it doesn’t fit, the box shakes
+        and you can try another.
       </p>
       <div className="mt-5 rounded-2xl border border-line bg-navy/70 p-4">
         <p className="text-xs font-semibold tracking-wider text-muted uppercase">

@@ -1,12 +1,12 @@
 /// <reference lib="webworker" />
 /**
- * Search worker: downloads one universe file per entity type on demand,
- * builds its index and answers queries, all off the main thread so typing
+ * Answer worker: downloads one universe file per entity type on demand, builds
+ * its index and resolves typed answers, all off the main thread so the page
  * stays smooth even with the 25k-row player file.
  */
 import { decodeAccept } from "../accept";
 import type { EntityType, PlayerUniverseFile, SimpleUniverseFile } from "../types";
-import { acceptMask, buildIndex, entitiesFromFile, searchMode, searchScoped, type SearchIndex } from "./search-core";
+import { acceptMask, buildIndex, entitiesFromFile, resolveEntry, searchMode, type SearchIndex } from "./search-core";
 import type { WorkerRequest, WorkerResponse } from "./search-protocol";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
@@ -38,10 +38,10 @@ scope.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const msg = event.data;
   try {
     if (msg.type === "scope") {
-      // Registered before the first await, so a search posted right after it finds it.
+      // Registered before the first await, so a resolve posted right after it finds it.
       const { questionId, accept } = msg;
       const mask = load(msg.entityType, msg.url).then((index) => acceptMask(index, questionId, decodeAccept(accept)));
-      mask.catch(() => {}); // reported by the search that needs it
+      mask.catch(() => {}); // reported by the resolve that needs it
       questionScopes.set(msg.entityType, { questionId, mask });
       return;
     }
@@ -53,15 +53,15 @@ scope.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     let allowed: Uint8Array | null = null;
     if (msg.scope !== undefined) {
       const current = questionScopes.get(msg.entityType);
-      if (current?.questionId !== msg.scope) throw new Error("search scope is not set");
+      if (current?.questionId !== msg.scope) throw new Error("answer scope is not set");
       allowed = await current.mask;
     }
-    post({ type: "results", id: msg.id, outcome: searchScoped(index, msg.query, allowed) });
+    post({ type: "resolved", id: msg.id, outcome: resolveEntry(index, msg.query, allowed) });
   } catch (err) {
     post({
       type: "error",
       entityType: msg.entityType,
-      id: msg.type === "search" ? msg.id : undefined,
+      id: msg.type === "resolve" ? msg.id : undefined,
       message: err instanceof Error ? err.message : String(err),
     });
   }

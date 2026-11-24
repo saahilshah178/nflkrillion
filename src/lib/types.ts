@@ -33,8 +33,9 @@ export interface PlayerUniverseFile {
   cols: ["id", "name", "pos", "from", "to", "fame", "alt"];
   /**
    * [id, display name, position, first season, last season, fame 0-99, alternate names]
-   * `fame` only orders search suggestions. `alt` holds nicknames / former names
-   * that should also match in search ("Megatron", "Chad Ochocinco"); may be [].
+   * `fame` only decides which entity typed text means when several match. `alt`
+   * holds nicknames / former names that also count as the name ("Megatron",
+   * "Chad Ochocinco"); may be [].
    * A `from` of 1974 means "1974 or earlier" for nflverse-sourced players.
    */
   rows: [EntityId, string, string, number, number, number, string[]][];
@@ -45,12 +46,12 @@ export interface SimpleUniverseFile {
   version: string;
   cols: ["id", "name", "sub", "fame", "alt"];
   /**
-   * [id, display name, subtitle shown in suggestions, fame 0-99, alternate names]
+   * [id, display name, subtitle shown with a locked-in answer, fame 0-99, alternate names]
    * e.g. ["NE", "New England Patriots", "AFC East", 80, ["Pats", "Boston Patriots"]]
    *      ["bill-belichick", "Bill Belichick", "Head coach 1991-2023", 95, []]
    *      ["2016", "2016", "2016 season · Super Bowl LI", 60, []]
    *      ["sb-51", "Super Bowl LI", "Feb 5, 2017 · Patriots 34, Falcons 28", 70, ["Super Bowl 51", "2017 Super Bowl"]]
-   * Seasons and Super Bowls are searched by exact number only (see client/search-core.ts):
+   * Seasons and Super Bowls are named by exact number only (see client/search-core.ts):
    * the name and every alternate name contribute their non-filler words as keys.
    */
   rows: [EntityId, string, string, number, string[]][];
@@ -130,9 +131,10 @@ export interface BankManifestFile {
 // ---------------------------------------------------------------------------
 // HTTP API (server -> browser). Before the player has committed to an answer
 // the browser gets no answer list, no priors (how common each answer is) and
-// no details. It does get a membership filter (`PlayPrompt.accept`), because
-// the answer search only offers entities that fit the question: so a player
-// can find out whether a given name fits, but not which answers are rare.
+// no details. It does get a membership filter (`PlayPrompt.accept`), so the
+// answer box can shake at once when a submitted name does not fit: a player
+// can find out whether a given name fits by submitting it, but not which
+// answers are rare.
 // ---------------------------------------------------------------------------
 
 /** A question as the browser sees it before answering. */

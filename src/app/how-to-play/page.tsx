@@ -28,17 +28,17 @@ export default function HowToPlayPage() {
         <ol className="space-y-3 leading-relaxed">
           <Rule n={1}>
             Each play is an open prompt like “Name a player who caught a touchdown pass from Tom Brady.” Prompts can ask
-            for a player, a team, a head coach, a college, a season or a Super Bowl. Search for your answer and pick it
-            from the list.
+            for a player, a team, a head coach, a college, a season or a Super Bowl. Type your answer and press Enter.
           </Rule>
           <Rule n={2}>
             Any correct answer gains yards. <strong>The rarer your answer among everyone who played, the more yards</strong>:
             from 1 for the answer everybody gives up to {MAX_YARDS_PER_PLAY} for a deep cut.
           </Rule>
           <Rule n={3}>
-            Only answers that fit the prompt are accepted. The search box offers nothing else, and it tells you when a
-            name you typed doesn’t fit, so you can try another while the clock runs. For a season or a Super Bowl, type
-            the full year or number.
+            Nothing is suggested while you type, and you only find out whether an answer fits when you press Enter. If
+            it doesn’t fit, the box shakes and you can try another while the clock runs. A small misspelling is
+            corrected for you: press Enter again to lock it in. For a season or a Super Bowl, type the full year or
+            number.
           </Rule>
           <Rule n={4}>
             An expired {PLAY_CLOCK_SECONDS}-second play clock (delay of game) or taking a knee gains 0. The clock starts
