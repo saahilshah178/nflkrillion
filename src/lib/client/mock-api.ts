@@ -1,18 +1,22 @@
 /**
  * In-browser mock of the Go Long API, used only when NEXT_PUBLIC_MOCK_API=1.
  *
- * Serves the eight fixture questions, grades answers for real against their
- * answer sets with the README formula (share blends real counts with the
- * prior, rarity is the share of strictly more common answers), keeps answer
- * counts and per-player progress in localStorage so reloads resume, and
- * simulates a crowd of finished drives so the summary has comparisons.
+ * Serves the fixture questions, grades answers for real against their answer
+ * sets with the README formula (share blends real counts with the prior,
+ * rarity is the share of strictly more common answers), refuses answers that
+ * do not fit the question the way the server does (422 "not-applicable"),
+ * keeps answer counts and per-player progress in localStorage so reloads
+ * resume, and simulates a crowd of finished drives so the summary has
+ * comparisons.
  *
  * Test hooks (browser console / Playwright):
- *   window.__goLongMockFail = n   fail the next n calls as if offline
+ *   window.__goLongMockFail = n     fail the next n calls as if offline
+ *   window.__goLongMockRefuse = n   refuse the next n answers as not applicable, even if they fit
  *   localStorage["goLong.mock.crowd"] = "0"   no simulated crowd (beatPct null)
  */
 import shard0 from "../../../data/fixtures/bank/shards/0.json";
 import shard1 from "../../../data/fixtures/bank/shards/1.json";
+import { encodeAccept } from "../accept";
 import {
   driveResultForYards,
   gameDateFor,
@@ -113,6 +117,10 @@ const toPrompt = (q: BankQuestion): PlayPrompt => ({
   category: q.category,
   entityType: q.entityType,
   difficulty: q.difficulty,
+  accept: encodeAccept(
+    q.id,
+    q.answers.map(([id]) => id),
+  ),
 });
 
 function dailyQuestions(date: string): BankQuestion[] {
@@ -126,6 +134,8 @@ const FILES: Record<EntityType, string> = {
   team: "/universe/teams.json",
   coach: "/universe/coaches.json",
   college: "/universe/colleges.json",
+  season: "/universe/seasons.json",
+  superbowl: "/universe/superbowls.json",
 };
 const nameCache = new Map<EntityType, Promise<Map<string, string>>>();
 function names(type: EntityType): Promise<Map<string, string>> {
@@ -142,7 +152,25 @@ function names(type: EntityType): Promise<Map<string, string>> {
 declare global {
   interface Window {
     __goLongMockFail?: number;
+    __goLongMockRefuse?: number;
   }
+}
+
+/** Like the server: an entity that is not an accepted answer is refused and nothing is recorded. */
+async function refuseUnlessApplicable(q: BankQuestion, entityId: string | null): Promise<void> {
+  if (entityId === null) return;
+  let forced = false;
+  if (window.__goLongMockRefuse && window.__goLongMockRefuse > 0) {
+    window.__goLongMockRefuse -= 1;
+    forced = true;
+  }
+  if (!forced && q.answers.some(([id]) => id === entityId)) return;
+  const name = (await names(q.entityType).catch(() => new Map<string, string>())).get(entityId);
+  throw new ApiError(
+    422,
+    name === undefined ? "That is not an applicable answer for this question." : `${name} is not an applicable answer for this question.`,
+    { code: "not-applicable", entity: name === undefined ? null : { id: entityId, name } },
+  );
 }
 
 async function latency<T>(fn: () => Promise<T> | T): Promise<T> {
@@ -275,6 +303,7 @@ export const mockApi: GoLongApi = {
       const q = byId.get(req.questionId);
       if (!q) throw new ApiError(404, "Unknown question");
       if (!req.playerId) throw new ApiError(400, "playerId is required");
+      await refuseUnlessApplicable(q, req.entityId);
       const store = loadStore();
       if (req.mode === "practice") {
         const result = await grade(q, req, store);

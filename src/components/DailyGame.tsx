@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, describeError } from "@/lib/client/api";
+import { api, ApiError, describeError, notApplicable } from "@/lib/client/api";
 import {
   clearClock,
   clockKey,
@@ -30,7 +30,7 @@ import { DriveSummaryView } from "./DriveSummaryView";
 import { Field, FieldCaption } from "./Field";
 import { HowItWorks } from "./HowItWorks";
 import { longDate } from "./format";
-import { PlayCard, type PlayChoice } from "./PlayCard";
+import { PlayCard, type PlayChoice, type PlayRejection } from "./PlayCard";
 import { PlayResult } from "./PlayResult";
 import { Button, ErrorNote } from "./ui";
 
@@ -132,6 +132,8 @@ function DailyDrive({ date }: { date: string }) {
   const [view, setView] = useState<View>(() => (local?.summary ? { kind: "summary", fresh: false } : { kind: "presnap" }));
   const [clock, setClock] = useState<{ deadline: number; seconds: number } | null>(null);
   const [submit, setSubmit] = useState<Submit | null>(null);
+  const [rejection, setRejection] = useState<(PlayRejection & { index: number }) | null>(null);
+  const rejections = useRef(0);
   const busy = useRef(false);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -157,6 +159,7 @@ function DailyDrive({ date }: { date: string }) {
       const start = startClock(clockKey(date, d.plays[index].id), Date.now());
       setClock({ deadline: start + secs * 1000, seconds: secs });
       setSubmit(null);
+      setRejection(null);
       setView({ kind: "play", index });
       preloadUniverse(d.plays[index].entityType).catch(() => {});
       topRef.current?.scrollIntoView({ block: "start" });
@@ -225,6 +228,16 @@ function DailyDrive({ date }: { date: string }) {
         const upcoming = daily.plays[index + 1];
         if (upcoming) preloadUniverse(upcoming.entityType).catch(() => {});
       } catch (err) {
+        const refused = notApplicable(err);
+        if (refused) {
+          // The answer does not fit the question. Nothing was recorded: the play is
+          // still open and its clock is still running, so hand the card back.
+          rejections.current += 1;
+          const name = refused.name ?? (choice.kind === "answer" ? choice.name : null);
+          setRejection({ index, seq: rejections.current, name });
+          setSubmit(null);
+          return;
+        }
         const message = describeError(err);
         setSubmit({ index, choice, pending: false, error: message });
         // A client error may mean the play was already recorded elsewhere: resync.
@@ -281,6 +294,7 @@ function DailyDrive({ date }: { date: string }) {
               pending={submit?.index === index && submit.pending}
               submitted={submit?.index === index ? submit.choice : null}
               error={submit?.index === index ? submit.error : null}
+              rejected={rejection?.index === index ? rejection : null}
               onSubmit={(choice) => send(index, choice)}
               onRetry={() => submit && send(index, submit.choice)}
             />

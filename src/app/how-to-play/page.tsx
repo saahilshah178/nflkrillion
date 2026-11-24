@@ -27,18 +27,24 @@ export default function HowToPlayPage() {
       <Card>
         <ol className="space-y-3 leading-relaxed">
           <Rule n={1}>
-            Each play is an open prompt like “Name a player who caught a touchdown pass from Tom Brady.” Search for your
-            answer and pick it from the list.
+            Each play is an open prompt like “Name a player who caught a touchdown pass from Tom Brady.” Prompts can ask
+            for a player, a team, a head coach, a college, a season or a Super Bowl. Search for your answer and pick it
+            from the list.
           </Rule>
           <Rule n={2}>
             Any correct answer gains yards. <strong>The rarer your answer among everyone who played, the more yards</strong>:
             from 1 for the answer everybody gives up to {MAX_YARDS_PER_PLAY} for a deep cut.
           </Rule>
           <Rule n={3}>
-            A wrong answer, an expired {PLAY_CLOCK_SECONDS}-second play clock (delay of game) or taking a knee gains 0.
-            The clock starts when the play appears and keeps running if you leave or reload.
+            Only answers that fit the prompt are accepted. The search box offers nothing else, and it tells you when a
+            name you typed doesn’t fit, so you can try another while the clock runs. For a season or a Super Bowl, type
+            the full year or number.
           </Rule>
           <Rule n={4}>
+            An expired {PLAY_CLOCK_SECONDS}-second play clock (delay of game) or taking a knee gains 0. The clock starts
+            when the play appears and keeps running if you leave or reload.
+          </Rule>
+          <Rule n={5}>
             Your drive starts on your own goal line. {PLAYS_PER_DRIVE} plays, {MAX_DRIVE_YARDS} yards to go: a perfect
             drive is a touchdown. A new game starts every midnight Eastern.
           </Rule>
@@ -106,7 +112,8 @@ export default function HowToPlayPage() {
         <div className="mt-3 space-y-3 leading-relaxed text-chalk/90">
           <p>
             Correct answers come from league data, so every accepted answer is a real fact; the reveal after each play
-            shows the proof.
+            shows the proof. An answer that isn’t in that data for the prompt isn’t accepted, and it doesn’t cost you the
+            play.
           </p>
           <p>
             Yards depend on <strong>rarity</strong>: the share of players whose answer was more common than yours. Give

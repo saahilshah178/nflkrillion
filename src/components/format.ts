@@ -9,6 +9,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   awards: "Awards",
   games: "Games",
   coaches: "Coaches",
+  superbowl: "Super Bowl",
 };
 
 /** 0.021 -> "2.1%", 0.34 -> "34%", 0.0004 -> "<0.1%". */

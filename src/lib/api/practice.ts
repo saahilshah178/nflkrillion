@@ -15,6 +15,7 @@ export const CATEGORIES: readonly Category[] = [
   "awards",
   "games",
   "coaches",
+  "superbowl",
 ];
 export const MAX_EXCLUDE = 500;
 

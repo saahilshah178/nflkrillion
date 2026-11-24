@@ -8,6 +8,8 @@ export class HttpError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Extra fields of the error body (ApiError.code and what goes with it). */
+    readonly extra?: Omit<ApiError, "error"> & Record<string, unknown>,
   ) {
     super(message);
   }
@@ -19,8 +21,8 @@ export function json(body: unknown, status = 200, cacheControl = NO_STORE): Resp
   return Response.json(body, { status, headers: { "Cache-Control": cacheControl } });
 }
 
-export function errorResponse(status: number, message: string): Response {
-  const body: ApiError = { error: message };
+export function errorResponse(status: number, message: string, extra?: HttpError["extra"]): Response {
+  const body: ApiError = { ...extra, error: message };
   return json(body, status);
 }
 
@@ -31,7 +33,7 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
   } catch (err) {
     // Next.js control flow (e.g. bailing out of build-time prerendering) must propagate.
     unstable_rethrow(err);
-    if (err instanceof HttpError) return errorResponse(err.status, err.message);
+    if (err instanceof HttpError) return errorResponse(err.status, err.message, err.extra);
     console.error("[api] unexpected error:", err);
     return errorResponse(500, "Something went wrong. Please try again.");
   }

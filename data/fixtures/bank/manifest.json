@@ -44,6 +44,16 @@
    "n": 98
   },
   {
+   "id": "sb-seasons:NE",
+   "shard": 0,
+   "family": "sb-seasons",
+   "category": "games",
+   "entityType": "season",
+   "difficulty": 2,
+   "quality": 84,
+   "n": 10
+  },
+  {
    "id": "both-teams:NE:TB",
    "shard": 1,
    "family": "both-teams",
@@ -82,6 +92,16 @@
    "difficulty": 2,
    "quality": 78,
    "n": 31
+  },
+  {
+   "id": "sb-margin:3",
+   "shard": 1,
+   "family": "sb-margin",
+   "category": "superbowl",
+   "entityType": "superbowl",
+   "difficulty": 3,
+   "quality": 80,
+   "n": 8
   }
  ]
 }

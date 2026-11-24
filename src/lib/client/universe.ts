@@ -4,24 +4,40 @@
  * Files are fetched lazily per entity type and indexed inside a Web Worker
  * (falling back to idle-time indexing on the main thread when workers are
  * unavailable). Each type is loaded at most once per page.
+ *
+ * A search can be scoped to a question (SearchScope, from PlayPrompt): then
+ * only entities that pass the question's accept filter are suggested, and the
+ * outcome says which matches were left out.
  */
+import { decodeAccept } from "../accept";
 import type { EntityType } from "../types";
-import type { SearchIndex, Suggestion } from "./search-core";
+import type { SearchIndex, SearchOutcome } from "./search-core";
 import type { WorkerRequest, WorkerResponse } from "./search-protocol";
 
-export type { Suggestion } from "./search-core";
+export type { SearchOutcome, Suggestion } from "./search-core";
+
+/** The question a search is for: its id and its accept filter (PlayPrompt.id / .accept). */
+export interface SearchScope {
+  questionId: string;
+  accept: string;
+}
 
 const FILES: Record<EntityType, string> = {
   player: "/universe/players.json",
   team: "/universe/teams.json",
   coach: "/universe/coaches.json",
   college: "/universe/colleges.json",
+  season: "/universe/seasons.json",
+  superbowl: "/universe/superbowls.json",
 };
 
 interface Engine {
   load(type: EntityType): Promise<void>;
-  search(type: EntityType, query: string): Promise<Suggestion[]>;
+  search(type: EntityType, query: string, scope?: SearchScope): Promise<SearchOutcome>;
 }
+
+const sameScope = (a: SearchScope | undefined, b: SearchScope) =>
+  a !== undefined && a.questionId === b.questionId && a.accept === b.accept;
 
 function workerEngine(): Engine | null {
   if (typeof Worker === "undefined") return null;
@@ -33,13 +49,15 @@ function workerEngine(): Engine | null {
   }
   let nextId = 1;
   const loads = new Map<EntityType, { promise: Promise<void>; resolve: () => void; reject: (e: Error) => void }>();
-  const searches = new Map<number, { resolve: (r: Suggestion[]) => void; reject: (e: Error) => void }>();
+  const searches = new Map<number, { resolve: (r: SearchOutcome) => void; reject: (e: Error) => void }>();
+  /** The scope the worker currently holds for each entity type. */
+  const scopes = new Map<EntityType, SearchScope>();
 
   worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
     const msg = event.data;
     if (msg.type === "ready") loads.get(msg.entityType)?.resolve();
     else if (msg.type === "results") {
-      searches.get(msg.id)?.resolve(msg.results);
+      searches.get(msg.id)?.resolve(msg.outcome);
       searches.delete(msg.id);
     } else {
       const err = new Error(msg.message);
@@ -47,6 +65,8 @@ function workerEngine(): Engine | null {
         searches.get(msg.id)?.reject(err);
         searches.delete(msg.id);
       }
+      // Whatever failed, set the scope again before the next scoped search.
+      scopes.delete(msg.entityType);
       const pending = loads.get(msg.entityType);
       if (pending) {
         loads.delete(msg.entityType);
@@ -72,18 +92,24 @@ function workerEngine(): Engine | null {
       send({ type: "load", entityType: type, url: FILES[type] });
       return promise;
     },
-    search(type, query) {
+    search(type, query, scope) {
       const id = nextId++;
-      return new Promise<Suggestion[]>((resolve, reject) => {
+      return new Promise<SearchOutcome>((resolve, reject) => {
         searches.set(id, { resolve, reject });
-        send({ type: "search", id, entityType: type, url: FILES[type], query });
+        if (scope && !sameScope(scopes.get(type), scope)) {
+          scopes.set(type, scope);
+          send({ type: "scope", entityType: type, url: FILES[type], questionId: scope.questionId, accept: scope.accept });
+        }
+        send({ type: "search", id, entityType: type, url: FILES[type], query, scope: scope?.questionId });
       });
     },
   };
 }
 
 function mainThreadEngine(): Engine {
-  const indexes = new Map<EntityType, Promise<{ index: SearchIndex; run: typeof import("./search-core").search }>>();
+  type Core = typeof import("./search-core");
+  const indexes = new Map<EntityType, Promise<{ index: SearchIndex; core: Core }>>();
+  const masks = new Map<EntityType, { scope: SearchScope; mask: Uint8Array }>();
   const get = (type: EntityType) => {
     let pending = indexes.get(type);
     if (!pending) {
@@ -97,7 +123,7 @@ function mainThreadEngine(): Engine {
               "requestIdleCallback" in window ? window.requestIdleCallback(cb, { timeout: 500 }) : setTimeout(cb, 0);
             idle(() => {
               const { entities, alts } = core.entitiesFromFile(type, file);
-              resolve({ index: core.buildIndex(entities, alts), run: core.search });
+              resolve({ index: core.buildIndex(entities, alts, core.searchMode(type)), core });
             });
           }),
       );
@@ -108,7 +134,19 @@ function mainThreadEngine(): Engine {
   };
   return {
     load: (type) => get(type).then(() => undefined),
-    search: (type, query) => get(type).then(({ index, run }) => run(index, query)),
+    search: (type, query, scope) =>
+      get(type).then(({ index, core }) => {
+        let allowed: Uint8Array | null = null;
+        if (scope) {
+          let hit = masks.get(type);
+          if (!hit || !sameScope(hit.scope, scope)) {
+            hit = { scope, mask: core.acceptMask(index, scope.questionId, decodeAccept(scope.accept)) };
+            masks.set(type, hit);
+          }
+          allowed = hit.mask;
+        }
+        return core.searchScoped(index, query, allowed);
+      }),
   };
 }
 
@@ -123,15 +161,9 @@ export function preloadUniverse(type: EntityType): Promise<void> {
   return getEngine().load(type);
 }
 
-export async function searchUniverse(type: EntityType, query: string): Promise<Suggestion[]> {
+/** Search one universe; with a scope, only entities that fit that question are results. */
+export async function searchUniverse(type: EntityType, query: string, scope?: SearchScope): Promise<SearchOutcome> {
   const e = getEngine();
   await e.load(type);
-  return e.search(type, query);
+  return e.search(type, query, scope);
 }
-
-export const ENTITY_NOUN: Record<EntityType, string> = {
-  player: "player",
-  team: "team",
-  coach: "coach",
-  college: "college",
-};

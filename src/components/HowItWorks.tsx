@@ -5,10 +5,12 @@ export function HowItWorks() {
   return (
     <div>
       <p className="text-center leading-relaxed text-chalk/90 sm:text-lg">
-        Five prompts. Name any right answer to move the ball, but{" "}
+        Five prompts: name a player, a team, a coach, a college, a season or a Super Bowl. Any right answer moves the
+        ball, but{" "}
         <strong className="font-semibold text-chalk">the fewer players who think of it, the more yards it gains</strong>{" "}
         (up to {MAX_YARDS_PER_PLAY}). {PLAYS_PER_DRIVE} plays from your own goal line: a perfect drive is a touchdown.
-        You get {PLAY_CLOCK_SECONDS} seconds a play.
+        You get {PLAY_CLOCK_SECONDS} seconds a play. An answer that doesn’t fit the prompt isn’t accepted, so you can
+        try another.
       </p>
       <div className="mt-5 rounded-2xl border border-line bg-navy/70 p-4">
         <p className="text-xs font-semibold tracking-wider text-muted uppercase">

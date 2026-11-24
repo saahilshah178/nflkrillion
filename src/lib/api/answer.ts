@@ -1,11 +1,18 @@
-/** POST /api/answer */
-import { findEntity, getEntities, getQuestion } from "../bank";
+/**
+ * POST /api/answer
+ *
+ * Only an answer that fits the question is accepted. Anything else is refused
+ * with a NotApplicableError (HTTP 422) before the store is touched: no claim,
+ * no count, no "already answered" mark, so the play stays open and the player
+ * can answer again. A pass or a timeout (entityId null) ends the play with 0 yards.
+ */
+import { getEntities, getQuestion } from "../bank";
 import { getDailyQuestionIds } from "../daily";
 import { todayGameDate } from "../dates";
 import { buildDriveSummary, totalYardsOf } from "../drive";
 import { gradeAnswer, isAccepted, type EntityLookup } from "../scoring";
 import { getStore, type CountKind } from "../store";
-import type { AnswerRequest, AnswerResponse, BankQuestion } from "../types";
+import type { AnswerRequest, AnswerResponse, BankQuestion, NotApplicableError } from "../types";
 import { liveDailyQuestionIds } from "./daily-game";
 import { handle, HttpError, isEntityId, isPlayerId, isQuestionId, json, readJsonBody, requireGameDate } from "./http";
 
@@ -46,17 +53,34 @@ async function loadQuestion(id: string): Promise<BankQuestion> {
   return q;
 }
 
-/** Names for the reveal and the player's choice, plus how the answer should be counted. */
+export const NOT_APPLICABLE_STATUS = 422;
+
+/** The refusal for an entity that is not an accepted answer; `name` is undefined for an unknown id. */
+function notApplicable(entityId: string, name: string | undefined): HttpError {
+  const extra: Omit<NotApplicableError, "error"> = {
+    code: "not-applicable",
+    entity: name === undefined ? null : { id: entityId, name },
+  };
+  const message =
+    name === undefined
+      ? "That is not an applicable answer for this question."
+      : `${name} is not an applicable answer for this question.`;
+  return new HttpError(NOT_APPLICABLE_STATUS, message, extra);
+}
+
+/**
+ * Names for the reveal and the player's choice, plus how the answer should be
+ * counted. Throws the 422 refusal when an entity was chosen that is not an
+ * accepted answer; names come from the question's own universe only.
+ */
 async function resolveAnswer(question: BankQuestion, entityId: string | null): Promise<{ lookup: EntityLookup; kind: CountKind }> {
   const entities = await getEntities(question.entityType);
-  const chosen = entityId === null ? null : (entities.get(entityId) ?? (await findEntity(entityId, question.entityType)));
+  if (entityId !== null && !isAccepted(question, entityId)) throw notApplicable(entityId, entities.get(entityId)?.name);
   const lookup: EntityLookup = {
-    nameOf: (id) => entities.get(id)?.name ?? (id === entityId ? chosen?.name : undefined),
+    nameOf: (id) => entities.get(id)?.name,
     fameOf: (id) => entities.get(id)?.fame ?? 0,
   };
-  // Unknown ids are graded as wrong but never stored, so junk cannot pollute the counts.
-  const kind: CountKind = isAccepted(question, entityId) ? "correct" : chosen ? "wrong" : "none";
-  return { lookup, kind };
+  return { lookup, kind: entityId === null ? "none" : "correct" };
 }
 
 export function handlePostAnswer(request: Request): Promise<Response> {
