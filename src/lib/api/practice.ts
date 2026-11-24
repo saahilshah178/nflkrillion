@@ -2,7 +2,7 @@
 import { getManifest, getQuestion, toPlayPrompt } from "../bank";
 import { todayGameDate } from "../dates";
 import { PLAY_CLOCK_SECONDS } from "../game";
-import type { Category, ManifestEntry, PracticeResponse } from "../types";
+import type { Category, EntityType, ManifestEntry, PracticeResponse } from "../types";
 import { liveDailyQuestionIds } from "./daily-game";
 import { handle, HttpError, isQuestionId, json } from "./http";
 
@@ -35,6 +35,43 @@ export function pickWeighted(entries: readonly ManifestEntry[], random: number):
   return entries[entries.length - 1];
 }
 
+/**
+ * Practice mixes the kinds of answer the way the daily game does: the answer type is drawn
+ * first, by these shares among the types the pool has, then a question of that type by
+ * quality. Left to quality alone, "name a player" would be most of practice simply because
+ * most of the bank is.
+ */
+export const PRACTICE_TYPE_SHARE: Readonly<Record<EntityType, number>> = {
+  player: 40,
+  team: 25,
+  season: 17,
+  superbowl: 7,
+  coach: 7,
+  college: 4,
+};
+
+/** Pick an answer type by share, then a question of that type by quality; both randoms in [0, 1). */
+export function pickPractice(entries: readonly ManifestEntry[], randomType: number, randomQuestion: number): ManifestEntry {
+  const byType = new Map<EntityType, ManifestEntry[]>();
+  for (const e of entries) {
+    const list = byType.get(e.entityType);
+    if (list) list.push(e);
+    else byType.set(e.entityType, [e]);
+  }
+  const types = [...byType.keys()].sort();
+  const total = types.reduce((s, t) => s + PRACTICE_TYPE_SHARE[t], 0);
+  let target = randomType * total;
+  let chosen = types[types.length - 1];
+  for (const t of types) {
+    target -= PRACTICE_TYPE_SHARE[t];
+    if (target < 0) {
+      chosen = t;
+      break;
+    }
+  }
+  return pickWeighted(byType.get(chosen) ?? entries, randomQuestion);
+}
+
 function parseExclude(raw: string | null): Set<string> {
   const out = new Set<string>();
   if (!raw) return out;
@@ -61,7 +98,7 @@ export function handleGetPractice(request: Request): Promise<Response> {
     if (pool.length === 0) throw new HttpError(404, "No practice questions are available for that category.");
     const fresh = pool.filter((e) => !exclude.has(e.id));
     // When the player has seen everything, start over rather than fail.
-    const entry = pickWeighted(fresh.length > 0 ? fresh : pool, Math.random());
+    const entry = pickPractice(fresh.length > 0 ? fresh : pool, Math.random(), Math.random());
     const question = await getQuestion(entry.id);
     if (!question) throw new Error(`practice question ${entry.id} is missing from the bank`);
 

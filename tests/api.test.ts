@@ -12,6 +12,7 @@ import { GET as getPractice } from "@/app/api/practice/route";
 import { GET as getStats } from "@/app/api/stats/route";
 import { acceptKeys, decodeAccept, isAcceptedKey } from "@/lib/accept";
 import { clearPromptCache } from "@/lib/api/daily-game";
+import { pickPractice, PRACTICE_TYPE_SHARE } from "@/lib/api/practice";
 import { resetBankCache } from "@/lib/bank";
 import { MemoryStore, setStoreForTesting } from "@/lib/store";
 import type {
@@ -23,6 +24,7 @@ import type {
   BankShardFile,
   DailyResponse,
   DayStatsResponse,
+  ManifestEntry,
   NotApplicableError,
   PlayPrompt,
   PracticeResponse,
@@ -418,6 +420,39 @@ describe("practice", () => {
     // A pass is still a pass.
     const pass = await answer({ questionId: id, entityId: null, mode: "practice", playerId: newPlayer() });
     expect(pass.body.result).toMatchObject({ valid: false, outcome: "pass", yards: 0 });
+  });
+});
+
+describe("practice mix", () => {
+  const entry = (id: string, entityType: ManifestEntry["entityType"], quality = 80): ManifestEntry => ({
+    id,
+    shard: 0,
+    family: "f",
+    category: "stats",
+    entityType,
+    difficulty: 2,
+    quality,
+    n: 10,
+  });
+
+  it("draws the answer type by share, then a question of that type by quality", () => {
+    // 95 player questions and 5 team questions: left to quality alone, teams would be 5% of practice.
+    const pool = [
+      ...Array.from({ length: 95 }, (_, i) => entry(`p${i}`, "player")),
+      ...Array.from({ length: 5 }, (_, i) => entry(`t${i}`, "team")),
+    ];
+    const share = PRACTICE_TYPE_SHARE.team / (PRACTICE_TYPE_SHARE.team + PRACTICE_TYPE_SHARE.player);
+    let teams = 0;
+    const draws = 1000;
+    for (let i = 0; i < draws; i++) {
+      if (pickPractice(pool, (i + 0.5) / draws, 0.5).entityType === "team") teams++;
+    }
+    expect(teams / draws).toBeCloseTo(share, 2);
+    // Only types the pool has are drawn; one type left means that type.
+    expect(pickPractice(pool.slice(0, 95), 0.999, 0.5).entityType).toBe("player");
+    // Within a type, quality still decides: a 95 beats a 45 almost always.
+    const two = [entry("low", "team", 45), entry("high", "team", 95)];
+    expect(pickPractice(two, 0.5, 0.5).id).toBe("high");
   });
 });
 

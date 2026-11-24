@@ -30,8 +30,7 @@ GAMES = super_bowls()
 LAST = GAMES[-1]
 ALL_NOTE = f"Super Bowls I-{LAST.numeral} (the 1966-{LAST.season} seasons)"
 FRANCHISE_NOTE = "a franchise counts with every city and name it has had"
-SEASON_NOTE = (f"NFL seasons 1966-{LAST.season}; a season's Super Bowl is played early the next year "
-               "(the 2016 season ended with Super Bowl LI in February 2017)")
+SEASON_NOTE = f"Seasons 1966-{LAST.season}; the 2016 season ended with Super Bowl LI in February 2017"
 NUMBER_HINT = "Answer with the game's number (51 or LI) or the year it was played"
 
 
@@ -384,7 +383,7 @@ def sb_seasons(ctx: Ctx):
             yield champs(f"division:{conf.lower()}-{div.lower()}",
                          f"Name a season that ended with a team from today's {conf} {div} winning the Super Bowl.",
                          lambda g, teams=teams: g.winner in teams, 78,
-                         f"; today's {conf} {div}: {names}, wherever they played then")
+                         f"; today's {conf} {div}: {names}")
 
 
 # ---------------------------------------------------------------------------

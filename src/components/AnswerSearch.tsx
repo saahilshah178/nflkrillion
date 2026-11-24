@@ -44,8 +44,8 @@ const COPY: Record<EntityType, Copy> = {
     placeholder: "Type a Super Bowl number, like 51 or LI",
     one: "Super Bowl",
     many: "Super Bowls",
-    hint: "Type the number (51 or LI), then pick it.",
-    noMatchHelp: "Type its number, like 51 or LI.",
+    hint: "Type the number (51 or LI) or the year it was played, then pick it.",
+    noMatchHelp: "Type its number, like 51 or LI, or the year it was played.",
   },
 };
 
