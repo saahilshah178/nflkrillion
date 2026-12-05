@@ -20,7 +20,7 @@ const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const SHOTS = join(dirname(fileURLToPath(import.meta.url)), "screenshots");
 mkdirSync(SHOTS, { recursive: true });
 
-const FILES = { player: "players", team: "teams", coach: "coaches", college: "colleges", season: "seasons", superbowl: "superbowls" };
+const FILES = { player: "players", team: "teams", coach: "coaches", college: "colleges", superbowl: "superbowls" };
 // Optional overrides by play number, e.g. ANSWERS='{"1":"Lawrence Taylor"}'.
 // VIEWPORTS=mobile (or desktop) limits the run to one browser size; default is both.
 const ANSWERS = JSON.parse(process.env.ANSWERS ?? "{}");

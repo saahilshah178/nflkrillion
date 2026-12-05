@@ -120,9 +120,10 @@ FIRST_COMPLETE_STATS_SEASON = 2001
 CURRENT_SEASON = 2026
 
 CATEGORIES = {"draft", "stats", "teams", "connections", "college", "awards", "games", "coaches", "superbowl"}
-# What an answer can be. "season" is an NFL season ("2016"), "superbowl" one Super Bowl ("sb-51");
-# both universes come from nflq.superbowls.
-ENTITY_TYPES = {"player", "team", "coach", "college", "season", "superbowl"}
+# What an answer can be. "superbowl" is one Super Bowl ("sb-51"; nflq.superbowls). A season or a
+# year is not an answer type: those questions were retired and a draft that asks for one is
+# rejected (no such universe).
+ENTITY_TYPES = {"player", "team", "coach", "college", "superbowl"}
 
 PID_MACRO_SQL = (
     "CREATE OR REPLACE MACRO pid(g) AS CASE "

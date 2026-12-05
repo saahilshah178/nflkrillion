@@ -33,11 +33,6 @@ const COPY: Record<EntityType, Copy> = {
     hint: "Type a college and press Enter.",
     unknown: "No college by that name. Check the spelling.",
   },
-  season: {
-    placeholder: "Type a season, like 2016",
-    hint: "Type the full year and press Enter.",
-    unknown: "Type the full year, like 2016.",
-  },
   superbowl: {
     placeholder: "Type a Super Bowl, like 51 or LI",
     hint: "Type the number (51 or LI) or the year it was played, and press Enter.",
@@ -238,7 +233,6 @@ export function AnswerBox({
             autoCapitalize="words"
             spellCheck={false}
             enterKeyHint="go"
-            inputMode={entityType === "season" ? "numeric" : undefined}
             disabled={disabled}
             placeholder={copy.placeholder}
             value={text}

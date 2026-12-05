@@ -27,7 +27,7 @@ Quality - base_quality from the family, then shape adjustments:
                  < 4.33 (fame < 55): -8 and capped at 69 (never a daily question)
     clamped to 0..100.
 
-Small universes (SMALL_UNIVERSES: teams, seasons, Super Bowls - at most a hundred possible
+Small universes (SMALL_UNIVERSES: teams, Super Bowls - at most a hundred possible
 answers, all of them known to a fan) are judged on their own scale, because a list of nine
 teams is a perfectly good question:
     answers      5: -10   6-7: -5   8+: 0
@@ -47,7 +47,7 @@ MIN_ANSWERS = 5
 MAX_ANSWERS = 1500
 DAILY_MIN_QUALITY = 70
 SMALL_LIST = 12  # top-share penalty starts later for lists this small
-SMALL_UNIVERSES = frozenset({"team", "season", "superbowl"})
+SMALL_UNIVERSES = frozenset({"team", "superbowl"})
 HARDER_TYPES = frozenset({"superbowl"})
 
 # Anchor fame thresholds on the z scale (universe fame = 16.5 * (z - 1): 4.95 -> 65, 4.64 -> 60,

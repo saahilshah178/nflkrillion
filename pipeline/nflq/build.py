@@ -5,7 +5,7 @@
     python -m nflq.build --out /tmp/golong    # write somewhere else (tests)
     python -m nflq.build --skip-broken        # drop a family that raises instead of failing
 
-Stages: universes (players + legends, teams, coaches, colleges, seasons, Super Bowls, each with fame z) ->
+Stages: universes (players + legends, teams, coaches, colleges, Super Bowls, each with fame z) ->
 run families -> hard checks -> priors -> difficulty / quality -> duplicate ids (error) and
 identical answer sets (keep the better question) -> shards + manifest -> validation.
 
@@ -324,9 +324,9 @@ def build(out: Path = DATA, only: list[str] | None = None, skip_broken: bool = F
         anchor_z = universes["player"].fame.get(d.anchor) if d.anchor is not None else None
         built.append(build_question(d, universes[d.entity_type], anchor_z))
 
-    # identical answer sets: keep the better question (quality, then id). Among a few dozen teams,
-    # seasons or Super Bowls two unrelated questions can share an answer set by chance (two players
-    # with the same six big seasons), so there only questions of one family about the same anchor
+    # identical answer sets: keep the better question (quality, then id). Among a few dozen teams
+    # or Super Bowls two unrelated questions can share an answer set by chance (two quarterbacks
+    # who beat the same six teams), so there only questions of one family about the same anchor
     # count as the same question.
     groups: dict[tuple, list[Built]] = defaultdict(list)
     for b in built:

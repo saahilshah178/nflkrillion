@@ -1,20 +1,17 @@
-"""Team-answer and season-answer families against facts every fan can check.
+"""Team-answer families against facts every fan can check.
 
 Run: cd pipeline && NFL_CACHE_DIR=~/nfl-cache python -m pytest tests/test_families_answers.py
 """
 from __future__ import annotations
 
-import re
-
 import pytest
 
 from nflq import quality as ql
 from nflq.build import build_question
-from nflq.core import CURRENT_SEASON, Answer, QuestionDraft
-from nflq.families import season_answers as sa
+from nflq.core import Answer, QuestionDraft
 from nflq.families import team_answers as ta
 from nflq.teams import TEAMS
-from nflq.universe import build_seasons, build_superbowls, build_teams
+from nflq.universe import build_superbowls, build_teams
 
 BRADY, FITZ, MAHOMES, HENRY = "19596", "23682", "33873", "32764"
 
@@ -23,8 +20,7 @@ BRADY, FITZ, MAHOMES, HENRY = "19596", "23682", "33873", "32764"
 def drafts(ctx):
     out = {}
     for fn in (ta.player_teams, ta.qb_playoff_opponents, ta.team_playoff_opponents, ta.big_game_opponents,
-               ta.team_had, ta.draft_teams, ta.team_runs, sa.team_playoff_seasons, sa.team_record_seasons,
-               sa.player_seasons, sa.qb_playoff_seasons, sa.league_seasons, sa.draft_years):
+               ta.team_had, ta.draft_teams, ta.team_runs):
         for d in fn(ctx):
             assert d.id not in out, d.id
             out[d.id] = d
@@ -36,17 +32,14 @@ def ids(drafts, qid):
 
 
 def test_shapes(drafts):
-    assert len(drafts) > 500
+    assert len(drafts) > 300
     for d in drafts.values():
-        assert d.entity_type in ("team", "season"), d.id
+        assert d.entity_type == "team", d.id
         assert d.prompt.startswith("Name ") and d.prompt.endswith("."), d.id
         assert d.note and all(a.detail for a in d.answers), d.id
         got = [a.id for a in d.answers]
         assert len(got) == len(set(got)), d.id
-        if d.entity_type == "team":
-            assert set(got) <= set(TEAMS), d.id
-        else:
-            assert all(re.fullmatch(r"(19|20)\d\d", i) and int(i) <= CURRENT_SEASON for i in got), d.id
+        assert set(got) <= set(TEAMS), d.id
         assert all(0.2 <= a.salience <= 6 for a in d.answers), d.id
 
 
@@ -68,31 +61,16 @@ def test_playoff_opponents(drafts):
 
 def test_stat_questions(drafts):
     assert ids(drafts, "team-had:pass-yds:5000") == {"NO", "DEN", "NE", "DET", "KC", "TB", "PIT", "LAC"}
-    assert ids(drafts, "league-seasons:rush-yds:1800") >= {"2003", "2009", "2012", "2020", "2024"}
-    assert "2010" not in ids(drafts, "league-seasons:rush-yds:1800")
-    assert ids(drafts, "league-seasons:pass-yds:5000") >= {"2008", "2011", "2013", "2018", "2021"}
-    assert ids(drafts, f"player-seasons:pass-yds:4500:{BRADY}") == {"2007", "2011", "2012", "2015", "2017", "2020", "2021", "2022"}
-    d = drafts[f"player-seasons:pass-yds:4500:{BRADY}"]
-    assert "since" not in d.prompt and d.note == "Regular season, 2000-2022"
-    # Peyton Manning's career began in 1998, outside the data: scoped
-    manning = next(d for d in drafts.values() if d.id.startswith("player-seasons:pass-yds:") and d.anchor == "10346")
-    assert "since 2001" in manning.prompt and all(int(a.id) >= 2001 for a in manning.answers)
 
 
 def test_draft_questions(drafts):
-    assert ids(drafts, "draft-years:qb-1-2:since1980") == {"1993", "1998", "1999", "2012", "2015", "2016", "2021", "2023", "2024"}
-    assert ids(drafts, "draft-years:non-qb-first:since1990") >= {"2000", "2006", "2008", "2013", "2014", "2017", "2022"}
     assert {"CLE", "CIN", "HOU", "CAR", "JAX"} <= ids(drafts, "draft-teams:pick1:since2000")
     assert not {"NE", "PIT", "GB"} & ids(drafts, "draft-teams:pick1:since2000")
 
 
-def test_runs_and_seasons(drafts):
+def test_runs(drafts):
     assert {"CLE", "BUF", "NYJ", "DET"} <= ids(drafts, "team-runs:playoff-drought:8")
     assert not {"NE", "GB", "PIT", "BAL"} & ids(drafts, "team-runs:playoff-drought:6")
-    ne = ids(drafts, "team-playoff-seasons:ne")
-    assert {"2001", "2003", "2004", "2007", "2011", "2014", "2016", "2018", "2021", "2025"} <= ne
-    assert not {"1999", "2000", "2002", "2008", "2020", "2022", "2023", "2024"} & ne
-    assert f"qb-playoff-seasons:{BRADY}" in drafts and len(drafts[f"qb-playoff-seasons:{BRADY}"].answers) == 20
 
 
 def test_streaks():
@@ -115,11 +93,21 @@ def test_small_universe_quality_and_difficulty():
     assert ql.quality(80, sh, small=True)[0] > ql.quality(80, sh)[0]
     # Super Bowl answers are one step harder than the same shape elsewhere
     assert ql.difficulty(ql.Shape(n=10, famous=5.0, deep=2, top_share=0.2), "superbowl") == 3
-    assert ql.difficulty(ql.Shape(n=10, famous=5.0, deep=2, top_share=0.2), "season") == 2
+    assert ql.difficulty(ql.Shape(n=10, famous=5.0, deep=2, top_share=0.2), "team") == 2
 
 
-def test_season_and_super_bowl_fame_fades_with_age():
-    s, b = build_seasons(), build_superbowls()
-    assert s.fame.get(str(CURRENT_SEASON - 1)) > s.fame.get("2005") > s.fame.get("1985") > s.fame.get("1968")
+def test_super_bowl_fame_fades_with_age():
+    b = build_superbowls()
     assert b.fame.get("sb-60") > b.fame.get("sb-40") > b.fame.get("sb-10")
-    assert len(s.rows) == CURRENT_SEASON - 1920 + 1 and len(b.rows) == 60
+    assert len(b.rows) == 60
+
+
+def test_no_family_asks_for_a_season():
+    """Season and year answers were retired: no registered family and no universe for them."""
+    from nflq.core import ENTITY_TYPES, load_families
+    from nflq.universe import FILE_NAMES
+
+    assert "season" not in ENTITY_TYPES and "season" not in FILE_NAMES
+    retired = {"sb-seasons", "team-playoff-seasons", "team-record-seasons", "player-seasons",
+               "qb-playoff-seasons", "league-seasons", "draft-years"}
+    assert not retired & set(load_families())

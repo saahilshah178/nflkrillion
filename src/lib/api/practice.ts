@@ -44,7 +44,6 @@ export function pickWeighted(entries: readonly ManifestEntry[], random: number):
 export const PRACTICE_TYPE_SHARE: Readonly<Record<EntityType, number>> = {
   player: 40,
   team: 25,
-  season: 17,
   superbowl: 7,
   coach: 7,
   college: 4,

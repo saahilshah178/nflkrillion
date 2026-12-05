@@ -49,9 +49,6 @@ def test_universe_entries():
                                   ["Super Bowl 51", "2017 Super Bowl"])
     assert by_id["sb-50"][1] == "Super Bowl 50" and "Super Bowl L" in by_id["sb-50"][3]
     assert by_id["sb-3"][2] == "Jan 12, 1969 · Jets 16, Colts 7"
-    seasons = sbm.season_entries()
-    assert seasons[0][0] == "1920" and seasons[-1][0] == str(CURRENT_SEASON)
-    assert dict((e[0], e[2]) for e in seasons)["1966"] == "1966 season · Super Bowl I"
     # search keys must not collide: numbers 1-60, numerals, and calendar years 1967+
     keys = [k for e in sbs for k in re.findall(r"[a-z0-9]+", " ".join([e[1]] + e[3]).lower())
             if k not in ("super", "bowl")]
@@ -127,7 +124,7 @@ def test_coach_ids_and_legends(ctx):
 @pytest.fixture(scope="module")
 def drafts(ctx):
     out = {}
-    for fn in (sbh.sb_teams, sbh.sb_opponents, sbh.sb_games, sbh.sb_seasons, sbh.sb_coaches):
+    for fn in (sbh.sb_teams, sbh.sb_opponents, sbh.sb_games, sbh.sb_coaches):
         for d in fn(ctx):
             out[d.id] = d
     return out
@@ -143,7 +140,6 @@ def test_questions(drafts):
     assert ids("sb-games:margin-3") == {f"sb-{n}" for n in (5, 25, 36, 38, 39, 42, 47, 56, 57, 58)}
     assert ids("sb-games:mvp-defense") == {f"sb-{n}" for n in (5, 7, 12, 20, 30, 35, 37, 48, 50)}
     assert ids("sb-games:site:new-orleans") == {f"sb-{n}" for n in (4, 6, 9, 12, 15, 20, 24, 31, 36, 47, 59)}
-    assert ids("sb-seasons:won:ne") == {"2001", "2003", "2004", "2014", "2016", "2018"}
     assert ids("sb-coaches:won-2") >= {"chuck-noll", "bill-belichick", "bill-walsh", "joe-gibbs", "andy-reid",
                                         "vince-lombardi", "don-shula", "tom-landry", "tom-coughlin"}
     assert "bud-grant" in ids("sb-coaches:never-won") and "bud-grant" not in ids("sb-coaches:won")

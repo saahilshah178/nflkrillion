@@ -27,7 +27,6 @@ const FILES: Record<EntityType, string> = {
   team: "/universe/teams.json",
   coach: "/universe/coaches.json",
   college: "/universe/colleges.json",
-  season: "/universe/seasons.json",
   superbowl: "/universe/superbowls.json",
 };
 

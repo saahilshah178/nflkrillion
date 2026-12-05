@@ -1,4 +1,4 @@
-"""Super Bowl history, all sixty games: teams, Super Bowls, seasons and head coaches as answers.
+"""Super Bowl history, all sixty games: teams, Super Bowls and head coaches as answers.
 
 Built on the curated table (nflq.superbowls, pipeline/curated/super_bowls.json), not on the
 league database, so nothing here is limited to 1999 onwards. Every question says it covers
@@ -9,8 +9,8 @@ Conventions:
     wins as Oakland and Los Angeles count for today's Colts and Raiders (FRANCHISE_NOTE).
   * "in the 1980s" means the game was played in that decade (Super Bowl XIV, January 1980,
     is a 1980s game); the note lists the numerals.
-  * A season answer is the NFL season, whose Super Bowl is played early in the next year
-    (SEASON_NOTE).
+  * No question asks for a season or a year as its answer (that family, sb-seasons, was
+    retired with the season answer type).
 """
 from __future__ import annotations
 
@@ -30,7 +30,6 @@ GAMES = super_bowls()
 LAST = GAMES[-1]
 ALL_NOTE = f"Super Bowls I-{LAST.numeral} (the 1966-{LAST.season} seasons)"
 FRANCHISE_NOTE = "a franchise counts with every city and name it has had"
-SEASON_NOTE = f"Seasons 1966-{LAST.season}; the 2016 season ended with Super Bowl LI in February 2017"
 NUMBER_HINT = "Answer with the game's number (51 or LI) or the year it was played"
 
 
@@ -325,65 +324,6 @@ def sb_games(ctx: Ctx):
                 f"coach:{coach_id(name)}", f"Name a Super Bowl in which {name} was a head coach.",
                 [(g, f"{g.date_text}: {'won' if w else 'lost'} {g.winner_pts}-{g.loser_pts} with the "
                      f"{g.nick(g.winner if w else g.loser)}") for g, w in rs], 80)
-
-
-# ---------------------------------------------------------------------------
-# Season answers
-# ---------------------------------------------------------------------------
-
-
-@family("sb-seasons")
-def sb_seasons(ctx: Ctx):
-    won, lost = _wins_losses()
-    for fr in sorted(TEAMS):
-        nick = team_nick(fr)
-        w, l = won.get(fr, []), lost.get(fr, [])
-        both = sorted(w + l, key=lambda g: g.n)
-        for key, prompt, gs, quality in (
-            ("played", f"Name a season in which the {nick} reached the Super Bowl.", both, 86),
-            ("won", f"Name a season in which the {nick} won the Super Bowl.", w, 86),
-        ):
-            if len(gs) < 5:
-                continue
-            yield QuestionDraft(
-                id=f"sb-seasons:{key}:{fr.lower()}", prompt=prompt, note=f"{SEASON_NOTE}; {FRANCHISE_NOTE}",
-                family="sb-seasons", category="superbowl", entity_type="season",
-                answers=[Answer(str(g.season),
-                                f"Super Bowl {g.numeral}: {'beat' if g.winner == fr else 'lost to'} the "
-                                f"{g.nick(g.loser if g.winner == fr else g.winner)} {g.winner_pts}-{g.loser_pts}",
-                                1.3 if g.winner == fr and key == "played" else 1.0) for g in gs],
-                base_quality=quality)
-
-    for pid, rs in sorted(qb_starts(ctx).items()):
-        if len(rs) >= 5:
-            yield QuestionDraft(
-                id=f"sb-seasons:qb:{pid}",
-                prompt=f"Name a season in which {anchor_name(ctx, pid)} started the Super Bowl at quarterback.",
-                note=SEASON_NOTE, family="sb-seasons", category="superbowl", entity_type="season", anchor=pid,
-                answers=[Answer(str(g.season), f"Super Bowl {g.numeral}: {'won' if w else 'lost'} "
-                                               f"{g.winner_pts}-{g.loser_pts} with the {g.nick(g.winner if w else g.loser)}",
-                                1.2 if w else 1.0) for g, w in rs],
-                base_quality=84)
-
-    # Seasons by the kind of champion.
-    def champs(key: str, prompt: str, keep: Callable[[SuperBowl], bool], quality: int, extra: str = ""):
-        gs = [g for g in GAMES if keep(g)]
-        return QuestionDraft(
-            id=f"sb-seasons:{key}", prompt=prompt, note=SEASON_NOTE + extra, family="sb-seasons",
-            category="superbowl", entity_type="season",
-            answers=[Answer(str(g.season), f"Super Bowl {g.numeral}: {g.score_line}", 1.0) for g in gs],
-            base_quality=quality)
-
-    divisions: dict[tuple[str, str], list[str]] = defaultdict(list)
-    for fr, (_, _, conf, div, _) in TEAMS.items():
-        divisions[(conf, div)].append(fr)
-    for (conf, div), teams in sorted(divisions.items()):
-        names = ", ".join(team_nick(t) for t in sorted(teams, key=team_nick))
-        if sum(g.winner in teams for g in GAMES) >= 5:
-            yield champs(f"division:{conf.lower()}-{div.lower()}",
-                         f"Name a season that ended with a team from today's {conf} {div} winning the Super Bowl.",
-                         lambda g, teams=teams: g.winner in teams, 78,
-                         f"; today's {conf} {div}: {names}")
 
 
 # ---------------------------------------------------------------------------

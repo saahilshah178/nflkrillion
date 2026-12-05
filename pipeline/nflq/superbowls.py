@@ -1,4 +1,4 @@
-"""Every Super Bowl (curated table) and the two answer universes built around it.
+"""Every Super Bowl (curated table) and the answer universe built around it.
 
 The games table starts in 1999, so Super Bowl history comes from
 pipeline/curated/super_bowls.json (60 games, I-LX; see its `source` and `verification`).
@@ -8,7 +8,6 @@ pipeline/curated/super_bowls.json (60 games, I-LX; see its `source` and `verific
 
 Entity ids:
     superbowl  "sb-51"  (name "Super Bowl LI")
-    season     "2016"   (the NFL season; its Super Bowl is played early the next year)
 """
 from __future__ import annotations
 
@@ -17,11 +16,10 @@ from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
 
-from .core import CURRENT_SEASON, REPO, slugify
+from .core import REPO, slugify
 
 PATH = REPO / "pipeline" / "curated" / "super_bowls.json"
 FIRST_SB_SEASON = 1966
-FIRST_SEASON = 1920  # the season universe starts with the league's first season
 
 
 @dataclass(frozen=True)
@@ -106,10 +104,6 @@ def super_bowls() -> tuple[SuperBowl, ...]:
     return tuple(out)
 
 
-def by_season() -> dict[int, SuperBowl]:
-    return {g.season: g for g in super_bowls()}
-
-
 def last_sb_season() -> int:
     return super_bowls()[-1].season
 
@@ -137,18 +131,6 @@ def superbowl_entries() -> list[tuple[str, str, str, list[str]]]:
         alts = [f"{g.date.year} Super Bowl"]
         alts.insert(0, f"Super Bowl {g.n}" if g.numeral != str(g.n) else "Super Bowl L")
         out.append((g.id, g.title, f"{g.date_text} · {g.score_line}", alts))
-    return out
-
-
-def season_entries() -> list[tuple[str, str, str, list[str]]]:
-    """[(id, name, subtitle, alternate names)] for every season FIRST_SEASON..CURRENT_SEASON."""
-    sb = by_season()
-    out = []
-    for y in range(FIRST_SEASON, CURRENT_SEASON + 1):
-        sub = f"{y} season"
-        if y in sb:
-            sub += f" · {sb[y].title}"
-        out.append((str(y), str(y), sub, []))
     return out
 
 

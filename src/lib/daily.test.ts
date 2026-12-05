@@ -26,12 +26,12 @@ const CATEGORIES: Category[] = [
   "coaches",
   "superbowl",
 ];
-/** Answer type by family number: about half players, a fifth teams, the rest spread over the other kinds. */
+/** Answer type by family number: half players, over a quarter teams, the rest spread over the other kinds. */
 const TYPES: EntityType[] = [
   "player",
   "team",
   "player",
-  "season",
+  "team",
   "player",
   "team",
   "player",
@@ -39,7 +39,7 @@ const TYPES: EntityType[] = [
   "player",
   "superbowl",
   "player",
-  "season",
+  "team",
   "player",
   "college",
 ];

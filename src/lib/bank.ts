@@ -55,7 +55,6 @@ const ENTITY_FILES: Record<EntityType, string> = {
   team: "teams.json",
   coach: "coaches.json",
   college: "colleges.json",
-  season: "seasons.json",
   superbowl: "superbowls.json",
 };
 

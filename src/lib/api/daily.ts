@@ -20,10 +20,10 @@ export function handleGetDaily(request: Request): Promise<Response> {
     let summary: DailyResponse["summary"] = null;
     if (playerId !== null) {
       const stored = await getStore().getDailyProgress(date, playerId);
-      progress = plays.map((p, i) => {
-        const r = stored.results[i] ?? null;
-        return r && r.questionId === p.id ? r : null;
-      });
+      // A stored result stands for its play even when the day's question in that spot has been
+      // replaced since (the result keeps its own questionId). The store has the play as answered,
+      // so offering it again could only hand back the same result.
+      progress = plays.map((_, i) => stored.results[i] ?? null);
       if (stored.finishedYards !== null) summary = buildDriveSummary(date, stored.finishedYards, stored.stats);
     }
 

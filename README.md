@@ -3,14 +3,16 @@
 A daily NFL trivia drive where the rarest correct answer gains the most yards.
 
 Every day everyone gets the same five open-ended prompts ("Name a player who caught a
-touchdown pass from Tom Brady", "Name a team that has never won a Super Bowl", "Name a
-season in which the Chiefs made the playoffs"). Any correct answer moves the ball, but the
+touchdown pass from Tom Brady", "Name a team that has never won a Super Bowl", "Name a head
+coach who has won more than one Super Bowl"). Any correct answer moves the ball, but the
 fewer people who gave your answer, the more yards it is worth. Five plays, up to 20 yards
 each. The drive starts on your own 20: gain 80 yards in all (an average of 16 a play) and it
 is a touchdown. Practice mode serves random prompts from the whole bank.
 
-A prompt asks for one of six kinds of answer: a player, a team, a head coach, a college, a
-season or a Super Bowl. The daily game mixes them (at most two "name a player" plays a day).
+A prompt asks for one of five kinds of answer: a player, a team, a head coach, a college or a
+Super Bowl. The daily game mixes them (normally two "name a player" plays a day). No prompt
+asks for a season or a year: those questions were taken out of the bank and the pipeline no
+longer writes them.
 
 ## How a play is graded
 
@@ -19,8 +21,8 @@ in until enough people have played.
 
 1. **Does it fit?** The player types an answer and presses Enter. Nothing is suggested while
    typing and nothing says whether a name fits before Enter. On Enter the text is matched
-   against the universe of the question's answer type (players, teams, coaches, colleges,
-   seasons or Super Bowls; `src/lib/client/search-core.ts`, `resolveEntry`):
+   against the universe of the question's answer type (players, teams, coaches, colleges or
+   Super Bowls; `src/lib/client/search-core.ts`, `resolveEntry`):
    - a name in full ("Tom Brady", "Gronk"), or words that belong to one entity only ("Mahomes",
      "Patriots"), is an answer given. If it is in the question's answer set (computed from
      league data) it is graded; if not, the box shakes, the play stays open and the clock keeps
@@ -30,8 +32,9 @@ in until enough people have played.
      to answer with it. The correction never looks at the question, so it gives nothing away.
    - text that names nobody shakes the box with a note to check the spelling.
 
-   Seasons and Super Bowls are named by the whole number ("2016", "51", "LI"). The server checks
-   every answer again and refuses one outside the answer set (HTTP 422) without using up the play.
+   Super Bowls are named by the whole number ("51", "LI", or the year the game was played). The
+   server checks every answer again and refuses one outside the answer set (HTTP 422) without
+   using up the play.
 2. **How common is it?** For every accepted answer `a` of the question:
 
    ```
@@ -98,7 +101,7 @@ src/lib/             grading, question bank access, storage
 src/app/api/         HTTP API
 src/app/             the game UI
 data/bank/           generated question bank (manifest + shards)
-data/universe/       generated entity universe (players, teams, coaches, colleges, seasons, Super Bowls)
+data/universe/       generated entity universe (players, teams, coaches, colleges, Super Bowls)
 data/fixtures/       small hand-checkable bank + universe used by tests and as a fallback
 pipeline/            offline Python pipeline that generates data/ from nflverse + web signals
 scripts/sync-data.mjs  copies the universe into public/ before dev and build
@@ -138,10 +141,13 @@ otherwise. Every key is prefixed `gl:v1:`, so the database can be shared with an
 The five questions for a date are computed from the bank alone (`src/lib/daily.ts`), so every
 server agrees: only questions rated 70+ for quality, an easy-to-hard ramp, five different
 families and family groups, a marquee opening play, a mix of answer types (at most two player
-plays, two team plays, two season plays and one each of Super Bowls, coaches and colleges), and
-no question repeated within 80 days. `data/bank/daily-overrides.json` pins specific days
+plays, two team plays and one each of Super Bowls, coaches and colleges; a third player play
+when every coach, college and Super Bowl question is resting), and no question repeated within
+80 days. `data/bank/daily-overrides.json` pins specific days
 (`{ "YYYY-MM-DD": [five question ids] }`), and `npm run daily:freeze` writes the computed
-schedule into it so already-played days survive a bank rebuild.
+schedule into it so already-played days survive a bank rebuild. A pinned day must name five
+questions that are in the bank, so when a question is removed its spot in every pinned day
+needs another question; a player who had already answered that play keeps their result.
 
 ## Deployment
 

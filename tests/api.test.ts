@@ -81,7 +81,6 @@ const UNIVERSE_FILES = {
   team: "teams",
   coach: "coaches",
   college: "colleges",
-  season: "seasons",
   superbowl: "superbowls",
 } as const;
 /** [id, name] of every entity in a fixture universe. */
@@ -223,6 +222,33 @@ describe("POST /api/answer (daily)", () => {
     expect(again.status).toBe(200);
     expect(again.body.result).toEqual(first.body.result);
     expect(again.body.daily).toEqual({ playIndex: 0, totalYards: first.body.result.yards, done: false, summary: null });
+  });
+
+  it("keeps a played play as played when its question is replaced afterwards", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "go-long-swap-"));
+    cpSync(FIXTURES, dir, { recursive: true });
+    const overrides = path.join(dir, "bank", "daily-overrides.json");
+    try {
+      const before = ["first-overall-picks", "qb-starts:DAL", "td-from-qb:19596", "head-coaches:CLE", "sb-margin:3"];
+      writeFileSync(overrides, JSON.stringify({ [TODAY]: before }));
+      useDataDir(dir);
+      const playerId = newPlayer();
+      const played: AnswerResponse["result"][] = [];
+      for (const id of before) {
+        played.push((await answer({ questionId: id, entityId: commonAnswer(id), mode: "daily", date: TODAY, playerId })).body.result);
+      }
+
+      // The first play's question is taken out of the game; the other four stay.
+      writeFileSync(overrides, JSON.stringify({ [TODAY]: ["sb-winners-since-1999", ...before.slice(1)] }));
+      useDataDir(dir);
+      const after = (await daily(`?playerId=${playerId}`)).body;
+      expect(after.plays.map((p) => p.id)).toEqual(["sb-winners-since-1999", ...before.slice(1)]);
+      expect(after.progress).toEqual(played);
+      expect(after.progress[0]!.questionId).toBe("first-overall-picks");
+      expect(after.summary).toMatchObject({ totalYards: played.reduce((a, r) => a + r.yards, 0), players: 1 });
+    } finally {
+      useDataDir(FIXTURES);
+    }
   });
 
   it("refuses an answer that does not fit and leaves the play open", async () => {
@@ -404,19 +430,19 @@ describe("practice", () => {
   });
 
   it("refuses a practice answer that does not fit and counts nothing", async () => {
-    const id = "sb-seasons:NE";
+    const id = "sb-margin:3";
     const playerId = newPlayer();
-    const refused = await answer({ questionId: id, entityId: "2015", mode: "practice", playerId });
+    const refused = await answer({ questionId: id, entityId: "sb-48", mode: "practice", playerId });
     expect(refused.status).toBe(422);
     expect(refused.body).toEqual({
-      error: "2015 is not an applicable answer for this question.",
+      error: "Super Bowl XLVIII is not an applicable answer for this question.",
       code: "not-applicable",
-      entity: { id: "2015", name: "2015" },
+      entity: { id: "sb-48", name: "Super Bowl XLVIII" },
     });
     // Not marked as having answered: the same player's real answer is the first one counted.
-    const ok = await answer({ questionId: id, entityId: "2016", mode: "practice", playerId });
-    expect(ok.body.result).toMatchObject({ valid: true, sampleSize: 0, answer: { id: "2016", name: "2016" } });
-    expect((await answer({ questionId: id, entityId: "2016", mode: "practice", playerId: newPlayer() })).body.result.sampleSize).toBe(1);
+    const ok = await answer({ questionId: id, entityId: "sb-42", mode: "practice", playerId });
+    expect(ok.body.result).toMatchObject({ valid: true, sampleSize: 0, answer: { id: "sb-42", name: "Super Bowl XLII" } });
+    expect((await answer({ questionId: id, entityId: "sb-42", mode: "practice", playerId: newPlayer() })).body.result.sampleSize).toBe(1);
     // A pass is still a pass.
     const pass = await answer({ questionId: id, entityId: null, mode: "practice", playerId: newPlayer() });
     expect(pass.body.result).toMatchObject({ valid: false, outcome: "pass", yards: 0 });
@@ -459,7 +485,7 @@ describe("practice mix", () => {
 describe("practice on a larger bank", () => {
   let dir: string;
   beforeAll(() => {
-    // 60 questions: the 10 fixtures cloned 6 times under new ids.
+    // 54 questions: the 9 fixtures cloned 6 times under new ids.
     dir = mkdtempSync(path.join(tmpdir(), "go-long-bank-"));
     cpSync(path.join(FIXTURES, "universe"), path.join(dir, "universe"), { recursive: true });
     mkdirSync(path.join(dir, "bank", "shards"), { recursive: true });

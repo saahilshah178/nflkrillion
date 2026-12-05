@@ -23,7 +23,6 @@ const fixture = (...parts: string[]) =>
 
 const players = fixture("universe", "players.json") as PlayerUniverseFile;
 const teams = fixture("universe", "teams.json") as SimpleUniverseFile;
-const seasons = fixture("universe", "seasons.json") as SimpleUniverseFile;
 const superbowls = fixture("universe", "superbowls.json") as SimpleUniverseFile;
 const pIndex = (() => {
   const { entities, alts } = entitiesFromFile("player", players);
@@ -32,10 +31,6 @@ const pIndex = (() => {
 const tIndex = (() => {
   const { entities, alts } = entitiesFromFile("team", teams);
   return buildIndex(entities, alts);
-})();
-const sIndex = (() => {
-  const { entities, alts } = entitiesFromFile("season", seasons);
-  return buildIndex(entities, alts, searchMode("season"));
 })();
 const bIndex = (() => {
   const { entities, alts } = entitiesFromFile("superbowl", superbowls);
@@ -264,23 +259,14 @@ describe("resolving a typed answer", () => {
   });
 });
 
-describe("exact search (seasons and Super Bowls)", () => {
+describe("exact search (Super Bowls)", () => {
   const ids = (q: string, index: SearchIndex) => search(index, q).map((s) => s.id);
 
-  it("uses exact mode for seasons and Super Bowls only", () => {
-    expect(searchMode("season")).toBe("exact");
+  it("uses exact mode for Super Bowls only", () => {
     expect(searchMode("superbowl")).toBe("exact");
     for (const t of ["player", "team", "coach", "college"] as const) expect(searchMode(t)).toBe("prefix");
-    expect(sIndex.mode).toBe("exact");
+    expect(bIndex.mode).toBe("exact");
     expect(pIndex.mode).toBe("prefix");
-  });
-
-  it("finds a season only by its full year", () => {
-    expect(ids("2016", sIndex)).toEqual(["2016"]);
-    expect(ids(" 2016 season ", sIndex)).toEqual(["2016"]);
-    expect(ids("the 2016 season", sIndex)).toEqual(["2016"]);
-    expect(search(sIndex, "2016")[0]).toMatchObject({ name: "2016", sub: "2016 season · Super Bowl LI" });
-    for (const q of ["2", "20", "201", "20166", "season", "2016 2017", "2016-17", "li", ""]) expect(ids(q, sIndex)).toEqual([]);
   });
 
   it("finds a Super Bowl by roman numeral, number or the year it was played", () => {
@@ -355,18 +341,14 @@ describe("exact search (seasons and Super Bowls)", () => {
     expect(exactTokens("sb")).toEqual([]);
   });
 
-  it("resolves a typed season or Super Bowl against the question, with no corrections", () => {
-    const sMask = maskFor(sIndex, "sb-seasons:NE");
-    expect(resolveEntry(sIndex, "2016", sMask)).toMatchObject({ kind: "named", answer: { id: "2016" } });
-    expect(resolveEntry(sIndex, "the 2016 season", sMask)).toMatchObject({ kind: "named", answer: { id: "2016" } });
-    expect(resolveEntry(sIndex, "2015", sMask)).toMatchObject({ kind: "named", named: { id: "2015", name: "2015" }, answer: null });
-    for (const q of ["20", "201", "1850", "season", "2016 2017", ""]) expect(resolveEntry(sIndex, q, sMask), q).toEqual({ kind: "unknown" });
-
+  it("resolves a typed Super Bowl against the question, with no corrections", () => {
     const bMask = maskFor(bIndex, "sb-margin:3");
     for (const q of ["42", "XLII", "Super Bowl 42", "sb xlii", "2008"]) {
       expect(resolveEntry(bIndex, q, bMask), q).toMatchObject({ kind: "named", answer: { id: "sb-42" } });
     }
     expect(resolveEntry(bIndex, "Super Bowl XLVIII", bMask)).toMatchObject({ kind: "named", named: { name: "Super Bowl XLVIII" }, answer: null });
-    for (const q of ["super bowl", "sb", "4", "x", "99"]) expect(resolveEntry(bIndex, q, bMask), q).toEqual({ kind: "unknown" });
+    for (const q of ["super bowl", "sb", "4", "x", "99", "20", "200", "2008 2009", "2007 season", ""]) {
+      expect(resolveEntry(bIndex, q, bMask), q).toEqual({ kind: "unknown" });
+    }
   });
 });

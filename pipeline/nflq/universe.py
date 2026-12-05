@@ -311,12 +311,6 @@ def build_colleges(ctx: Ctx) -> Universe | None:
     return _simple("college", entries, fallback, "colleges.csv")
 
 
-def build_seasons() -> Universe:
-    """Every NFL season as an answer ("2016"). Fame fades with age (fame_table.season_z)."""
-    entries = sbm.season_entries()
-    return _simple("season", entries, {e[0]: fm.season_z(int(e[0])) for e in entries}, None)
-
-
 def build_superbowls() -> Universe:
     """Every Super Bowl as an answer ("Super Bowl LI"). Fame fades with age (fame_table.super_bowl_z)."""
     last = sbm.super_bowls()[-1].n
@@ -326,7 +320,7 @@ def build_superbowls() -> Universe:
 
 def build_universes(ctx: Ctx) -> dict[str, Universe]:
     out = {"player": build_players(ctx, load_legends()), "team": build_teams(),
-           "season": build_seasons(), "superbowl": build_superbowls()}
+           "superbowl": build_superbowls()}
     for key, fn in (("coach", build_coaches), ("college", build_colleges)):
         u = fn(ctx)
         if u is None:
@@ -342,4 +336,4 @@ def universe_file(u: Universe, version: str) -> dict[str, Any]:
 
 
 FILE_NAMES = {"player": "players", "team": "teams", "coach": "coaches", "college": "colleges",
-              "season": "seasons", "superbowl": "superbowls"}
+              "superbowl": "superbowls"}

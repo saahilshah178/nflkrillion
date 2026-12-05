@@ -11,7 +11,7 @@
 // Entities
 // ---------------------------------------------------------------------------
 
-export type EntityType = "player" | "team" | "coach" | "college" | "season" | "superbowl";
+export type EntityType = "player" | "team" | "coach" | "college" | "superbowl";
 
 /**
  * Stable entity id (stable across pipeline rebuilds; answer counts are keyed by it).
@@ -21,7 +21,6 @@ export type EntityType = "player" | "team" | "coach" | "college" | "season" | "s
  *  - team:      current franchise abbreviation ("NE", "LV", "LA", "LAC", ...)
  *  - coach:     slug of the full name ("bill-belichick")
  *  - college:   slug of the canonical school name ("ohio-state")
- *  - season:    the four-digit NFL season year ("2016")
  *  - superbowl: "sb-<number>" ("sb-51" is Super Bowl LI)
  */
 export type EntityId = string;
@@ -41,7 +40,7 @@ export interface PlayerUniverseFile {
   rows: [EntityId, string, string, number, number, number, string[]][];
 }
 
-/** data/universe/{teams,coaches,colleges,seasons,superbowls}.json */
+/** data/universe/{teams,coaches,colleges,superbowls}.json */
 export interface SimpleUniverseFile {
   version: string;
   cols: ["id", "name", "sub", "fame", "alt"];
@@ -49,10 +48,9 @@ export interface SimpleUniverseFile {
    * [id, display name, subtitle shown with a locked-in answer, fame 0-99, alternate names]
    * e.g. ["NE", "New England Patriots", "AFC East", 80, ["Pats", "Boston Patriots"]]
    *      ["bill-belichick", "Bill Belichick", "Head coach 1991-2023", 95, []]
-   *      ["2016", "2016", "2016 season · Super Bowl LI", 60, []]
    *      ["sb-51", "Super Bowl LI", "Feb 5, 2017 · Patriots 34, Falcons 28", 70, ["Super Bowl 51", "2017 Super Bowl"]]
-   * Seasons and Super Bowls are named by exact number only (see client/search-core.ts):
-   * the name and every alternate name contribute their non-filler words as keys.
+   * Super Bowls are named by exact number only (see client/search-core.ts): the name and
+   * every alternate name contribute their non-filler words as keys.
    */
   rows: [EntityId, string, string, number, string[]][];
 }
@@ -165,7 +163,8 @@ export interface DailyResponse {
   /**
    * Results this player already has for this date, by play index (null = not
    * yet answered). Lets a refresh or a second device resume. Empty when no
-   * playerId was sent.
+   * playerId was sent. A result whose questionId differs from the play's id was
+   * given to a question that has since been replaced in that spot.
    */
   progress: (AnswerResult | null)[];
   summary: DriveSummary | null;

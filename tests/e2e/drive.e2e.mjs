@@ -27,12 +27,12 @@ mkdirSync(SHOTS, { recursive: true });
 
 const readJson = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
 const bank = [0, 1].flatMap((n) => readJson(`data/fixtures/bank/shards/${n}.json`).questions);
-const fileFor = { player: "players", team: "teams", coach: "coaches", college: "colleges", season: "seasons", superbowl: "superbowls" };
+const fileFor = { player: "players", team: "teams", coach: "coaches", college: "colleges", superbowl: "superbowls" };
 const universe = Object.fromEntries(
   Object.values(fileFor).map((f) => [f, readJson(`data/fixtures/universe/${f}.json`).rows]),
 );
 /** Seasons and Super Bowls are named by their exact number only. */
-const exactSearch = (type) => type === "season" || type === "superbowl";
+const exactSearch = (type) => type === "superbowl";
 
 /** Names that appear once in a universe, so typing one means one entity. */
 function uniqueNames(type) {

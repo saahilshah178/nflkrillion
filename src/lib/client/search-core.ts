@@ -25,11 +25,11 @@
  *    punctuation-insensitive, on the words of the display name and of every
  *    alternate name; generational suffixes (Jr., III) are optional; small typos
  *    on longer words are tolerated. Candidates rank by match quality, then fame.
- *  - "exact" (seasons, Super Bowls): the text must name one entity by its
- *    number. Filler words ("super", "bowl", "season", ...) are ignored and what
- *    is left must be a single token equal to a key of the entity: a non-filler
- *    word of its name or of an alternate name ("2016"; "li", "51", "2017" for
- *    Super Bowl LI). No prefixes, no corrections.
+ *  - "exact" (Super Bowls): the text must name one entity by its number.
+ *    Filler words ("super", "bowl", "the", ...) are ignored and what is left
+ *    must be a single token equal to a key of the entity: a non-filler word of
+ *    its name or of an alternate name ("li", "51", "2017" for Super Bowl LI).
+ *    No prefixes, no corrections.
  *
  * Which entities fit a question comes from acceptMask (PlayPrompt.accept).
  */
@@ -70,7 +70,7 @@ export const MIN_CORRECT_CHARS = 5;
 export const MAX_SUGGESTIONS = 8;
 
 export function searchMode(type: EntityType): SearchMode {
-  return type === "season" || type === "superbowl" ? "exact" : "prefix";
+  return type === "superbowl" ? "exact" : "prefix";
 }
 
 const SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
@@ -94,7 +94,7 @@ export function tokenize(text: string): string[] {
   return kept.length ? kept : raw;
 }
 
-const EXACT_FILLERS = new Set(["super", "bowl", "superbowl", "sb", "season", "the", "year"]);
+const EXACT_FILLERS = new Set(["super", "bowl", "superbowl", "sb", "the", "year"]);
 
 /**
  * Non-filler tokens of a name or query in exact mode. Unlike tokenize, nothing

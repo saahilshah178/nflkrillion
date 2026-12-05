@@ -19,5 +19,89 @@
   "journeyman:qb:7",
   "first-round-year:2021",
   "game-feat:sacks:4"
+ ],
+ "2026-11-24": [
+  "big-game-opponents:rec-yds:125:31235",
+  "sb-opponents:faced:ne",
+  "late-round-stars:probowl:r7plus",
+  "career-since-2001:rush-yds:10000",
+  "coach-of:dal"
+ ],
+ "2026-11-25": [
+  "season-feat:rec-td:14",
+  "player-teams:31236",
+  "first-round-team:ten:since1980",
+  "qb-playoff-opponents:beat:11022",
+  "rookie-season:sacks:10"
+ ],
+ "2026-11-26": [
+  "big-game-opponents:rec-yds:150:30564",
+  "qb-beat-qb-playoffs:beat:23459",
+  "sb-coaches:never-won",
+  "intercepted-qb:23682",
+  "team-had:pass-yds:5000"
+ ],
+ "2026-11-27": [
+  "team-playoff-opponents:beat:kc",
+  "draft-teams:wr-top10:since2010",
+  "team-leader:rec-yds:ne",
+  "team-position:mia:qb:since2000",
+  "coach-career:franchises:3"
+ ],
+ "2026-11-28": [
+  "league-leader:rec-td",
+  "first-overall-picks",
+  "sb-teams:played:2020s",
+  "team-had:pass-td:40",
+  "td-from-qb:26898"
+ ],
+ "2026-11-29": [
+  "big-game-tds:sb:scored",
+  "td-to-receiver:27685",
+  "first-round-college:usc:since1980",
+  "draft-teams:no-qb-r1:since2018",
+  "big-game-opponents:pass-yds:350:29567"
+ ],
+ "2026-11-30": [
+  "qb-started-for:was",
+  "sacked-by:31388",
+  "sb-games:total-60",
+  "team-results:no-sb",
+  "coach-playoffs:lost-sb"
+ ],
+ "2026-12-01": [
+  "curated:career-10000-rush-yds",
+  "td-feats:kick-ret",
+  "team-playoff-opponents:beat:ten",
+  "player-teams:31588",
+  "team-top10-picks:det"
+ ],
+ "2026-12-02": [
+  "season-feat:rec-yds:1600",
+  "rookie-season:rec:80",
+  "sb-opponents:faced:pit",
+  "college-players:miami-fl",
+  "draft-teams:k-p:since2010"
+ ],
+ "2026-12-03": [
+  "team-runs:playoff-drought:8",
+  "first-round-team:nyg:since1980",
+  "intercepted-qb:33106",
+  "big-game-opponents:rec-yds:125:6101",
+  "coach-of:sf"
+ ],
+ "2026-12-04": [
+  "team-td-pass:was",
+  "first-round-position:qb:2020s",
+  "sb-teams:won:1970s",
+  "late-round-stars:probowl:wr:r5plus",
+  "player-teams:29542"
+ ],
+ "2026-12-05": [
+  "qb-playoff-opponents:beat:22924",
+  "career-since-2001:sacks:100",
+  "team-leader:rush-yds:phi",
+  "draft-teams:qb-top5:since2000",
+  "college-producers:r1-qb:since2000"
  ]
 }

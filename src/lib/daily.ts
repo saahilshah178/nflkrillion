@@ -17,8 +17,8 @@
  *   3. five different family groups in a day (FAMILY_GROUPS: families that feel alike)
  *   4. quality >= DAILY_MIN_QUALITY (higher quality wins if forced)
  *   5. a mix of answer types: at most MAX_PER_ANSWER_TYPE plays ask for the same kind of answer
- *      (two players, two teams, two seasons, one each of Super Bowls, coaches and colleges), so
- *      every drive asks for at least three kinds of answer
+ *      (two players, two teams, one each of Super Bowls, coaches and colleges), so every drive
+ *      asks for at least three kinds of answer
  *   6. at least four different categories per day (at most one shared category)
  *   7. groups in GROUP_COOLDOWN_DAYS rest between appearances
  *   8. the opening play is a marquee question (OPENER_MIN_QUALITY, not an excluded group)
@@ -90,27 +90,20 @@ export const FAMILY_GROUPS: Readonly<Record<string, string>> = {
   "team-season-feat": "team-stats",
   "team-leader": "team-stats",
   "team-td-pass": "team-stats",
-  // Team, season, Super Bowl and coach answers.
+  // Team, Super Bowl and coach answers.
   "sb-teams": "super-bowl-history",
   "sb-opponents": "super-bowl-history",
   "sb-games": "super-bowl-history",
-  "sb-seasons": "super-bowl-history",
   "sb-coaches": "super-bowl-history",
   "player-teams": "roster",
   "qb-playoff-opponents": "playoff-history",
   "team-playoff-opponents": "playoff-history",
-  "qb-playoff-seasons": "playoff-history",
-  "team-playoff-seasons": "playoff-history",
   "team-runs": "playoff-history",
   "big-game-opponents": "star-stats",
-  "player-seasons": "star-stats",
   "team-had": "stat-marks",
-  "league-seasons": "stat-marks",
-  "team-record-seasons": "team-records",
   "team-results": "team-records",
   "season-playoff-teams": "team-records",
   "draft-teams": "draft-facts",
-  "draft-years": "draft-facts",
 };
 /**
  * Groups that would otherwise crowd the schedule (they hold a large share of
@@ -129,9 +122,11 @@ export const GROUP_COOLDOWN_DAYS: Readonly<Record<string, number>> = {
 /**
  * How many plays of a day may ask for the same kind of answer (entity type). Types not listed
  * get DEFAULT_MAX_PER_ANSWER_TYPE. Five plays against these limits always span at least three
- * kinds of answer, and "name a player" is never more than two of them.
+ * kinds of answer, and "name a player" is never more than two of them. The limits rank below
+ * the repeat rule: the coach, college and Super Bowl pools are small, and on a day when all of
+ * their questions are resting a third player or team play fills the spot.
  */
-export const MAX_PER_ANSWER_TYPE: Readonly<Record<string, number>> = { player: 2, team: 2, season: 2 };
+export const MAX_PER_ANSWER_TYPE: Readonly<Record<string, number>> = { player: 2, team: 2 };
 export const DEFAULT_MAX_PER_ANSWER_TYPE = 1;
 /** Groups that never open a drive. */
 export const OPENER_EXCLUDED_GROUPS: ReadonlySet<string> = new Set(["qb-defense"]);

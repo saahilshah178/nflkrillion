@@ -82,7 +82,9 @@ export function DriveSummaryView({
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <p className="text-sm text-muted">{p.prompt}</p>
+                  <p className="text-sm text-muted">
+                    {r.questionId === p.id ? p.prompt : "This question has since been replaced."}
+                  </p>
                   <p className="mt-0.5 font-semibold">
                     {r.answer ? r.answer.name : <span className="text-muted">No answer</span>}
                     {r.answer && r.valid && r.answer.detail ? (
