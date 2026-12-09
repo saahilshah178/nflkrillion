@@ -116,6 +116,21 @@ OFFICIAL_SEASON_TOTALS: list[tuple[str, str, int, str, float, float]] = [
     ("Bobby McCray", "DE", 2006, "def_sacks", 9.5, 10.0),         # IN team sacks:10:jax (career-high 10)
     ("Raheem Brock", "DE", 2010, "def_sacks", 10.0, 9.0),         # OUT of team sacks:10:sea (9 sacks)
     ("Robert Geathers", "DE", 2006, "def_sacks", 10.0, 10.5),     # detail only (10.5)
+    # Wide thresholds audit (1,000 / 1,200 rushing and receiving yards, 1,500 scrimmage yards, 100
+    # catches, 4,000 passing yards, 500 receiving yards by backs, 10 / 12 sacks): every 2001-2025
+    # season within 1% (sacks: half a sack) of a threshold whose player has no season clearly past it,
+    # checked against the player's Wikipedia regular-season table. Sack seasons whose player's career
+    # total in the data equals Pro-Football-Reference's (draft table) were accepted as is.
+    ("Darrell Jackson", "WR", 2004, "receiving_yards", 1207, 1199),  # OUT rec-yds:1200
+    ("Mike Vrabel", "LB", 2007, "def_sacks", 10.5, 12.5),        # IN sacks:12 (12.5)
+    ("Steve Breaston", "WR", 2008, "receiving_yards", 1003, 1006),  # detail only
+    ("Ronnie Brown", "RB", 2006, "rushing_yards", 1005, 1008),    # detail only
+    ("Chester Taylor", "RB", 2006, "rushing_yards", 1214, 1216),  # detail only (1,504 scrimmage)
+    ("Darnell Dockett", "DT", 2007, "def_sacks", 9.5, 9.0),       # detail only
+    ("Darren Howard", "DE", 2004, "def_sacks", 11.5, 11.0),       # detail only
+    ("Kamerion Wimbley", "DE", 2006, "def_sacks", 11.5, 11.0),    # detail only
+    ("Trent Cole", "DE", 2007, "def_sacks", 12.0, 12.5),          # detail only
+    ("Trevor Pryce", "DE", 2006, "def_sacks", 12.5, 13.0),        # detail only
 ]
 
 
