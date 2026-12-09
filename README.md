@@ -10,7 +10,12 @@ each. The drive starts on your own 20: gain 80 yards in all (an average of 16 a 
 is a touchdown. Practice mode serves random prompts from the whole bank.
 
 A prompt asks for one of five kinds of answer: a player, a team, a head coach, a college or a
-Super Bowl. The daily game mixes them (normally two "name a player" plays a day). No prompt
+Super Bowl. "Name a player" is the heart of the game: four of the five daily plays ask for a
+player and one for another kind of answer. Player prompts go beyond plays on the field: stat
+milestones with hundreds of names ("ran for 1,000 yards in a season"), careers ("a current player
+who has played for three or more teams", "went undrafted"), and now and then a name game ("a
+current player whose first name starts with J"). Long answer lists are favoured: the more ways
+there are to be right, the more room there is to go deep. No prompt
 asks for a season or a year: those questions were taken out of the bank and the pipeline no
 longer writes them.
 
@@ -140,9 +145,9 @@ otherwise. Every key is prefixed `gl:v1:`, so the database can be shared with an
 
 The five questions for a date are computed from the bank alone (`src/lib/daily.ts`), so every
 server agrees: only questions rated 70+ for quality, an easy-to-hard ramp, five different
-families and family groups, a marquee opening play, a mix of answer types (at most two player
-plays, two team plays and one each of Super Bowls, coaches and colleges; a third player play
-when every coach, college and Super Bowl question is resting), and no question repeated within
+families and family groups, a marquee opening play, four "name a player" plays and one
+play of another kind (a team, a Super Bowl, a coach or a college), a name game at most every
+third day and never as the opener, and no question repeated within
 80 days. `data/bank/daily-overrides.json` pins specific days
 (`{ "YYYY-MM-DD": [five question ids] }`), and `npm run daily:freeze` writes the computed
 schedule into it so already-played days survive a bank rebuild. A pinned day must name five

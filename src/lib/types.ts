@@ -68,7 +68,9 @@ export type Category =
   | "awards" // MVPs, Hall of Fame, All-Pro, Super Bowl honors
   | "games" // starters, playoff and Super Bowl participants, results
   | "coaches" // head coaches
-  | "superbowl"; // the Super Bowls themselves: who played, where, how they ended
+  | "superbowl" // the Super Bowls themselves: who played, where, how they ended
+  | "careers" // career shapes: many teams, long careers, undrafted
+  | "names"; // name games: first letters, last names that are colors or presidents
 
 /**
  * One accepted answer: [entity id, prior, detail].

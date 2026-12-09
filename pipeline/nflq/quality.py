@@ -15,7 +15,8 @@ Difficulty - how easily an ordinary fan produces *some* correct answer:
         anchor z < 4.33 (fame < 55): >= 4    z < 4.64 (fame < 60): >= 3    z < 4.95 (fame < 65): >= 2
 
 Quality - base_quality from the family, then shape adjustments:
-    answers      5-7: -15   8-11: -6   12-400: 0   401-800: -3   801-1500: -8
+    answers      5-7: -20   8-11: -12   12-19: -8   20-29: -3   30-39: 0   40-1500: +3
+                 (lots of ways to be right is the point of the game: long lists are favoured)
     famous       F < 1: -15   F < 2: -8   F < 3: -3          (casual players locked out)
     deep cuts    D = answers with prior rarity >= 0.9, i.e. at least 90% of the prior mass
                  is strictly more common (worth 18+ yards before anyone has played)
@@ -47,6 +48,7 @@ MIN_ANSWERS = 5
 MAX_ANSWERS = 1500
 DAILY_MIN_QUALITY = 70
 SMALL_LIST = 12  # top-share penalty starts later for lists this small
+LONG_LIST = 40  # player lists this long get a bonus: many ways to be right
 SMALL_UNIVERSES = frozenset({"team", "superbowl"})
 HARDER_TYPES = frozenset({"superbowl"})
 
@@ -128,13 +130,15 @@ def quality(base: int, sh: Shape, small: bool = False) -> tuple[int, list[str]]:
         elif n <= 7:
             adj(-5, f"only {n} answers")
     elif n <= 7:
-        adj(-15, f"only {n} answers")
+        adj(-20, f"only {n} answers")
     elif n <= 11:
-        adj(-6, f"only {n} answers")
-    elif n > 800:
-        adj(-8, f"{n} answers")
-    elif n > 400:
-        adj(-3, f"{n} answers")
+        adj(-12, f"only {n} answers")
+    elif n <= 19:
+        adj(-8, f"only {n} answers")
+    elif n <= 29:
+        adj(-3, f"only {n} answers")
+    elif n >= LONG_LIST:
+        adj(+3, f"{n} answers")
     if sh.famous < 1:
         adj(-15, f"famous {sh.famous:.1f}")
     elif sh.famous < 2:

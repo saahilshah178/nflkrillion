@@ -103,5 +103,33 @@
   "team-leader:rush-yds:phi",
   "draft-teams:qb-top5:since2000",
   "college-producers:r1-qb:since2000"
+ ],
+ "2026-12-06": [
+  "sb-coaches:lost",
+  "first-round-college:alabama:since1980",
+  "played-both:bal:cle",
+  "team-had:rush-yds:1700",
+  "big-game-opponents:pass-td:4:27939"
+ ],
+ "2026-12-07": [
+  "team-results:wins-max-2",
+  "sacked-by:22161",
+  "qb-started-for:ten",
+  "coach-career:reg-wins:100",
+  "team-had:rec-yds:1600"
+ ],
+ "2026-12-08": [
+  "curated:career-100-rec-tds",
+  "team-position:was:qb:since2000",
+  "team-playoff-opponents:beat:sea",
+  "sb-games:site:new-orleans",
+  "big-game-opponents:rec-yds:150:31588"
+ ],
+ "2026-12-09": [
+  "td-from-qb:26498",
+  "big-game-tds:con:scored",
+  "college-producers:top10:since2010",
+  "draft-teams:top3:since2015",
+  "team-results:lost-sb"
  ]
 }

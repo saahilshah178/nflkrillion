@@ -231,6 +231,13 @@ MEMBERSHIP: list[tuple[str, list[str], list[str]]] = [
     ("player-teams:23682", ["LA", "CIN", "BUF", "TEN", "HOU", "NYJ", "TB", "MIA", "WAS"], ["NE", "DAL"]),
     ("draft-teams:pick1:since2000", ["CLE", "CIN", "HOU", "LA", "CAR", "JAX", "CHI"], ["NE", "PIT", "GB"]),
     ("qb-playoff-opponents:lost-to:19596", ["DEN", "NYG", "BAL", "NYJ", "PHI", "TEN", "LA", "DAL", "IND"], ["KC", "PIT"]),
+    # wide-open player questions (careers.py, season milestones)
+    ("season-feat:rec-yds:1000", [MOSS, WELKER, EDELMAN, GRONK], [BRADY, PEYTON]),
+    ("undrafted:qb-start", [ROMO, WARNER], [BRADY, PEYTON, DAK]),
+    ("undrafted:1000-yd", [WELKER], [MOSS, GRONK, EDELMAN]),
+    ("many-teams:qb:3", ["23682"], [BRADY, PEYTON, ROMO]),       # Ryan Fitzpatrick: nine teams
+    ("scored-for-teams:td-pass-3", ["23682"], [BRADY, PEYTON]),  # Brady: NE, TB; Manning: IND, DEN
+    ("scored-for-teams:td-3", [MOSS], [ROMO]),                   # Moss: MIN, OAK, NE, SF
 ]
 # (question id, top answer must be one of these): priors must put the household names first
 TOP_ANSWER: list[tuple[str, list[str]]] = [

@@ -16,6 +16,8 @@ export const CATEGORIES: readonly Category[] = [
   "games",
   "coaches",
   "superbowl",
+  "careers",
+  "names",
 ];
 export const MAX_EXCLUDE = 500;
 
@@ -42,11 +44,11 @@ export function pickWeighted(entries: readonly ManifestEntry[], random: number):
  * most of the bank is.
  */
 export const PRACTICE_TYPE_SHARE: Readonly<Record<EntityType, number>> = {
-  player: 40,
-  team: 25,
-  superbowl: 7,
-  coach: 7,
-  college: 4,
+  player: 80,
+  team: 10,
+  superbowl: 4,
+  coach: 4,
+  college: 2,
 };
 
 /** Pick an answer type by share, then a question of that type by quality; both randoms in [0, 1). */

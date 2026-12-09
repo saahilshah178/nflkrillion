@@ -28,8 +28,9 @@ export default function HowToPlayPage() {
       <Card>
         <ol className="space-y-3 leading-relaxed">
           <Rule n={1}>
-            Each play is an open prompt like “Name a player who caught a touchdown pass from Tom Brady.” Prompts can ask
-            for a player, a team, a head coach, a college or a Super Bowl. Type your answer and press Enter.
+            Each play is an open prompt like “Name a player who caught a touchdown pass from Tom Brady.” Four of
+            the five ask for a player; the other asks for a team, a head coach, a college or a Super Bowl. Type your
+            answer and press Enter.
           </Rule>
           <Rule n={2}>
             Any correct answer gains yards. <strong>The rarer your answer among everyone who played, the more yards</strong>:

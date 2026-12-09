@@ -4,6 +4,7 @@ import {
   FAMILY_COOLDOWN_DAYS,
   FAMILY_GROUPS,
   GROUP_COOLDOWN_DAYS,
+  MAX_OTHER_ANSWER_PLAYS,
   MAX_PER_ANSWER_TYPE,
   OPENER_EXCLUDED_GROUPS,
   OPENER_MIN_QUALITY,
@@ -25,23 +26,27 @@ const CATEGORIES: Category[] = [
   "games",
   "coaches",
   "superbowl",
+  "careers",
+  "names",
 ];
-/** Answer type by family number: half players, over a quarter teams, the rest spread over the other kinds. */
+/** Answer type by family number: three quarters players (as in the real bank), the rest spread over the other kinds. */
 const TYPES: EntityType[] = [
   "player",
   "team",
   "player",
-  "team",
   "player",
-  "team",
   "player",
   "coach",
   "player",
+  "player",
   "superbowl",
+  "player",
   "player",
   "team",
   "player",
+  "player",
   "college",
+  "player",
 ];
 
 /** Deterministic synthetic manifest: ~80 families, all categories, every answer type. */
@@ -93,7 +98,7 @@ describe("daily selection on a 2,000-question bank", () => {
     }
   });
 
-  it("uses five families, at least four categories and a mix of answer types per day", () => {
+  it("uses five families, at least four categories and mostly player answers per day", () => {
     for (const ids of days) {
       const qs = ids.map((id) => byId.get(id)!);
       expect(new Set(qs.map((q) => q.family)).size).toBe(5);
@@ -101,9 +106,9 @@ describe("daily selection on a 2,000-question bank", () => {
       const perType = new Map<string, number>();
       for (const q of qs) perType.set(q.entityType, (perType.get(q.entityType) ?? 0) + 1);
       for (const [type, n] of perType) expect(n).toBeLessThanOrEqual(MAX_PER_ANSWER_TYPE[type] ?? 1);
-      // never more than two "name a player" plays, so at least three kinds of answer
-      expect(perType.get("player") ?? 0).toBeLessThanOrEqual(2);
-      expect(perType.size).toBeGreaterThanOrEqual(3);
+      // four "name a player" plays and one other kind of answer
+      expect(perType.get("player") ?? 0).toBe(5 - MAX_OTHER_ANSWER_PLAYS);
+      expect(perType.size).toBe(2);
     }
   });
 

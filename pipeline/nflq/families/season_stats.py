@@ -61,6 +61,29 @@ SEASON_SPECS: list[tuple[str, str, float, str, str, str, int]] = [
     ("solo-tackles", "def_tackles_solo", 100, "", f"Name a player with 100 or more solo tackles in a season {SINCE}.", "solo tackles", 58),
     ("forced-fumbles", "def_fumbles_forced", 6, "", f"Name a player who forced 6 or more fumbles in a season {SINCE}.", "forced fumbles", 66),
     ("fg-made", "fg_made", 36, "", f"Name a kicker who made 36 or more field goals in a season {SINCE}.", "FGs", 68),
+    # Round-number milestones with long answer lists (hundreds of names: every one-time
+    # 1,000-yard back is a deep cut). Seasons within 1% of these thresholds were checked
+    # against official totals (OFFICIAL_SEASON_TOTALS, "wide thresholds" audit).
+    ("rush-yds", "rushing_yards", 1000, "", f"Name a player who ran for 1,000 yards in a season {SINCE}.", "yds", 90),
+    ("rush-yds", "rushing_yards", 1200, "", f"Name a player who ran for 1,200 yards in a season {SINCE}.", "yds", 86),
+    ("rec-yds", "receiving_yards", 1000, "", f"Name a player with 1,000 receiving yards in a season {SINCE}.", "yds", 90),
+    ("rec-yds", "receiving_yards", 1200, "", f"Name a player with 1,200 receiving yards in a season {SINCE}.", "yds", 86),
+    ("pass-yds", "passing_yards", 4000, "", f"Name a quarterback who passed for 4,000 yards in a season {SINCE}.", "yds", 88),
+    ("pass-td", "passing_tds", 30, "", f"Name a quarterback who threw 30 or more touchdown passes in a season {SINCE}.", "TD passes", 86),
+    ("rec", "receptions", 100, "", f"Name a player who caught 100 or more passes in a season {SINCE}.", "catches", 86),
+    ("rec-td", "receiving_tds", 10, "", f"Name a player who caught 10 or more touchdown passes in a season {SINCE}.", "TD catches", 86),
+    ("rush-td", "rushing_tds", 12, "", f"Name a player who ran for 12 or more touchdowns in a season {SINCE}.", "rush TDs", 82),
+    ("sacks", "def_sacks", 10, "", f"Name a player with 10 or more sacks in a season {SINCE}.", "sacks", 88),
+    ("sacks", "def_sacks", 12, "", f"Name a player with 12 or more sacks in a season {SINCE}.", "sacks", 86),
+    ("def-int", "def_interceptions", 6, "", f"Name a player with 6 or more interceptions in a season {SINCE}.", "INTs", 80),
+    ("qb-rush-yds", "rushing_yards", 400, "AND position = 'QB'",
+     f"Name a quarterback who ran for 400 or more yards in a season {SINCE}.", "rush yds", 84),
+    ("scrimmage-yds", "rushing_yards + receiving_yards", 1500, "",
+     f"Name a player with 1,500 yards from scrimmage in a season {SINCE}.", "scrimmage yds", 84),
+    ("wr-rec-td", "receiving_tds", 8, "AND position = 'WR'",
+     f"Name a wide receiver who caught 8 or more touchdown passes in a season {SINCE}.", "TD catches", 80),
+    ("rb-rec-yds", "receiving_yards", 500, "AND position = 'RB'",
+     f"Name a running back with 500 receiving yards in a season {SINCE}.", "rec yds", 80),
 ]
 
 
@@ -88,7 +111,7 @@ OFFICIAL_SEASON_TOTALS: list[tuple[str, str, int, str, float, float]] = [
     # 2011 Week 13 Lions at Saints is over-credited in the play-by-play (Brees 401 for an official
     # 342; Stafford about 60 too many): both seasons stay over 5,000, the numbers shown are official.
     ("Drew Brees", "QB", 2011, "passing_yards", 5535, 5476),      # detail only
-    ("Matthew Stafford", "QB", 2011, "passing_yards", 5100, 5038),  # detail only
+    ("Matthew Stafford", "QB", 2011, "passing_yards", 5091, 5038),  # detail only
     # per-team 10-sack audit
     ("Bobby McCray", "DE", 2006, "def_sacks", 9.5, 10.0),         # IN team sacks:10:jax (career-high 10)
     ("Raheem Brock", "DE", 2010, "def_sacks", 10.0, 9.0),         # OUT of team sacks:10:sea (9 sacks)

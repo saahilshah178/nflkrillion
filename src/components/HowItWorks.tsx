@@ -5,7 +5,7 @@ export function HowItWorks() {
   return (
     <div>
       <p className="text-center leading-relaxed text-chalk/90 sm:text-lg">
-        Five prompts: name a player, a team, a coach, a college or a Super Bowl. Any right answer moves the ball,
+        Five prompts, mostly &ldquo;name a player.&rdquo; Any right answer moves the ball,
         but{" "}
         <strong className="font-semibold text-chalk">the fewer players who think of it, the more yards it gains</strong>{" "}
         (up to {MAX_YARDS_PER_PLAY}). You start on your own {DRIVE_START_YARD} with {PLAYS_PER_DRIVE} plays: gain{" "}

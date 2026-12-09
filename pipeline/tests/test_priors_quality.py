@@ -61,7 +61,9 @@ def test_difficulty_scale():
 def test_quality_rules():
     good = _shape([6.8, 6.8, 6.7, 6.6, 6.5] + [4.5] * 10 + [3.0] * 30)
     q, why = ql.quality(80, good)
-    assert q == 80 and not why
+    assert q == 83 and why == ["+3 45 answers"]  # a long list earns the bonus
+    mid = _shape([6.8, 6.8, 6.7, 6.6, 6.5] + [4.5] * 10 + [3.0] * 20)
+    assert ql.quality(80, mid) == (80, [])
     few = _shape([7.0, 6.5, 6.0, 4.0, 3.0, 2.5])
     assert ql.quality(80, few)[0] < 70
     no_famous = _shape([4.5] * 40)
@@ -72,7 +74,9 @@ def test_quality_rules():
     assert dominated.top_share > 0.7
     assert ql.quality(80, dominated)[0] <= 55
     huge = _shape([7.0] * 10 + [3.0] * 900)
-    assert ql.quality(80, huge)[0] < 80
+    assert ql.quality(80, huge)[0] > 80  # many ways to be right is a feature
+    short = _shape([6.8, 6.7, 6.6, 6.5] + [4.5] * 6 + [3.0] * 5)
+    assert ql.quality(80, short)[0] < 80
     assert 0 <= ql.quality(5, dominated)[0] <= 100
 
 
@@ -342,7 +346,7 @@ def test_unknown_anchor_rejected():
 def test_small_famous_lists_top_share():
     small = ql.Shape(n=9, famous=6.0, deep=6, top_share=0.40)
     big = ql.Shape(n=40, famous=6.0, deep=6, top_share=0.40)
-    assert ql.quality(85, small)[0] == 85 - 6  # only the "9 answers" step
-    assert ql.quality(85, big)[0] == 80
-    assert ql.quality(85, ql.Shape(n=9, famous=6.0, deep=6, top_share=0.48))[0] == 85 - 6 - 5
-    assert ql.quality(85, ql.Shape(n=9, famous=6.0, deep=6, top_share=0.6))[0] == 85 - 6 - 12
+    assert ql.quality(85, small)[0] == 85 - 12  # only the "9 answers" step
+    assert ql.quality(85, big)[0] == 85 + 3 - 5
+    assert ql.quality(85, ql.Shape(n=9, famous=6.0, deep=6, top_share=0.48))[0] == 85 - 12 - 5
+    assert ql.quality(85, ql.Shape(n=9, famous=6.0, deep=6, top_share=0.6))[0] == 85 - 12 - 12

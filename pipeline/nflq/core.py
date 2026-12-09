@@ -119,7 +119,8 @@ MISSING_STATS_GAMES = ("1999_01_BAL_STL", "2000_03_SD_KC", "2000_06_BUF_MIA")
 FIRST_COMPLETE_STATS_SEASON = 2001
 CURRENT_SEASON = 2026
 
-CATEGORIES = {"draft", "stats", "teams", "connections", "college", "awards", "games", "coaches", "superbowl"}
+CATEGORIES = {"draft", "stats", "teams", "connections", "college", "awards", "games", "coaches", "superbowl",
+              "careers", "names"}
 # What an answer can be. "superbowl" is one Super Bowl ("sb-51"; nflq.superbowls). A season or a
 # year is not an answer type: those questions were retired and a draft that asks for one is
 # rejected (no such universe).

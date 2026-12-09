@@ -16,9 +16,9 @@
  *   2. five different families in a day
  *   3. five different family groups in a day (FAMILY_GROUPS: families that feel alike)
  *   4. quality >= DAILY_MIN_QUALITY (higher quality wins if forced)
- *   5. a mix of answer types: at most MAX_PER_ANSWER_TYPE plays ask for the same kind of answer
- *      (two players, two teams, one each of Super Bowls, coaches and colleges), so every drive
- *      asks for at least three kinds of answer
+ *   5. mostly "name a player": at most MAX_OTHER_ANSWER_PLAYS plays (one) ask for another kind of
+ *      answer (a team, a Super Bowl, a coach or a college), so a day is four player plays and one
+ *      other; MAX_PER_ANSWER_TYPE still caps each kind
  *   6. at least four different categories per day (at most one shared category)
  *   7. groups in GROUP_COOLDOWN_DAYS rest between appearances
  *   8. the opening play is a marquee question (OPENER_MIN_QUALITY, not an excluded group)
@@ -66,7 +66,14 @@ export const FAMILY_GROUPS: Readonly<Record<string, string>> = {
   "team-jersey": "roster",
   "position-jersey": "roster",
   "one-team-career": "roster",
-  journeyman: "roster",
+  // Careers that moved around: played for / scored for many teams.
+  journeyman: "journeys",
+  "many-teams": "journeys",
+  "scored-for-teams": "journeys",
+  "current-players": "current",
+  undrafted: "undrafted",
+  // Questions about names rather than play ("first name starts with J").
+  "name-game": "wordplay",
   "first-overall-picks": "first-round",
   "top-picks": "first-round",
   "team-top10-picks": "first-round",
@@ -118,18 +125,23 @@ export const GROUP_COOLDOWN_DAYS: Readonly<Record<string, number>> = {
   "playoff-history": 2,
   "star-stats": 2,
   roster: 2,
+  // Name games are a change of pace, not the point: at most one every third day.
+  wordplay: 2,
+  journeys: 1,
 };
 /**
- * How many plays of a day may ask for the same kind of answer (entity type). Types not listed
- * get DEFAULT_MAX_PER_ANSWER_TYPE. Five plays against these limits always span at least three
- * kinds of answer, and "name a player" is never more than two of them. The limits rank below
- * the repeat rule: the coach, college and Super Bowl pools are small, and on a day when all of
- * their questions are resting a third player or team play fills the spot.
+ * "Name a player" is the heart of the game: four of the five plays ask for a player and one asks
+ * for another kind of answer (a team, a Super Bowl, a coach or a college), whichever wins its
+ * slot. MAX_PER_ANSWER_TYPE caps each kind (types not listed get DEFAULT_MAX_PER_ANSWER_TYPE);
+ * MAX_OTHER_ANSWER_PLAYS caps all the kinds other than PRIMARY_ANSWER_TYPE together. Both rank
+ * below the repeat rule, so a bank short of player questions degrades gracefully.
  */
-export const MAX_PER_ANSWER_TYPE: Readonly<Record<string, number>> = { player: 2, team: 2 };
+export const PRIMARY_ANSWER_TYPE = "player";
+export const MAX_PER_ANSWER_TYPE: Readonly<Record<string, number>> = { player: 4 };
 export const DEFAULT_MAX_PER_ANSWER_TYPE = 1;
+export const MAX_OTHER_ANSWER_PLAYS = 1;
 /** Groups that never open a drive. */
-export const OPENER_EXCLUDED_GROUPS: ReadonlySet<string> = new Set(["qb-defense"]);
+export const OPENER_EXCLUDED_GROUPS: ReadonlySet<string> = new Set(["qb-defense", "wordplay"]);
 /** Allowed difficulties per play, easiest first. */
 export const SLOT_DIFFICULTIES: readonly (readonly number[])[] = [[1, 2], [1, 2], [2, 3], [3], [3, 4, 5]];
 
@@ -212,6 +224,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     type: dense(typeIds, entry.entityType),
   }));
   const candidateById = new Map(candidates.map((c) => [c.entry.id, c]));
+  const primaryType = typeIds.get(PRIMARY_ANSWER_TYPE) ?? -1;
   const byDifficulty = new Map<number, Candidate[]>();
   for (const c of candidates) {
     const list = byDifficulty.get(c.entry.difficulty) ?? [];
@@ -256,6 +269,8 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     categories: Uint8Array;
     /** Plays so far per answer type. */
     types: Uint8Array;
+    /** Plays so far that ask for something other than PRIMARY_ANSWER_TYPE. */
+    others: number;
     /** Two picks already share a category. */
     hasSharedCategory: boolean;
   }
@@ -266,7 +281,9 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     const categories = new Uint8Array(categoryIds.size);
     const types = new Uint8Array(typeIds.size);
     let distinct = 0;
+    let others = 0;
     for (const q of picks) {
+      if (q.type !== primaryType) others++;
       families[q.family] = 1;
       groups[q.group] = 1;
       if (!categories[q.category]) distinct++;
@@ -281,6 +298,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
       groups,
       categories,
       types,
+      others,
       hasSharedCategory: distinct < picks.length,
     };
   }
@@ -294,6 +312,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     else if (ctx.groups[c.group]) p += P_SAME_GROUP_TODAY;
     if (e.quality < DAILY_MIN_QUALITY) p += P_LOW_QUALITY + (DAILY_MIN_QUALITY - e.quality) * P_LOW_QUALITY_PER_POINT;
     if (ctx.types[c.type] >= typeLimit[c.type]) p += P_ANSWER_TYPE_FULL;
+    else if (c.type !== primaryType && ctx.others >= MAX_OTHER_ANSWER_PLAYS) p += P_ANSWER_TYPE_FULL;
     // A day may share one category between two plays (>= 4 distinct of 5), not more.
     if (ctx.hasSharedCategory && ctx.categories[c.category]) p += P_CATEGORY;
     if (ctx.day - lastGroupDay[c.group] < groupCooldown[c.group]) p += P_GROUP_RECENT;

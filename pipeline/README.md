@@ -232,7 +232,8 @@ among the answers: a fan who does not know him cannot tell which of them he sack
 
 ```
 quality = base_quality
-  answers:        5-7 -15 | 8-11 -6 | 12-400 0 | 401-800 -3 | 801-1500 -8
+  answers:        5-7 -20 | 8-11 -12 | 12-19 -8 | 20-29 -3 | 30-39 0 | 40-1500 +3
+                  (long lists are the point: many ways to be right, and room to go deep)
   famous F:       < 1 -15 | < 2 -8 | < 3 -3                  (casual players locked out)
   deep cuts D:    < 2 -15 | < 4 -7 | < 6 -3                  (nowhere to go long)
   top share:      > .70 -25 | > .50 -12 | > .35 -5           (one answer dominates;
@@ -281,8 +282,12 @@ def gen(ctx: Ctx):
 * Answer ids must exist in the universe of `entity_type` (player pid, team abbreviation, coach
   slug, college slug, Super Bowl id "sb-51") or the whole draft is rejected.
   Questions do not have to ask for a player: `families/team_answers.py` and `sb_history.py` ask
-  for teams, Super Bowls and coaches, and the daily game mixes the answer types
-  (`src/lib/daily.ts`, `MAX_PER_ANSWER_TYPE`). Do not ask for a season or a year ("Name a season
+  for teams, Super Bowls and coaches. The daily game is four player plays and one other
+  (`src/lib/daily.ts`, `MAX_OTHER_ANSWER_PLAYS`), so player families carry most of it.
+  Families about careers (`careers.py`: current players, many teams, undrafted) and names
+  (`names.py`: first letters, presidents' and colors' last names) use the categories
+  `careers` and `names`; ids of "current player" questions end in the season
+  (`current-players:teams-3:2026`) so they keep their meaning when a new season starts. Do not ask for a season or a year ("Name a season
   in which ...", "Name a draft year ..."): those questions were retired on purpose.
 * Name teams as they were for the whole scope: `team_rosters.the_team` (2000+: "Washington"),
   `draft_picks.draft_team` (from 1980: "the Titans or Houston Oilers"), `membership.nick_then` /
