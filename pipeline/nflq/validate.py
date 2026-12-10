@@ -231,6 +231,12 @@ MEMBERSHIP: list[tuple[str, list[str], list[str]]] = [
     ("league-feats:rec-td:since2001", [GRONK, MOSS, EDELMAN, WELKER], [AIKMAN, BLEDSOE]),
     ("league-feats:rush-td:since2001", [BRADY, CAM, DAK, PEYTON, GRONK], [AIKMAN, COVERT]),
     ("first-round-all:since1980", [PEYTON, BURROW, CAM, ELI, BO, AIKMAN, BLEDSOE, COVERT], [BRADY, ROMO, WARNER]),
+    ("draft-round:6:since1980", [BRADY], [PEYTON, ROMO, RODGERS]),            # pick 199; Romo undrafted
+    ("league-era:2010s", [BRADY, PEYTON, RODGERS, ROMO, GRONK], [AIKMAN, BLEDSOE, WARNER]),
+    ("league-era:2000s", [BRADY, PEYTON, AIKMAN, BLEDSOE, WARNER], [BURROW, DAK]),  # Aikman's 2000 counts
+    ("name-pool:last-b:since2000", [BRADY, BLEDSOE, BURROW], [PEYTON, ROMO]),
+    ("conference-era:afc:2010s", [BRADY, PEYTON, GRONK], [RODGERS, DAK, ROMO]),
+    ("feats-era:catch:2010s", [GRONK, EDELMAN, WELKER], [AIKMAN, BLEDSOE]),
 ]
 # (question id, top answer must be one of these): priors must put the household names first
 TOP_ANSWER: list[tuple[str, list[str]]] = [

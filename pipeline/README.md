@@ -65,7 +65,7 @@ two drafts share a question id, or when validation fails. Nothing is written on 
    set so the difficulty rating reads sensibly). Super Bowl coaches from before 1999 take a hand-set `z` from
    `pipeline/curated/legend_coaches.json`.
 4. **Families** (`nflq/families/*.py`) yield `QuestionDraft`s. See "Adding a family".
-5. **Hard checks** drop a draft with a logged reason: empty prompt, < 50 or > 4,000 answers
+5. **Hard checks** drop a draft with a logged reason: empty prompt, < 50 or > 6,500 answers
    (`quality.MIN_ANSWERS`, `MAX_ANSWERS`; drafts under 50 are summed up per family in the log,
    listed one by one with `-v`),
    duplicate answer ids, ids missing from the universe of its entity type, an `anchor` that is not
@@ -309,8 +309,15 @@ def gen(ctx: Ctx):
 `families/big_pools.py` holds the widest questions: `league-feats` (scored a touchdown, caught a
 touchdown pass, ran for a touchdown, recorded a sack, intercepted a pass since 2001: 1,000-3,600
 answers), `division-roster` (played for a team in a division since 2000: ~2,700-3,000),
-`team-roster` (played for a franchise since 2000: 600-950) and `first-round-all` (first-round
-picks since 1980: ~1,400, and by decade).
+`team-roster` (played for a franchise since 2000: 600-950), `first-round-all` (first-round
+picks since 1980: ~1,400, and by decade), and the splits that stay above 1,000 answers:
+`division-era` and `conference-era` (a division or conference in the 2000s / 2010s / 2020s),
+`league-era` (everyone who played in a decade: 4,800-6,000), `position-pool` (a position group
+since 2000), `feats-era` (touchdowns, sacks, interceptions, catches and carries in the 2010s and
+2020s; caught a pass and had a carry since 2001), `draft-round` (rounds 2-7 since 1980, every
+pick of a decade), `current-pool` (every current player; current players with two or more teams)
+and `name-pool` (played since 2000, first or last name starting with a common letter). 81
+questions have 1,000+ answers.
 
 Questions need at least 50 answers, so the team, Super Bowl and most coach families
 (`team_answers.py`, `sb_history.py`, `coach_questions.py`) and many per-team player families

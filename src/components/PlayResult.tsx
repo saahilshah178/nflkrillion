@@ -81,6 +81,28 @@ export function PlayResult({
       <p className="text-xs font-semibold tracking-wider text-muted uppercase">{label}</p>
       <p className="mt-1 text-sm text-muted">{play.prompt}</p>
 
+      {result.hailMary ? (
+        <div
+          role="status"
+          className="mt-4 rounded-2xl border-2 px-4 py-3 text-center"
+          style={{
+            borderColor: "var(--color-tier-hail-mary)",
+            background: "color-mix(in srgb, var(--color-tier-hail-mary) 14%, transparent)",
+          }}
+        >
+          <p
+            className="font-display text-3xl leading-none font-black tracking-wide uppercase"
+            style={{ color: "var(--color-tier-hail-mary)" }}
+          >
+            <span aria-hidden="true">🏈 </span>You hit the Hail Mary!
+          </p>
+          <p className="mt-1.5 text-sm text-chalk">
+            {result.answer?.name ?? "Your answer"} was this question’s one secret answer out of{" "}
+            {result.reveal.totalAnswers.toLocaleString("en-US")}. Touchdown: +{result.yards} yards.
+          </p>
+        </div>
+      ) : null}
+
       <div className="mt-4 flex items-end gap-4">
         <p
           className={`font-display tabular text-[5.5rem] leading-[0.8] font-black ${big ? "[text-shadow:0_0_32px_rgba(255,91,20,0.55)]" : ""}`}
@@ -122,12 +144,6 @@ export function PlayResult({
               </p>
               {result.valid && result.answer.detail ? (
                 <p className="text-sm text-muted">{result.answer.detail}</p>
-              ) : null}
-              {result.hailMary ? (
-                <p className="mt-2 text-sm font-semibold" style={{ color: "var(--color-tier-hail-mary)" }}>
-                  That was this question’s Hail Mary: the one secret answer out of{" "}
-                  {result.reveal.totalAnswers.toLocaleString("en-US")} that goes the distance.
-                </p>
               ) : null}
               {result.valid ? (
                 <p className="mt-2 text-sm text-chalk">{rarityLine(result)}</p>

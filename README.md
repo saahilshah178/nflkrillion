@@ -17,9 +17,10 @@ asks for a player, a head coach or a college. "Name a player" is the heart of th
 four of the five daily plays ask for a player. Player prompts go beyond plays on the field: stat
 milestones with hundreds of names ("ran for 1,000 yards in a season"), careers ("a current player
 who has played for three or more teams", "went undrafted"), and now and then a name game ("a
-current player whose first name starts with J"), and big pools of 600 to 3,600 names ("scored a
-touchdown since 2001", "played for an AFC North team since 2000", "played for the Bears since
-2000", "drafted in the first round since 1980"). Long answer lists are favoured: the more ways
+current player whose first name starts with J"), and big pools of 600 to 6,000 names ("scored a
+touchdown since 2001", "played for an AFC North team since 2000", "played in the NFL in the
+2010s", "a current NFL player", "drafted in the sixth round since 1980"). 81 questions have 1,000
+or more answers, and each of those has a Hail Mary (below). Long answer lists are favoured: the more ways
 there are to be right, the more room there is to go deep. No prompt
 asks for a season or a year: those questions were taken out of the bank and the pipeline no
 longer writes them.

@@ -96,7 +96,7 @@ def _draft(ids, prompt="Name a player.", qid="t:1", et="player"):
 
 
 def test_hard_limits():
-    u = _uni([str(i) for i in range(5000)])
+    u = _uni([str(i) for i in range(ql.MAX_ANSWERS + 10)])
     ok = [str(i) for i in range(ql.MIN_ANSWERS)]
     assert check_draft(_draft(ok), u) is None
     assert check_draft(_draft([str(i) for i in range(ql.MAX_ANSWERS)]), u) is None

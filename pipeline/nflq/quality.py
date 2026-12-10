@@ -37,7 +37,7 @@ teams is a perfectly good question:
 Super Bowl answers are one difficulty step harder: few fans know the games by number.
 
 Hard limits (the draft is dropped with a logged reason): empty prompt, fewer than MIN_ANSWERS (50)
-or more than MAX_ANSWERS (4,000) answers, duplicate answer ids, answer ids missing from the entity
+or more than MAX_ANSWERS (6,500) answers, duplicate answer ids, answer ids missing from the entity
 universe. A question with a handful of answers ("Name a team that has won the Super Bowl in the
 2020s": five) leaves no room to go deep, so short lists are not asked at all. That also rules out
 every team and Super Bowl question (32 teams, 60 games) and most coach questions.
@@ -55,7 +55,7 @@ from dataclasses import dataclass
 from typing import Sequence
 
 MIN_ANSWERS = 50
-MAX_ANSWERS = 4000
+MAX_ANSWERS = 6500
 HAIL_MARY_MIN_ANSWERS = 1000
 HAIL_MARY_BAND = (0.7, 0.95)  # prior rarity: share of the prior mass strictly more common
 DAILY_MIN_QUALITY = 70

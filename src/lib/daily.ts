@@ -114,6 +114,19 @@ export const FAMILY_GROUPS: Readonly<Record<string, string>> = {
   "team-results": "team-records",
   "season-playoff-teams": "team-records",
   "draft-teams": "draft-facts",
+  // Big pools (pipeline families/big_pools.py): hundreds to thousands of answers each.
+  "team-roster": "big-roster",
+  "division-roster": "big-roster",
+  "division-era": "big-roster",
+  "conference-era": "big-roster",
+  "league-era": "big-roster",
+  "position-pool": "big-roster",
+  "league-feats": "big-stats",
+  "feats-era": "big-stats",
+  "first-round-all": "big-draft",
+  "draft-round": "big-draft",
+  "current-pool": "current",
+  "name-pool": "wordplay",
 };
 /**
  * Groups that would otherwise crowd the schedule (they hold a large share of
@@ -131,6 +144,8 @@ export const GROUP_COOLDOWN_DAYS: Readonly<Record<string, number>> = {
   // Name games are a change of pace, not the point: at most one every third day.
   wordplay: 2,
   journeys: 1,
+  // Many near-identical "played for ..." lists: one every other day at most.
+  "big-roster": 1,
 };
 /**
  * "Name a player" is the heart of the game: four of the five plays ask for a player and one asks
