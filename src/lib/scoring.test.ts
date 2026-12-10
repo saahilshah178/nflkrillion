@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildReveal, computeStanding, gradeAnswer, selectDeepCuts, selectTop, type EntityLookup } from "./scoring";
+import { HAIL_MARY_YARDS } from "./game";
+import { buildReveal, computeStanding, gradeAnswer, isHailMary, selectDeepCuts, selectTop, type EntityLookup } from "./scoring";
 import type { BankAnswer, BankQuestion } from "./types";
 
 const names: Record<string, { name: string; fame: number }> = {
@@ -166,6 +167,34 @@ describe("gradeAnswer", () => {
     const a = gradeAnswer({ question: q(ABC), counts: { B: 7 }, entityId: "C", lookup });
     const b = gradeAnswer({ question: q(ABC), counts: { B: 7 }, entityId: "C", lookup });
     expect(a).toEqual(b);
+  });
+});
+
+describe("Hail Mary", () => {
+  const hm = (id: string | null): Pick<BankQuestion, "id" | "answers" | "hailMary"> => ({ ...q(ABC), hailMary: id });
+
+  it("goes for a touchdown whatever its rarity, and says so", () => {
+    const r = gradeAnswer({ question: hm("B"), counts: {}, entityId: "B", lookup });
+    expect(r).toMatchObject({ valid: true, yards: HAIL_MARY_YARDS, tier: "hail-mary", hailMary: true });
+    expect(r.answer).toEqual({ id: "B", name: "Bravo", detail: "b-detail" });
+    // share and rarity are still the real ones
+    expect(r.rarity).toBeCloseTo(0.6, 12);
+  });
+
+  it("leaves every other answer graded as usual and does not reveal which answer it is", () => {
+    const r = gradeAnswer({ question: hm("B"), counts: {}, entityId: "C", lookup });
+    expect(r).toMatchObject({ yards: 18, tier: "deep-shot" });
+    expect(r.hailMary).toBeUndefined();
+    const b = [...r.reveal.top, ...r.reveal.deepCuts].find((a) => a.id === "B");
+    expect(b?.yards).toBe(12);
+    expect(JSON.stringify(r)).not.toContain("hail");
+  });
+
+  it("needs a Hail Mary that is an accepted answer", () => {
+    expect(isHailMary(hm("W"), "W")).toBe(false);
+    expect(isHailMary(hm(null), "A")).toBe(false);
+    expect(isHailMary(hm("A"), null)).toBe(false);
+    expect(gradeAnswer({ question: hm(null), counts: {}, entityId: "A", lookup }).yards).toBe(1);
   });
 });
 

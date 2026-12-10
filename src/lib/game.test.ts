@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   DRIVE_RESULTS,
   DRIVE_START_YARD,
+  HAIL_MARY_MIN_ANSWERS,
+  HAIL_MARY_YARDS,
   MAX_DRIVE_YARDS,
   MAX_YARDS_PER_PLAY,
   PLAYS_PER_DRIVE,
@@ -17,7 +19,9 @@ describe("the drive", () => {
   it("starts on the own 20 and needs 80 yards, not five perfect answers", () => {
     expect(DRIVE_START_YARD).toBe(20);
     expect(TOUCHDOWN_YARDS).toBe(80);
-    expect(MAX_DRIVE_YARDS).toBe(PLAYS_PER_DRIVE * MAX_YARDS_PER_PLAY);
+    // Without a Hail Mary five plays gain at most 100; each Hail Mary is a whole touchdown drive.
+    expect(MAX_DRIVE_YARDS).toBe(PLAYS_PER_DRIVE * HAIL_MARY_YARDS);
+    expect(HAIL_MARY_YARDS).toBe(TOUCHDOWN_YARDS);
     expect(TOUCHDOWN_YARDS).toBeLessThan(MAX_DRIVE_YARDS);
     expect(TOUCHDOWN_YARDS / PLAYS_PER_DRIVE).toBe(16);
   });
@@ -78,5 +82,11 @@ describe("a play", () => {
     expect(yardsForRarity(0.5)).toBe(11);
     expect(tierForYards(0).key).toBe("incomplete");
     expect(tierForYards(20).key).toBe("bomb");
+  });
+
+  it("goes the distance on a Hail Mary", () => {
+    expect(tierForYards(HAIL_MARY_YARDS).key).toBe("hail-mary");
+    expect(driveResultForYards(HAIL_MARY_YARDS).key).toBe("touchdown");
+    expect(HAIL_MARY_MIN_ANSWERS).toBe(1000);
   });
 });

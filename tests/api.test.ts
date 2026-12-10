@@ -141,7 +141,16 @@ describe("GET /api/daily", () => {
     expect(body.progress).toEqual([]);
     expect(body.summary).toBeNull();
     for (const play of body.plays) {
-      expect(Object.keys(play).sort()).toEqual(["accept", "category", "difficulty", "entityType", "id", "note", "prompt"]);
+      expect(Object.keys(play).sort()).toEqual([
+        "accept",
+        "category",
+        "difficulty",
+        "entityType",
+        "hailMary",
+        "id",
+        "note",
+        "prompt",
+      ]);
       expect(QUESTIONS.has(play.id)).toBe(true);
       expectAcceptMatchesBank(play);
     }
@@ -403,7 +412,16 @@ describe("practice", () => {
     const { status, body, raw } = await practice();
     expect(status).toBe(200);
     expect(body.clockSeconds).toBe(40);
-    expect(Object.keys(body.play).sort()).toEqual(["accept", "category", "difficulty", "entityType", "id", "note", "prompt"]);
+    expect(Object.keys(body.play).sort()).toEqual([
+      "accept",
+      "category",
+      "difficulty",
+      "entityType",
+      "hailMary",
+      "id",
+      "note",
+      "prompt",
+    ]);
     expect(raw).not.toMatch(/answers|prior/);
     expectAcceptMatchesBank(body.play);
     expect((await practice("?category=superbowl")).body.play).toMatchObject({ id: "sb-margin:3", entityType: "superbowl" });

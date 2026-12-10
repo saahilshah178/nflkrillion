@@ -166,7 +166,7 @@ function Comparison({ summary }: { summary: DriveSummary }) {
           <div className="mt-1 flex justify-between text-[11px] text-dim" aria-hidden="true">
             <span>0</span>
             <span>50</span>
-            <span>100 yds</span>
+            <span>100+ yds</span>
           </div>
           <figcaption className="mt-1 text-xs text-dim">
             Today’s drives{stats ? ` (${plural(stats.players, "player")})` : ""}. Yours is highlighted.

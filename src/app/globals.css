@@ -25,6 +25,7 @@
   --color-tier-chunk: #46c46e;
   --color-tier-deep-shot: #3b9eff;
   --color-tier-bomb: #a675ff;
+  --color-tier-hail-mary: #ffd166;
 
   --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-fade: fade 300ms ease-out both;

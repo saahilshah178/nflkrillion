@@ -17,8 +17,8 @@
  *   3. five different family groups in a day (FAMILY_GROUPS: families that feel alike)
  *   4. quality >= DAILY_MIN_QUALITY (higher quality wins if forced)
  *   5. mostly "name a player": at most MAX_OTHER_ANSWER_PLAYS plays (one) ask for another kind of
- *      answer (a team, a Super Bowl, a coach or a college), so a day is four player plays and one
- *      other; MAX_PER_ANSWER_TYPE still caps each kind
+ *      answer (a coach or a college; every question needs 50+ answers, so there are only a few
+ *      and most days are five player plays); MAX_PER_ANSWER_TYPE still caps each kind
  *   6. at least four different categories per day (at most one shared category)
  *   7. groups in GROUP_COOLDOWN_DAYS rest between appearances
  *   8. the opening play is a marquee question (OPENER_MIN_QUALITY, not an excluded group)
@@ -33,6 +33,9 @@
  * different history. To make already-played days immutable across a bank
  * rebuild, freeze them into `data/bank/daily-overrides.json` with
  * `npm run daily:freeze` (overrides always win, and they feed the history).
+ * A pinned question that is no longer in the bank leaves a gap: that play is
+ * picked again by the rules above, around the day's other pinned plays, which
+ * stay where they are (freeze again to write the repaired day).
  */
 import { getDailyOverrides, getManifest, type DailyOverrides, type ManifestIndex } from "./bank";
 import { dateForDayIndex, dayIndexFor, isStrictDate } from "./dates";
@@ -186,17 +189,23 @@ function difficultyDistance(difficulty: number, slot: readonly number[]): number
   return best;
 }
 
-/** Overrides that name exactly five distinct questions present in the manifest. */
-function validOverrides(overrides: DailyOverrides, byId: ReadonlyMap<string, ManifestEntry>): Map<number, string[]> {
-  const out = new Map<number, string[]>();
+/**
+ * Overrides that name five distinct questions, by play. A question that is not in the manifest
+ * (removed from the bank since the day was pinned) becomes null: a gap the scheduler fills.
+ */
+function validOverrides(
+  overrides: DailyOverrides,
+  byId: ReadonlyMap<string, ManifestEntry>,
+): Map<number, (string | null)[]> {
+  const out = new Map<number, (string | null)[]>();
   for (const [date, ids] of Object.entries(overrides)) {
     const ok =
       isStrictDate(date) &&
       dayIndexFor(date) >= 0 &&
+      Array.isArray(ids) &&
       ids.length === PLAYS_PER_DRIVE &&
-      new Set(ids).size === ids.length &&
-      ids.every((id) => byId.has(id));
-    if (ok) out.set(dayIndexFor(date), [...ids]);
+      new Set(ids).size === ids.length;
+    if (ok) out.set(dayIndexFor(date), ids.map((id) => (byId.has(id) ? id : null)));
     else console.warn(`[daily] ignoring invalid override for ${date}`);
   }
   return out;
@@ -275,7 +284,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     hasSharedCategory: boolean;
   }
 
-  function context(day: number, slot: readonly number[], picks: readonly Candidate[]): DayContext {
+  function context(day: number, slot: readonly number[], picks: readonly Candidate[], opener: boolean): DayContext {
     const families = new Uint8Array(familyIds.size);
     const groups = new Uint8Array(groupIds.size);
     const categories = new Uint8Array(categoryIds.size);
@@ -293,7 +302,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     return {
       day,
       slot,
-      opener: picks.length === 0,
+      opener,
       families,
       groups,
       categories,
@@ -338,12 +347,26 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     return id < best.candidate.entry.id;
   }
 
-  function pickDay(day: number): string[] {
+  /** The day's five picks. `pinned` (a repaired override) fixes some plays; the rest are chosen around them. */
+  function pickDay(day: number, pinned: readonly (string | null)[] = []): string[] {
     const daySeed = hashString(`go-long:daily:${dateForDayIndex(day)}`);
+    const fixedAt = SLOT_DIFFICULTIES.map((_, i) => {
+      const id = pinned[i];
+      return id ? (candidateById.get(id) ?? null) : null;
+    });
     const picks: Candidate[] = [];
     const taken = new Uint8Array(candidates.length);
-    for (const slot of SLOT_DIFFICULTIES) {
-      const ctx = context(day, slot, picks);
+    for (const c of fixedAt) if (c) taken[c.index] = 1;
+    for (let i = 0; i < SLOT_DIFFICULTIES.length; i++) {
+      const slot = SLOT_DIFFICULTIES[i];
+      const fixedPick = fixedAt[i];
+      if (fixedPick) {
+        picks.push(fixedPick);
+        continue;
+      }
+      // Pinned plays later in the day count as already part of it (families, groups, answer types).
+      const later = fixedAt.slice(i + 1).filter((c): c is Candidate => c !== null);
+      const ctx = context(day, slot, [...picks, ...later], i === 0);
       const best = (pool: readonly Candidate[], perfectOnly: boolean, current: Best | null): Best | null => {
         let winner = current;
         for (const c of pool) {
@@ -362,7 +385,7 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
       // Otherwise the best eligible question; low-quality ones only when nothing eligible scores below them.
       if (!winner) winner = best(eligible, false, null);
       if (!winner || winner.score >= P_LOW_QUALITY) winner = best(ineligible, false, winner);
-      if (!winner) break; // bank smaller than five questions
+      if (!winner) continue; // bank smaller than five questions
       picks.push(winner.candidate);
       taken[winner.candidate.index] = 1;
     }
@@ -373,7 +396,8 @@ export function createDailyScheduler(entries: readonly ManifestEntry[], override
     if (!Number.isInteger(dayIndex) || dayIndex < 0) throw new RangeError(`no game on day index ${dayIndex}`);
     while (days.length <= dayIndex) {
       const day = days.length;
-      const ids = fixed.get(day) ?? pickDay(day);
+      const pinned = fixed.get(day);
+      const ids = pinned && pinned.every((id) => id !== null) ? (pinned as string[]) : pickDay(day, pinned);
       days.push(ids);
       record(day, ids);
     }

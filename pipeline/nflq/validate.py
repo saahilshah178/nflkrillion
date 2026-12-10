@@ -19,11 +19,13 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .core import CATEGORIES, DATA, ENTITY_TYPES, FIRST_COMPLETE_STATS_SEASON
+from . import quality as ql
 
 PLAYER_COLS = ["id", "name", "pos", "from", "to", "fame", "alt"]
 SIMPLE_COLS = ["id", "name", "sub", "fame", "alt"]
 ENTRY_KEYS = ["id", "shard", "family", "category", "entityType", "difficulty", "quality", "n"]
-QUESTION_KEYS = ["id", "prompt", "note", "family", "category", "entityType", "difficulty", "quality", "answers"]
+QUESTION_KEYS = ["id", "prompt", "note", "family", "category", "entityType", "difficulty", "quality", "answers",
+                 "hailMary"]
 FILES = {"player": "players", "team": "teams", "coach": "coaches", "college": "colleges",
          "superbowl": "superbowls"}
 QID = re.compile(r"[a-z0-9][a-z0-9:._-]*")
@@ -172,8 +174,15 @@ def check_question(q: dict[str, Any], universes: dict[str, dict[str, list[Any]]]
     rep.check(q["difficulty"] in (1, 2, 3, 4, 5) and _is_int(q["difficulty"]), f"{qid}: difficulty")
     rep.check(_is_int(q["quality"]) and 0 <= q["quality"] <= 100, f"{qid}: quality")
     ans = q["answers"]
-    if not rep.check(isinstance(ans, list) and 5 <= len(ans) <= 1500, f"{qid}: needs 5-1500 answers"):
+    lo, hi = ql.MIN_ANSWERS, ql.MAX_ANSWERS
+    if not rep.check(isinstance(ans, list) and lo <= len(ans) <= hi, f"{qid}: needs {lo}-{hi} answers"):
         return
+    hm = q["hailMary"]
+    if len(ans) >= ql.HAIL_MARY_MIN_ANSWERS:
+        rep.check(isinstance(hm, str) and any(a[0] == hm for a in ans if isinstance(a, list) and a),
+                  f"{qid}: needs a Hail Mary among its answers")
+    else:
+        rep.check(hm is None, f"{qid}: a Hail Mary needs {ql.HAIL_MARY_MIN_ANSWERS}+ answers")
     uni = universes.get(q["entityType"])
     rep.check(uni is not None, f"{qid}: no {q['entityType']} universe file")
     seen: set[str] = set()
@@ -206,54 +215,37 @@ DAK, ROMO, AIKMAN, GRONK, MOSS, EDELMAN = "33077", "21678", "104", "27656", "117
 WELKER, RODGERS, FAVRE, BLEDSOE, COVERT = "22427", "23459", "5106", "1361", "3550"
 WARNER = "17200"
 MEMBERSHIP: list[tuple[str, list[str], list[str]]] = [
-    ("first-overall-picks", [PEYTON, BURROW, CAM, ELI, BO, AIKMAN, BLEDSOE], [BRADY, RODGERS, FAVRE]),
-    ("team-top10-picks:cin", [BURROW], [PEYTON]),
-    ("team-top10-picks:chi", [COVERT], [BRADY]),
-    ("team-top10-picks:ne", [BLEDSOE], [BRADY]),
-    ("qb-started-for:dal", [DAK, ROMO, AIKMAN], [BRADY, PEYTON]),
-    ("qb-started-for:ne", [BRADY, BLEDSOE], [PEYTON, DAK]),
-    ("qb-started-for:gb", [RODGERS, FAVRE], [BRADY]),
-    ("qb-starts:dal", [DAK, ROMO], [BRADY]),
+    # Questions need at least 50 answers (quality.MIN_ANSWERS): no short lists, so no team or
+    # Super Bowl questions. These are the wide-open ones.
     ("td-from-qb:19596", [GRONK, MOSS, EDELMAN, WELKER], [BRADY, PEYTON]),
-    # stats are scoped from 2001 (1999-2000 miss whole games): Warner's 1999 is out of scope
-    ("season-feat:pass-td:40", [PEYTON, BRADY, RODGERS], [WARNER]),
-    ("season-playoff-teams:2007", ["NE", "NYG", "GB", "IND"], ["MIA"]),
-    ("season-playoff-teams:2019", ["KC", "SF", "BAL"], ["PIT"]),
-    # team, Super Bowl and coach answers
-    ("sb-teams:won", ["NE", "PIT", "KC", "NYJ", "NO", "IND", "LV", "SEA"], ["MIN", "BUF", "CLE", "DET"]),
-    ("sb-teams:never-won", ["MIN", "BUF", "CLE", "DET", "JAX", "HOU", "CIN", "ATL", "CAR", "TEN", "LAC", "ARI"],
-     ["NE", "SEA", "NO"]),
-    ("sb-games:margin-3", ["sb-5", "sb-25", "sb-36", "sb-42", "sb-58"], ["sb-51", "sb-20", "sb-49"]),
-    ("sb-games:played:ne", ["sb-20", "sb-31", "sb-36", "sb-51", "sb-60"], ["sb-50", "sb-54"]),
-    ("sb-games:qb:19596", ["sb-36", "sb-42", "sb-55"], ["sb-20", "sb-31", "sb-60"]),
-    ("sb-coaches:won", ["bill-belichick", "vince-lombardi", "chuck-noll", "andy-reid", "mike-macdonald"],
-     ["bud-grant", "marv-levy", "dan-reeves", "kyle-shanahan"]),
-    ("player-teams:23682", ["LA", "CIN", "BUF", "TEN", "HOU", "NYJ", "TB", "MIA", "WAS"], ["NE", "DAL"]),
-    ("draft-teams:pick1:since2000", ["CLE", "CIN", "HOU", "LA", "CAR", "JAX", "CHI"], ["NE", "PIT", "GB"]),
-    ("qb-playoff-opponents:lost-to:19596", ["DEN", "NYG", "BAL", "NYJ", "PHI", "TEN", "LA", "DAL", "IND"], ["KC", "PIT"]),
-    # wide-open player questions (careers.py, season milestones)
     ("season-feat:rec-yds:1000", [MOSS, WELKER, EDELMAN, GRONK], [BRADY, PEYTON]),
     ("undrafted:qb-start", [ROMO, WARNER], [BRADY, PEYTON, DAK]),
-    ("undrafted:1000-yd", [WELKER], [MOSS, GRONK, EDELMAN]),
     ("many-teams:qb:3", ["23682"], [BRADY, PEYTON, ROMO]),       # Ryan Fitzpatrick: nine teams
     ("scored-for-teams:td-pass-3", ["23682"], [BRADY, PEYTON]),  # Brady: NE, TB; Manning: IND, DEN
     ("scored-for-teams:td-3", [MOSS], [ROMO]),                   # Moss: MIN, OAK, NE, SF
+    # big pools (families/big_pools.py)
+    ("team-roster:dal:since2000", [DAK, ROMO, AIKMAN], [BRADY, PEYTON]),  # Aikman's last season was 2000
+    ("team-roster:ne:since2000", [BRADY, BLEDSOE, GRONK, MOSS, EDELMAN, WELKER], [PEYTON, DAK]),
+    ("division-roster:afc-east:since2000", [BRADY, BLEDSOE, WELKER, "23682"], [PEYTON, DAK, ROMO]),
+    ("division-roster:nfc-north:since2000", [RODGERS, FAVRE, MOSS], [BRADY, PEYTON]),
+    ("league-feats:rec-td:since2001", [GRONK, MOSS, EDELMAN, WELKER], [AIKMAN, BLEDSOE]),
+    ("league-feats:rush-td:since2001", [BRADY, CAM, DAK, PEYTON, GRONK], [AIKMAN, COVERT]),
+    ("first-round-all:since1980", [PEYTON, BURROW, CAM, ELI, BO, AIKMAN, BLEDSOE, COVERT], [BRADY, ROMO, WARNER]),
 ]
 # (question id, top answer must be one of these): priors must put the household names first
 TOP_ANSWER: list[tuple[str, list[str]]] = [
-    ("qb-started-for:dal", [DAK, ROMO, AIKMAN]),
-    ("qb-started-for:ne", [BRADY]),
-    ("first-overall-picks", [PEYTON, CAM, ELI, BURROW, AIKMAN, "33106"]),
+    ("team-roster:dal:since2000", [DAK, ROMO]),
+    ("team-roster:ne:since2000", [BRADY]),
+    ("team-roster:gb:since2000", [RODGERS, FAVRE]),
 ]
 # (question id, SQL returning the exact answer set) for families whose definition is one query
 EXACT: list[tuple[str, str]] = [
-    ("first-overall-picks", "SELECT pid FROM draft WHERE pick = 1 AND pid IS NOT NULL"),
-    ("team-top10-picks:chi", "SELECT pid FROM draft WHERE pick <= 10 AND fr = 'CHI' AND pid IS NOT NULL"),
-    ("season-playoff-teams:2015", "SELECT home_fr FROM games WHERE season = 2015 AND game_type <> 'REG' "
-                                  "UNION SELECT away_fr FROM games WHERE season = 2015 AND game_type <> 'REG'"),
-    ("season-feat:pass-td:40", "SELECT pid FROM stats_season WHERE pid IS NOT NULL AND passing_tds >= 40 "
-                               f"AND season >= {FIRST_COMPLETE_STATS_SEASON}"),
-    ("draft-teams:pick1:since2000", "SELECT DISTINCT fr FROM draft WHERE pick = 1 AND season >= 2000"),
+    ("first-round-all:since1980", "SELECT DISTINCT pid FROM draft WHERE round = 1 AND season >= 1980 "
+                                  "AND pid IS NOT NULL"),
+    ("league-feats:int:since2001", "SELECT pid FROM stats_season WHERE pid IS NOT NULL AND def_interceptions > 0 "
+                                   f"AND season >= {FIRST_COMPLETE_STATS_SEASON} UNION "
+                                   "SELECT pid FROM stats_post WHERE pid IS NOT NULL AND def_interceptions > 0 "
+                                   f"AND season >= {FIRST_COMPLETE_STATS_SEASON}"),
 ]
 UNIVERSE_ROWS: list[tuple[str, str, list[Any]]] = [
     ("player", BRADY, ["Tom Brady", "QB", 2000, 2022]),

@@ -66,6 +66,18 @@ export function PlayCard({
           <span className="rounded-full border border-turf-bright/30 bg-turf/25 px-2.5 py-1 text-turf-bright">
             {CATEGORY_LABEL[play.category]}
           </span>
+          {play.hailMary ? (
+            <span
+              className="rounded-full border px-2.5 py-1"
+              style={{
+                color: "var(--color-tier-hail-mary)",
+                borderColor: "color-mix(in srgb, var(--color-tier-hail-mary) 40%, transparent)",
+              }}
+              title="One secret answer to this question is a Hail Mary: name it and the play goes for a touchdown."
+            >
+              Hail Mary in play
+            </span>
+          ) : null}
           <span className="flex items-center gap-0.5" aria-label={`Difficulty ${play.difficulty} of 5`} role="img">
             {[1, 2, 3, 4, 5].map((d) => (
               <span key={d} className={`h-1.5 w-3 rounded-full ${d <= play.difficulty ? "bg-amber" : "bg-white/15"}`} />
@@ -87,6 +99,11 @@ export function PlayCard({
         {play.prompt}
       </h2>
       {play.note ? <p className="mt-1.5 text-sm text-muted">{play.note}</p> : null}
+      {play.hailMary ? (
+        <p className="mt-1.5 text-sm" style={{ color: "var(--color-tier-hail-mary)" }}>
+          One of the answers is a secret Hail Mary: name it and the play goes for a touchdown.
+        </p>
+      ) : null}
 
       <div className="mt-5">
         {submitted ? (

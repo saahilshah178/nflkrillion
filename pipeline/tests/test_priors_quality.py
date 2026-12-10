@@ -96,14 +96,18 @@ def _draft(ids, prompt="Name a player.", qid="t:1", et="player"):
 
 
 def test_hard_limits():
-    u = _uni([str(i) for i in range(2000)])
-    assert check_draft(_draft([str(i) for i in range(10)]), u) is None
+    u = _uni([str(i) for i in range(5000)])
+    ok = [str(i) for i in range(ql.MIN_ANSWERS)]
+    assert check_draft(_draft(ok), u) is None
+    assert check_draft(_draft([str(i) for i in range(ql.MAX_ANSWERS)]), u) is None
+    # "Name a team that has won the Super Bowl in the 2020s" has five answers: too few to go deep
+    assert "answers" in check_draft(_draft(ok[:-1]), u)
     assert "answers" in check_draft(_draft(["1", "2", "3", "4"]), u)
-    assert "answers" in check_draft(_draft([str(i) for i in range(1501)]), u)
-    assert "duplicate" in check_draft(_draft(["1", "1", "2", "3", "4", "5"]), u)
-    assert "unknown" in check_draft(_draft(["1", "2", "3", "4", "nope"]), u)
-    assert "prompt" in check_draft(_draft([str(i) for i in range(10)], prompt="  "), u)
-    assert "universe" in check_draft(_draft([str(i) for i in range(10)], et="coach"), u)
+    assert "answers" in check_draft(_draft([str(i) for i in range(ql.MAX_ANSWERS + 1)]), u)
+    assert "duplicate" in check_draft(_draft(ok + ["1"]), u)
+    assert "unknown" in check_draft(_draft(ok + ["nope"]), u)
+    assert "prompt" in check_draft(_draft(ok, prompt="  "), u)
+    assert "universe" in check_draft(_draft(ok, et="coach"), u)
 
 
 def test_build_question_sorted_and_deterministic():
@@ -120,7 +124,9 @@ def test_build_question_sorted_and_deterministic():
     assert [a[1] for a in ans] == sorted((a[1] for a in ans), reverse=True)
     tied = [a[0] for a in ans if a[1] == ans[-1][1]]
     assert tied == sorted(tied)  # ties broken by id
-    assert list(b1.q) == ["id", "prompt", "note", "family", "category", "entityType", "difficulty", "quality", "answers"]
+    assert list(b1.q) == ["id", "prompt", "note", "family", "category", "entityType", "difficulty", "quality", "answers",
+                          "hailMary"]
+    assert b1.q["hailMary"] is None  # 30 answers: far too few for a Hail Mary
 
 
 def test_shard_plan_stable():
@@ -335,8 +341,8 @@ def test_anchor_thresholds_match_fame_scale():
 
 
 def test_unknown_anchor_rejected():
-    u = _uni([str(i) for i in range(10)])
-    d = _draft([str(i) for i in range(10)])
+    u = _uni([str(i) for i in range(ql.MIN_ANSWERS)])
+    d = _draft([str(i) for i in range(ql.MIN_ANSWERS)])
     d.anchor = "nobody"
     assert "anchor" in check_draft(d, u)
     d.anchor = "3"
@@ -350,3 +356,28 @@ def test_small_famous_lists_top_share():
     assert ql.quality(85, big)[0] == 85 + 3 - 5
     assert ql.quality(85, ql.Shape(n=9, famous=6.0, deep=6, top_share=0.48))[0] == 85 - 12 - 5
     assert ql.quality(85, ql.Shape(n=9, famous=6.0, deep=6, top_share=0.6))[0] == 85 - 12 - 12
+
+
+def test_hail_mary_only_for_big_lists():
+    ids = [f"p{i}" for i in range(ql.HAIL_MARY_MIN_ANSWERS - 1)]
+    shares = [1 / len(ids)] * len(ids)
+    assert ql.hail_mary("q", ids, shares) is None
+
+
+def test_hail_mary_is_a_long_shot_and_deterministic():
+    n = 2000
+    ids = [f"p{i:04d}" for i in range(n)]
+    raw = [1 / (i + 1) for i in range(n)]  # a few big names, a long tail
+    total = sum(raw)
+    shares = [x / total for x in raw]
+    hm = ql.hail_mary("big:q", ids, shares)
+    r = dict(zip(ids, ql.rarities(shares)))[hm]
+    lo, hi = ql.HAIL_MARY_BAND
+    assert lo <= r < hi
+    assert ql.hail_mary("big:q", ids, shares) == hm
+    # different questions draw independently
+    assert len({ql.hail_mary(f"big:{k}", ids, shares) for k in range(20)}) > 10
+
+
+def test_rarities_share_ties():
+    assert ql.rarities([0.5, 0.25, 0.25]) == [0.0, 0.5, 0.5]

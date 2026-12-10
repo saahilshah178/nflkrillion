@@ -27,7 +27,7 @@ export function beatPct(stats: DayStats, totalYards: number): number | null {
   return Math.min(1, below / (stats.players - 1));
 }
 
-/** 21 buckets of 5 yards: [0-4, 5-9, ..., 95-99, 100]. */
+/** 21 buckets of 5 yards: [0-4, 5-9, ..., 95-99, 100 or more]. */
 export function histogram(stats: DayStats): number[] {
   const out = new Array<number>(HISTOGRAM_BUCKETS).fill(0);
   stats.byYards.forEach((n, y) => {

@@ -14,8 +14,6 @@ export const GAME_TIME_ZONE = "America/New_York";
 /** Five plays, up to twenty yards each. */
 export const PLAYS_PER_DRIVE = 5;
 export const MAX_YARDS_PER_PLAY = 20;
-/** The most yards five plays can gain. A drive needs TOUCHDOWN_YARDS of them to score. */
-export const MAX_DRIVE_YARDS = PLAYS_PER_DRIVE * MAX_YARDS_PER_PLAY;
 /** The drive starts on your own 20-yard line, like a drive after a touchback. */
 export const DRIVE_START_YARD = 20;
 /**
@@ -23,6 +21,19 @@ export const DRIVE_START_YARD = 20;
  * the five plays (an average of 16 a play), not five perfect answers.
  */
 export const TOUCHDOWN_YARDS = 100 - DRIVE_START_YARD;
+
+/**
+ * Hail Mary: a question with HAIL_MARY_MIN_ANSWERS or more accepted answers hides one secret
+ * answer (chosen by the pipeline, at most one per question). Naming it is a touchdown pass: the
+ * play gains HAIL_MARY_YARDS, the whole field from the drive's own 20, instead of 1-20.
+ */
+export const HAIL_MARY_MIN_ANSWERS = 1000;
+export const HAIL_MARY_YARDS = TOUCHDOWN_YARDS;
+/**
+ * The most yards five plays can gain: five Hail Marys. Without one a drive gains at most
+ * PLAYS_PER_DRIVE * MAX_YARDS_PER_PLAY (100). Day statistics keep totals up to this.
+ */
+export const MAX_DRIVE_YARDS = PLAYS_PER_DRIVE * HAIL_MARY_YARDS;
 
 /** Play clock per question, in seconds. */
 export const PLAY_CLOCK_SECONDS = 40;
@@ -63,13 +74,21 @@ export const TIERS: TierInfo[] = [
   { key: "chunk", label: "Chunk Play", minYards: 12, maxYards: 15, blurb: "Most players never went there.", emoji: "🟩" },
   { key: "deep-shot", label: "Deep Shot", minYards: 16, maxYards: 19, blurb: "A genuinely rare pull.", emoji: "🟦" },
   { key: "bomb", label: "Bomb", minYards: 20, maxYards: 20, blurb: "Almost nobody goes this deep.", emoji: "🟪" },
+  {
+    key: "hail-mary",
+    label: "Hail Mary",
+    minYards: HAIL_MARY_YARDS,
+    maxYards: HAIL_MARY_YARDS,
+    blurb: "You found the secret answer. Touchdown.",
+    emoji: "🏈",
+  },
 ];
 
 export function tierForYards(yards: number): TierInfo {
   for (const tier of TIERS) {
     if (yards >= tier.minYards && yards <= tier.maxYards) return tier;
   }
-  return yards > MAX_YARDS_PER_PLAY ? TIERS[TIERS.length - 1] : TIERS[0];
+  return yards > MAX_YARDS_PER_PLAY ? tierInfo(yards >= HAIL_MARY_YARDS ? "hail-mary" : "bomb") : TIERS[0];
 }
 
 export function tierInfo(key: TierKey): TierInfo {

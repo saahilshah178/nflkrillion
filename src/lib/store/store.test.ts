@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { redisServerAvailable, startRedisShim, type RedisShim } from "../../../tests/helpers/redis-shim";
+import { MAX_DRIVE_YARDS } from "../game";
 import type { AnswerResult } from "../types";
 import { FallbackStore } from "./index";
 import { PENDING_STALE_MS } from "./keys";
@@ -131,8 +132,19 @@ function contract(name: string, make: (clock: { now: number }) => Promise<GameSt
       expect(stats.players).toBe(2);
       expect(stats.totalYards).toBe(58);
       expect(stats.byYards[5]).toBe(1);
-      expect(stats.byYards).toHaveLength(101);
-      expect(await store.getDayStats("2026-11-22")).toEqual({ players: 0, totalYards: 0, byYards: new Array(101).fill(0) });
+      expect(stats.byYards).toHaveLength(MAX_DRIVE_YARDS + 1);
+      expect(await store.getDayStats("2026-11-22")).toEqual({
+        players: 0,
+        totalYards: 0,
+        byYards: new Array(MAX_DRIVE_YARDS + 1).fill(0),
+      });
+    });
+
+    it("keeps a drive past 100 yards exactly (a Hail Mary is worth 80)", async () => {
+      const done = await playDrive(store, P1, [80, 20, 20, 12, 1]);
+      expect(done.stats!.totalYards).toBe(133);
+      expect(done.stats!.byYards[133]).toBe(1);
+      expect((await store.getDailyProgress(DATE, P1)).finishedYards).toBe(133);
     });
 
     it("reports progress for resume", async () => {

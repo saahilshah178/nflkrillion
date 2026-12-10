@@ -12,7 +12,7 @@
  *
  * No I/O here: entity names and fame are passed in by the caller.
  */
-import { PRIOR_STRENGTH, tierForYards, yardsForRarity } from "./game";
+import { HAIL_MARY_YARDS, PRIOR_STRENGTH, tierForYards, yardsForRarity } from "./game";
 import type { AnswerResult, BankAnswer, BankQuestion, EntityId, RevealAnswer } from "./types";
 
 const PPM = 1_000_000;
@@ -161,7 +161,7 @@ export function buildReveal(standing: Standing, lookup: EntityLookup): AnswerRes
 }
 
 export interface GradeInput {
-  question: Pick<BankQuestion, "id" | "answers">;
+  question: Pick<BankQuestion, "id" | "answers" | "hailMary">;
   /** Counts before this player's answer is added. */
   counts: AnswerCounts;
   entityId: EntityId | null;
@@ -176,7 +176,15 @@ export function isAccepted(question: Pick<BankQuestion, "answers">, entityId: En
   return question.answers.some(([id]) => id === entityId);
 }
 
-/** Grade one play against the counts so far. Pure. */
+/** Whether an entity is the question's Hail Mary (it must also be an accepted answer). */
+export function isHailMary(question: Pick<BankQuestion, "answers" | "hailMary">, entityId: EntityId | null): boolean {
+  return entityId !== null && !!question.hailMary && question.hailMary === entityId && isAccepted(question, entityId);
+}
+
+/**
+ * Grade one play against the counts so far. Pure. The Hail Mary gains HAIL_MARY_YARDS whatever
+ * its rarity; it is counted like any other answer, and the reveal does not say which answer it is.
+ */
 export function gradeAnswer(input: GradeInput): AnswerResult {
   const { question, counts, entityId, lookup } = input;
   const standing = computeStanding(question.answers, counts);
@@ -200,6 +208,19 @@ export function gradeAnswer(input: GradeInput): AnswerResult {
       answer: { id: entityId, name, detail: "" },
       share: 0,
       rarity: 0,
+    };
+  }
+  if (isHailMary(question, entityId)) {
+    return {
+      ...base,
+      valid: true,
+      outcome: "answered",
+      yards: HAIL_MARY_YARDS,
+      tier: "hail-mary",
+      answer: { id: entityId, name, detail: entry.detail },
+      share: entry.share,
+      rarity: entry.rarity,
+      hailMary: true,
     };
   }
   return {

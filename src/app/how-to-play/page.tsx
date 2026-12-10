@@ -4,6 +4,8 @@ import { ButtonLink, Card } from "@/components/ui";
 import {
   DRIVE_RESULTS,
   DRIVE_START_YARD,
+  HAIL_MARY_MIN_ANSWERS,
+  HAIL_MARY_YARDS,
   MAX_YARDS_PER_PLAY,
   PLAY_CLOCK_SECONDS,
   PLAYS_PER_DRIVE,
@@ -28,25 +30,29 @@ export default function HowToPlayPage() {
       <Card>
         <ol className="space-y-3 leading-relaxed">
           <Rule n={1}>
-            Each play is an open prompt like “Name a player who caught a touchdown pass from Tom Brady.” Four of
-            the five ask for a player; the other asks for a team, a head coach, a college or a Super Bowl. Type your
-            answer and press Enter.
+            Each play is an open prompt like “Name a player who caught a touchdown pass from Tom Brady.” Every prompt
+            has at least 50 right answers, and some have thousands. Most ask for a player; now and then one asks for
+            a head coach or a college. Type your answer and press Enter.
           </Rule>
           <Rule n={2}>
             Any correct answer gains yards. <strong>The rarer your answer among everyone who played, the more yards</strong>:
             from 1 for the answer everybody gives up to {MAX_YARDS_PER_PLAY} for a deep cut.
           </Rule>
           <Rule n={3}>
-            Nothing is suggested while you type, and you only find out whether an answer fits when you press Enter. If
-            it doesn’t fit, the box shakes and you can try another while the clock runs. A small misspelling is
-            corrected for you: press Enter again to lock it in. For a Super Bowl, type its number (51 or LI) or the
-            year it was played.
+            A prompt with {HAIL_MARY_MIN_ANSWERS.toLocaleString("en-US")} or more answers says{" "}
+            <strong>Hail Mary in play</strong>: one of its answers, and only one, is a secret Hail Mary. Name it and
+            the play gains {HAIL_MARY_YARDS} yards, a touchdown from your own {DRIVE_START_YARD}.
           </Rule>
           <Rule n={4}>
+            Nothing is suggested while you type, and you only find out whether an answer fits when you press Enter. If
+            it doesn’t fit, the box shakes and you can try another while the clock runs. A small misspelling is
+            corrected for you: press Enter again to lock it in.
+          </Rule>
+          <Rule n={5}>
             An expired {PLAY_CLOCK_SECONDS}-second play clock (delay of game) or taking a knee gains 0. The clock starts
             when the play appears and keeps running if you leave or reload.
           </Rule>
-          <Rule n={5}>
+          <Rule n={6}>
             Your drive starts on your own {DRIVE_START_YARD}-yard line with {TOUCHDOWN_YARDS} yards to go. Gain{" "}
             {TOUCHDOWN_YARDS} or more over your {PLAYS_PER_DRIVE} plays and it’s a touchdown: that’s an average of{" "}
             {TOUCHDOWN_YARDS / PLAYS_PER_DRIVE} a play, not five perfect answers. A new game starts every midnight

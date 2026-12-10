@@ -1,135 +1,142 @@
 {
  "2026-11-21": [
   "curated:ap-mvp",
-  "qb-started-for:cle",
+  "td-feats:pass-rec-rush",
   "td-from-qb:19596",
-  "played-both:dal:phi",
-  "long-field-goals:60"
+  "top-picks:top5:1980s",
+  "coach-playoffs:coached"
  ],
  "2026-11-22": [
-  "team-td-pass:sf",
+  "division-roster:afc-east:since2000",
   "top-picks:top10:1990s",
   "sacked-qb:23662",
-  "td-to-receiver:22127",
+  "college-producers:hof:since1980",
   "sb-roster:2015:den"
  ],
  "2026-11-23": [
   "qb-playoffs:started",
-  "college-producers:top3:since2000",
-  "journeyman:qb:7",
-  "first-round-year:2021",
-  "game-feat:sacks:4"
+  "season-feat:wr-rec-td:8",
+  "undrafted:qb-start",
+  "name-game:president:2026",
+  "college-producers:top10:since2010"
  ],
  "2026-11-24": [
-  "big-game-opponents:rec-yds:125:31235",
-  "sb-opponents:faced:ne",
+  "team-roster:cle:since2000",
+  "college-players:alabama",
   "late-round-stars:probowl:r7plus",
-  "career-since-2001:rush-yds:10000",
-  "coach-of:dal"
+  "first-round-team:det:since1980",
+  "coach-career:franchises:2"
  ],
  "2026-11-25": [
-  "season-feat:rec-td:14",
-  "player-teams:31236",
-  "first-round-team:ten:since1980",
-  "qb-playoff-opponents:beat:11022",
-  "rookie-season:sacks:10"
+  "league-feats:sack:since2001",
+  "first-round-all:2000s",
+  "intercepted-qb:33106",
+  "notable-team-roster:2007:ne",
+  "college-producers:r1-qb:since1980"
  ],
  "2026-11-26": [
-  "big-game-opponents:rec-yds:150:30564",
-  "qb-beat-qb-playoffs:beat:23459",
-  "sb-coaches:never-won",
+  "many-teams:qb:3",
+  "age-feat:td-36",
+  "current-players:undrafted:2026",
   "intercepted-qb:23682",
-  "team-had:pass-yds:5000"
+  "college-producers:probowl-qb:since1980"
  ],
  "2026-11-27": [
-  "team-playoff-opponents:beat:kc",
-  "draft-teams:wr-top10:since2010",
-  "team-leader:rec-yds:ne",
-  "team-position:mia:qb:since2000",
-  "coach-career:franchises:3"
+  "game-feat:rec-yds:200",
+  "first-round-college:alabama:since2000",
+  "combine-feats:broad:132",
+  "played-both:phi:was",
+  "coach-playoffs:won"
  ],
  "2026-11-28": [
-  "league-leader:rec-td",
-  "first-overall-picks",
-  "sb-teams:played:2020s",
-  "team-had:pass-td:40",
-  "td-from-qb:26898"
+  "td-from-qb:26498",
+  "curated:ap-droy",
+  "td-feats:punt-ret",
+  "scored-for-teams:td-catch-4",
+  "top-picks:top5:1990s"
  ],
  "2026-11-29": [
   "big-game-tds:sb:scored",
-  "td-to-receiver:27685",
+  "sacked-by:22740",
   "first-round-college:usc:since1980",
-  "draft-teams:no-qb-r1:since2018",
-  "big-game-opponents:pass-yds:350:29567"
+  "sb-roster:2019:sf",
+  "journeyman:qb:5"
  ],
  "2026-11-30": [
-  "qb-started-for:was",
+  "division-roster:nfc-east:since2000",
   "sacked-by:31388",
-  "sb-games:total-60",
-  "team-results:no-sb",
-  "coach-playoffs:lost-sb"
+  "name-game:first-m:2026",
+  "season-feat:def-int:6",
+  "first-round-team:nyj:since1980"
  ],
  "2026-12-01": [
-  "curated:career-10000-rush-yds",
+  "team-roster:den:since2000",
   "td-feats:kick-ret",
-  "team-playoff-opponents:beat:ten",
-  "player-teams:31588",
-  "team-top10-picks:det"
+  "college-players:florida-state",
+  "late-round-stars:probowl:r5",
+  "team-position:cle:qb:since2000"
  ],
  "2026-12-02": [
-  "season-feat:rec-yds:1600",
-  "rookie-season:rec:80",
-  "sb-opponents:faced:pit",
+  "league-feats:rush-td:since2001",
+  "first-round-all:2010s",
+  "non-qb-td-pass",
   "college-players:miami-fl",
-  "draft-teams:k-p:since2010"
+  "many-teams:rb:4"
  ],
  "2026-12-03": [
-  "team-runs:playoff-drought:8",
+  "current-players:seasons-10:2026",
   "first-round-team:nyg:since1980",
   "intercepted-qb:33106",
-  "big-game-opponents:rec-yds:125:6101",
-  "coach-of:sf"
+  "played-both:buf:hou",
+  "combine-feats:forty:4.35"
  ],
  "2026-12-04": [
-  "team-td-pass:was",
-  "first-round-position:qb:2020s",
-  "sb-teams:won:1970s",
-  "late-round-stars:probowl:wr:r5plus",
-  "player-teams:29542"
+  "game-feat:pass-td:5",
+  "qb-playoffs:started-ccg",
+  "first-round-position:qb:since1980",
+  "td-from-qb:27973",
+  "name-game:initials:2026"
  ],
  "2026-12-05": [
-  "qb-playoff-opponents:beat:22924",
-  "career-since-2001:sacks:100",
-  "team-leader:rush-yds:phi",
-  "draft-teams:qb-top5:since2000",
-  "college-producers:r1-qb:since2000"
+  "curated:ap-oroy",
+  "top-picks:top10:2000s",
+  "one-team-career:10",
+  "late-round-stars:probowl:rb:r3plus",
+  "td-from-qb:22803"
  ],
  "2026-12-06": [
-  "sb-coaches:lost",
+  "scored-for-teams:td-pass-3",
   "first-round-college:alabama:since1980",
   "played-both:bal:cle",
-  "team-had:rush-yds:1700",
-  "big-game-opponents:pass-td:4:27939"
+  "sacked-qb:20608",
+  "combine-feats:forty:rb:4.40"
  ],
  "2026-12-07": [
-  "team-results:wins-max-2",
+  "season-feat:sacks:12",
   "sacked-by:22161",
-  "qb-started-for:ten",
-  "coach-career:reg-wins:100",
-  "team-had:rec-yds:1600"
+  "journeyman:all:7",
+  "first-round-team:sf:since1980",
+  "name-game:color"
  ],
  "2026-12-08": [
-  "curated:career-100-rec-tds",
-  "team-position:was:qb:since2000",
-  "team-playoff-opponents:beat:sea",
-  "sb-games:site:new-orleans",
-  "big-game-opponents:rec-yds:150:31588"
+  "team-roster:was:since2000",
+  "qb-thanksgiving:started",
+  "sb-roster:2020:kc",
+  "td-feats:pick-six:3",
+  "td-from-qb:29263"
  ],
  "2026-12-09": [
   "td-from-qb:26498",
   "big-game-tds:con:scored",
   "college-producers:top10:since2010",
-  "draft-teams:top3:since2015",
-  "team-results:lost-sb"
+  "many-teams:wr:4",
+  "first-round-college:miami-fl:since1980"
+ ],
+ "2026-12-10": [
+  "league-feats:rec-td:since2001",
+  "season-feat:rec-td:10",
+  "college-players:georgia",
+  "sacked-qb:10346",
+  "sb-roster:2018:la"
  ]
 }

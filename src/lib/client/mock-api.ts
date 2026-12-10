@@ -23,6 +23,7 @@ import {
   gameNumberFor,
   PLAY_CLOCK_SECONDS,
   PLAYS_PER_DRIVE,
+  HAIL_MARY_YARDS,
   PRIOR_STRENGTH,
   tierForYards,
   yardsForRarity,
@@ -121,6 +122,7 @@ const toPrompt = (q: BankQuestion): PlayPrompt => ({
     q.id,
     q.answers.map(([id]) => id),
   ),
+  hailMary: Boolean(q.hailMary),
 });
 
 function dailyQuestions(date: string): BankQuestion[] {
@@ -224,7 +226,8 @@ async function grade(q: BankQuestion, req: AnswerRequest, store: MockStore): Pro
     .map((x) => reveal(x.a))
     .sort((x, y) => x.share - y.share);
   const outcome = req.entityId ? "answered" : (req.outcome ?? "pass");
-  const yards = chosen ? yardsForRarity(rarity.get(chosen.id) ?? 0) : 0;
+  const hailMary = Boolean(chosen && q.hailMary === chosen.id);
+  const yards = hailMary ? HAIL_MARY_YARDS : chosen ? yardsForRarity(rarity.get(chosen.id) ?? 0) : 0;
   const result: AnswerResult = {
     questionId: q.id,
     valid: Boolean(chosen),
@@ -238,6 +241,7 @@ async function grade(q: BankQuestion, req: AnswerRequest, store: MockStore): Pro
     rarity: chosen ? (rarity.get(chosen.id) ?? 0) : 0,
     sampleSize: n,
     reveal: { totalAnswers: q.answers.length, top: list.slice(0, 5).map(reveal), deepCuts },
+    ...(hailMary ? { hailMary: true } : {}),
   };
   if (chosen) counts[chosen.id] = (counts[chosen.id] ?? 0) + 1;
   return result;

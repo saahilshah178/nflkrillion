@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from nflq import build as nb
-from nflq import core, fame_table as fame, universe
+from nflq import core, fame_table as fame, quality as ql, universe
 from nflq.core import Answer, QuestionDraft
 from nflq.validate import validate
 
@@ -52,6 +52,9 @@ def env(tmp_path, monkeypatch, ctx):
     ]))
     monkeypatch.setattr(fame, "FAME_DIR", fame_dir)
     monkeypatch.setattr(universe, "LEGENDS_PATH", legends)
+    # These families exercise the build with short lists (a coach list of 7, 32 teams); the real
+    # floor of 50 answers is tested in test_answer_floor_and_hail_mary.
+    monkeypatch.setattr(ql, "MIN_ANSWERS", 5)
     _stub_modules(monkeypatch)
 
     @core.family("test-legend-coaches")
@@ -192,6 +195,46 @@ def test_duplicate_question_id_is_an_error(env, monkeypatch):
     finally:
         core.FAMILIES.pop("test-dup-a", None)
         core.FAMILIES.pop("test-dup-b", None)
+
+
+def test_answer_floor_and_hail_mary(env, monkeypatch):
+    """With the real floor a 49-answer list is dropped; a list of 1,000+ gets one Hail Mary, which
+    a rebuild keeps while it is still an answer."""
+    monkeypatch.setattr(ql, "MIN_ANSWERS", 50)
+
+    @core.family("test-floor")
+    def _floor(c):
+        picks = [r["pid"] for r in c.q("SELECT DISTINCT pid FROM draft WHERE round = 1 AND season >= 1980 "
+                                       "AND pid IS NOT NULL ORDER BY pid")]
+        assert len(picks) >= ql.HAIL_MARY_MIN_ANSWERS
+        yield QuestionDraft(id="test-floor:49", prompt="Name a first-round pick.", family="test-floor",
+                            category="draft", answers=[Answer(p) for p in picks[:49]])
+        yield QuestionDraft(id="test-floor:50", prompt="Name a first-round pick.", family="test-floor",
+                            category="draft", answers=[Answer(p) for p in picks[49:99]])
+        yield QuestionDraft(id="test-floor:all", prompt="Name a first-round pick.", family="test-floor",
+                            category="draft", answers=[Answer(p) for p in picks])
+
+    try:
+        out = env / "floor"
+        assert nb.build(out, only=["test-floor"]) == 0
+        man = json.loads((out / "bank" / "manifest.json").read_text())
+        assert [e["id"] for e in man["questions"]] == ["test-floor:50", "test-floor:all"]
+        shard = {q["id"]: q for n in range(man["shardCount"])
+                 for q in json.loads((out / "bank" / "shards" / f"{n}.json").read_text())["questions"]}
+        assert shard["test-floor:50"]["hailMary"] is None
+        hm = shard["test-floor:all"]["hailMary"]
+        assert hm in {a[0] for a in shard["test-floor:all"]["answers"]}
+        # a rebuild keeps the Hail Mary already in the bank, even if the draw would now differ
+        other = next(a[0] for a in shard["test-floor:all"]["answers"] if a[0] != hm)
+        p = out / "bank" / "shards" / f"{next(e['shard'] for e in man['questions'] if e['id'] == 'test-floor:all')}.json"
+        p.write_text(p.read_text().replace(f'"hailMary":"{hm}"', f'"hailMary":"{other}"'))
+        assert nb.build(out, only=["test-floor"]) == 0
+        again = {q["id"]: q for n in range(man["shardCount"])
+                 for q in json.loads((out / "bank" / "shards" / f"{n}.json").read_text())["questions"]}
+        assert again["test-floor:all"]["hailMary"] == other
+        assert validate(out, quiet=True, use_db=False) == 0
+    finally:
+        core.FAMILIES.pop("test-floor", None)
 
 
 def test_player_ids_follow_gsis_rule(ctx):

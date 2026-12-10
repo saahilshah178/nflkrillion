@@ -179,6 +179,7 @@ export function toPlayPrompt(q: BankQuestion): PlayPrompt {
     entityType: q.entityType,
     difficulty: q.difficulty,
     accept: acceptFilter(q),
+    hailMary: Boolean(q.hailMary),
   };
 }
 

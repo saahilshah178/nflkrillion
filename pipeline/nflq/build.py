@@ -107,6 +107,7 @@ def build_question(d: QuestionDraft, u: Universe, anchor_z: float | None = None)
         "difficulty": ql.difficulty(sh, d.entity_type),
         "quality": qual,
         "answers": answers,
+        "hailMary": ql.hail_mary(d.id, [a[0] for a in answers], shares),
     }
     return Built(q, reasons, sh.famous, sh.deep, sh.top_share, frozenset(ids), d.anchor)
 
@@ -168,6 +169,34 @@ def _previous_manifest(bank_dir: Path) -> dict[str, Any] | None:
         return json.loads((bank_dir / "manifest.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
+
+
+def _previous_hail_marys(bank_dir: Path) -> dict[str, str]:
+    """question id -> Hail Mary answer of the bank already in `bank_dir` (empty when there is none)."""
+    manifest = _previous_manifest(bank_dir)
+    out: dict[str, str] = {}
+    for n in range(int((manifest or {}).get("shardCount", 0))):
+        try:
+            shard = json.loads((bank_dir / "shards" / f"{n}.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        for q in shard.get("questions", []):
+            if isinstance(q.get("hailMary"), str):
+                out[q["id"]] = q["hailMary"]
+    return out
+
+
+def keep_hail_marys(questions: list[dict[str, Any]], previous: dict[str, str]) -> int:
+    """A question keeps the Hail Mary it had in the previous build while that is still one of its
+    answers, so a rebuild never moves it under players' feet. Returns how many were kept."""
+    kept = 0
+    for q in questions:
+        old = previous.get(q["id"])
+        if q["hailMary"] is not None and old is not None and old != q["hailMary"] \
+                and any(a[0] == old for a in q["answers"]):
+            q["hailMary"] = old
+            kept += 1
+    return kept
 
 
 def _previous_prompts(bank_dir: Path, manifest: dict[str, Any] | None) -> dict[str, str]:
@@ -341,8 +370,14 @@ def build(out: Path = DATA, only: list[str] | None = None, skip_broken: bool = F
         keep.append(g[0])
         dropped.extend((b.q["id"], f"same answers as {g[0].q['id']}") for b in g[1:])
 
+    short = [qid for qid, why in rejected if why.endswith(f"(< {ql.MIN_ANSWERS})")]
+    by_family = Counter(qid.split(":", 1)[0] for qid in short)
+    if short:
+        log(f"rejected {len(short)} drafts with fewer than {ql.MIN_ANSWERS} answers: "
+            + ", ".join(f"{f} {c}" for f, c in sorted(by_family.items())))
     for qid, why in sorted(rejected):
-        log(f"rejected {qid}: {why}")
+        if verbose or not why.endswith(f"(< {ql.MIN_ANSWERS})"):
+            log(f"rejected {qid}: {why}")
     for qid, why in sorted(dropped):
         log(f"dropped {qid}: {why}")
     if verbose:
@@ -356,6 +391,9 @@ def build(out: Path = DATA, only: list[str] | None = None, skip_broken: bool = F
         log(f"build failed with {len(errors)} error(s); nothing written")
         return 1
     questions = [b.q for b in sorted(keep, key=lambda b: b.q["id"])]
+    kept = keep_hail_marys(questions, _previous_hail_marys(out / "bank"))
+    if kept:
+        log(f"kept {kept} Hail Mary answer(s) from the previous build")
     if not questions:
         log("no questions survived; nothing written")
         return 1

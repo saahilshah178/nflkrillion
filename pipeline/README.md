@@ -65,14 +65,19 @@ two drafts share a question id, or when validation fails. Nothing is written on 
    set so the difficulty rating reads sensibly). Super Bowl coaches from before 1999 take a hand-set `z` from
    `pipeline/curated/legend_coaches.json`.
 4. **Families** (`nflq/families/*.py`) yield `QuestionDraft`s. See "Adding a family".
-5. **Hard checks** drop a draft with a logged reason: empty prompt, < 5 or > 1,500 answers,
+5. **Hard checks** drop a draft with a logged reason: empty prompt, < 50 or > 4,000 answers
+   (`quality.MIN_ANSWERS`, `MAX_ANSWERS`; drafts under 50 are summed up per family in the log,
+   listed one by one with `-v`),
    duplicate answer ids, ids missing from the universe of its entity type, an `anchor` that is not
    a player in the universe. Duplicate question
    ids across drafts are a build error. Drafts with identical answer sets (same entity type)
    keep only the higher-quality one (ties: smaller id). Among teams and Super Bowls two
    unrelated questions can share an answer set by chance (two quarterbacks who beat the same six
    teams), so there only drafts of the same family about the same anchor are merged.
-6. **Priors, difficulty, quality** (below), then **output**: answers sorted by prior descending
+6. **Priors, difficulty, quality** (below), the **Hail Mary** of a question with 1,000+ answers
+   (`quality.hail_mary`: one answer, drawn by a hash of the question id from those with prior
+   rarity 0.70-0.95, and kept from the previous build in the output folder while it is still an
+   answer), then **output**: answers sorted by prior descending
    (ties by id); shards are contiguous chunks of the sorted question ids, at most 140 per shard;
    compact JSON. `version` is a hash of the content and is shared by the bank and universe files;
    `generatedAt` is kept from the previous manifest when the version is unchanged, so an
@@ -232,7 +237,8 @@ among the answers: a fan who does not know him cannot tell which of them he sack
 
 ```
 quality = base_quality
-  answers:        5-7 -20 | 8-11 -12 | 12-19 -8 | 20-29 -3 | 30-39 0 | 40-1500 +3
+  answers:        5-7 -20 | 8-11 -12 | 12-19 -8 | 20-29 -3 | 30-39 0 | 40+ +3
+                  (only 50+ reach the bank, so in practice every question gets the +3)
                   (long lists are the point: many ways to be right, and room to go deep)
   famous F:       < 1 -15 | < 2 -8 | < 3 -3                  (casual players locked out)
   deep cuts D:    < 2 -15 | < 4 -7 | < 6 -3                  (nowhere to go long)
@@ -299,6 +305,16 @@ def gen(ctx: Ctx):
 * `base_quality` is how good the question is for the daily game before shape adjustments;
   check the result with `python -m nflq.build -v --only <family> --out /tmp/x`.
 * Add a ground-truth spot check to `validate.py` (`MEMBERSHIP`, `EXACT`, `TOP_ANSWER`).
+
+`families/big_pools.py` holds the widest questions: `league-feats` (scored a touchdown, caught a
+touchdown pass, ran for a touchdown, recorded a sack, intercepted a pass since 2001: 1,000-3,600
+answers), `division-roster` (played for a team in a division since 2000: ~2,700-3,000),
+`team-roster` (played for a franchise since 2000: 600-950) and `first-round-all` (first-round
+picks since 1980: ~1,400, and by decade).
+
+Questions need at least 50 answers, so the team, Super Bowl and most coach families
+(`team_answers.py`, `sb_history.py`, `coach_questions.py`) and many per-team player families
+still run but have every draft dropped by the hard checks.
 
 The families in `families/build_examples.py` (`team-qb-starters`, `team-top10-picks`,
 `season-playoff-teams`) and `families/draft_top.py` exist to exercise the build.

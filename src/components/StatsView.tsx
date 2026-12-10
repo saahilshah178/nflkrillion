@@ -68,7 +68,10 @@ export function StatsView() {
           <p className="text-xs text-dim">{stats.totalPlays} plays</p>
         </div>
         <ul className="mt-3 space-y-2">
-          {[...stats.tiers].reverse().map((t) => (
+          {[...stats.tiers]
+            .reverse()
+            .filter((t) => t.key !== "hail-mary" || t.count > 0)
+            .map((t) => (
             <li key={t.key} className="grid grid-cols-[8.5rem_1fr_2rem] items-center gap-3 text-sm">
               <span className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-[3px]" style={{ background: TIER_COLOR[t.key] }} aria-hidden="true" />

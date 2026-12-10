@@ -3,18 +3,23 @@
 A daily NFL trivia drive where the rarest correct answer gains the most yards.
 
 Every day everyone gets the same five open-ended prompts ("Name a player who caught a
-touchdown pass from Tom Brady", "Name a team that has never won a Super Bowl", "Name a head
-coach who has won more than one Super Bowl"). Any correct answer moves the ball, but the
+touchdown pass from Tom Brady", "Name a player who has played for an NFC East team since 2000",
+"Name a head coach who won a playoff game since the 1999 season"). Any correct answer moves the ball, but the
 fewer people who gave your answer, the more yards it is worth. Five plays, up to 20 yards
 each. The drive starts on your own 20: gain 80 yards in all (an average of 16 a play) and it
 is a touchdown. Practice mode serves random prompts from the whole bank.
 
-A prompt asks for one of five kinds of answer: a player, a team, a head coach, a college or a
-Super Bowl. "Name a player" is the heart of the game: four of the five daily plays ask for a
-player and one for another kind of answer. Player prompts go beyond plays on the field: stat
+Every prompt has at least 50 accepted answers. A question with a handful ("Name a team that has
+won the Super Bowl in the 2020s": five) leaves no room to go deep, so short lists are not asked at
+all. That rules out teams and Super Bowls as answers (there are only 32 and 60 of them) and most
+coach questions; the pipeline still knows those universes, but no question uses them. A prompt
+asks for a player, a head coach or a college. "Name a player" is the heart of the game: at least
+four of the five daily plays ask for a player. Player prompts go beyond plays on the field: stat
 milestones with hundreds of names ("ran for 1,000 yards in a season"), careers ("a current player
 who has played for three or more teams", "went undrafted"), and now and then a name game ("a
-current player whose first name starts with J"). Long answer lists are favoured: the more ways
+current player whose first name starts with J"), and big pools of 600 to 3,600 names ("scored a
+touchdown since 2001", "played for an AFC North team since 2000", "played for the Bears since
+2000", "drafted in the first round since 1980"). Long answer lists are favoured: the more ways
 there are to be right, the more room there is to go deep. No prompt
 asks for a season or a year: those questions were taken out of the bank and the pipeline no
 longer writes them.
@@ -60,6 +65,21 @@ in until enough people have played.
 Using rarity rank rather than raw share keeps questions comparable: a question with 300
 accepted answers does not hand out free points just because every share is small.
 
+### The Hail Mary
+
+A question with 1,000 or more accepted answers (`HAIL_MARY_MIN_ANSWERS`) has exactly one Hail
+Mary: a secret answer that gains `HAIL_MARY_YARDS` (80, a touchdown from the own 20) instead of
+1-20 (`src/lib/scoring.ts`, `gradeAnswer`). The prompt says "Hail Mary in play" but never which
+answer it is; the reveal does not mark it either, and the answer still counts toward everyone
+else's shares like any other. Smaller questions never have one.
+
+The pipeline chooses it (`pipeline/nflq/quality.py`, `hail_mary`): a hash of the question id picks
+one of the answers whose prior rarity is between 0.70 and 0.95, a long shot a fan could still
+think of ("caught a touchdown pass since 2001": Denzel Boston; "ran for a touchdown since 2001":
+Odell Beckham Jr.), never one of the household names and never one of the deepest cuts. A rebuild
+keeps a question's Hail Mary while it is still one of its answers. It lives in the shard
+(`BankQuestion.hailMary`), never in the manifest or anything sent before the play.
+
 ### How a drive ends
 
 The drive starts on your own 20-yard line and the yards of the five plays add up (100 at most).
@@ -75,7 +95,9 @@ The result is where the ball ends up (`src/lib/game.ts`, `DRIVE_RESULTS`):
 | 80 or more | end zone | Touchdown |
 
 A touchdown therefore takes 80 yards over five plays, an average of 16 a play, not five perfect
-20-yard answers. Yards past the goal line still count in the total that players are ranked by.
+20-yard answers. Yards past the goal line still count in the total that players are ranked by: a
+Hail Mary is worth 80 by itself, so a drive can total more than 100 (day statistics keep totals up
+to `MAX_DRIVE_YARDS`, five Hail Marys; the histogram's last bucket is "100 or more").
 
 ### The estimate (`prior`)
 
@@ -145,14 +167,16 @@ otherwise. Every key is prefixed `gl:v1:`, so the database can be shared with an
 
 The five questions for a date are computed from the bank alone (`src/lib/daily.ts`), so every
 server agrees: only questions rated 70+ for quality, an easy-to-hard ramp, five different
-families and family groups, a marquee opening play, four "name a player" plays and one
-play of another kind (a team, a Super Bowl, a coach or a college), a name game at most every
+families and family groups, a marquee opening play, at least four "name a player" plays and at most
+one play of another kind (a coach or a college: there are only a handful, so most days are five
+player plays), a name game at most every
 third day and never as the opener, and no question repeated within
 80 days. `data/bank/daily-overrides.json` pins specific days
 (`{ "YYYY-MM-DD": [five question ids] }`), and `npm run daily:freeze` writes the computed
-schedule into it so already-played days survive a bank rebuild. A pinned day must name five
-questions that are in the bank, so when a question is removed its spot in every pinned day
-needs another question; a player who had already answered that play keeps their result.
+schedule into it so already-played days survive a bank rebuild. When a pinned question is no
+longer in the bank, the scheduler picks that play again by the usual rules around the day's other
+pinned plays, which stay where they are; run `npm run daily:freeze` after the rebuild to write the
+repaired days. A player who had already answered a replaced play keeps their result.
 
 ## Deployment
 

@@ -123,6 +123,12 @@ export function PlayResult({
               {result.valid && result.answer.detail ? (
                 <p className="text-sm text-muted">{result.answer.detail}</p>
               ) : null}
+              {result.hailMary ? (
+                <p className="mt-2 text-sm font-semibold" style={{ color: "var(--color-tier-hail-mary)" }}>
+                  That was this question’s Hail Mary: the one secret answer out of{" "}
+                  {result.reveal.totalAnswers.toLocaleString("en-US")} that goes the distance.
+                </p>
+              ) : null}
               {result.valid ? (
                 <p className="mt-2 text-sm text-chalk">{rarityLine(result)}</p>
               ) : (

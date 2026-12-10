@@ -15,7 +15,7 @@ Difficulty - how easily an ordinary fan produces *some* correct answer:
         anchor z < 4.33 (fame < 55): >= 4    z < 4.64 (fame < 60): >= 3    z < 4.95 (fame < 65): >= 2
 
 Quality - base_quality from the family, then shape adjustments:
-    answers      5-7: -20   8-11: -12   12-19: -8   20-29: -3   30-39: 0   40-1500: +3
+    answers      5-7: -20   8-11: -12   12-19: -8   20-29: -3   30-39: 0   40+: +3
                  (lots of ways to be right is the point of the game: long lists are favoured)
     famous       F < 1: -15   F < 2: -8   F < 3: -3          (casual players locked out)
     deep cuts    D = answers with prior rarity >= 0.9, i.e. at least 90% of the prior mass
@@ -36,16 +36,28 @@ teams is a perfectly good question:
     the famous, concentration and anchor steps are unchanged.
 Super Bowl answers are one difficulty step harder: few fans know the games by number.
 
-Hard limits (the draft is dropped with a logged reason): empty prompt, fewer than 5 or more
-than 1,500 answers, duplicate answer ids, answer ids missing from the entity universe.
+Hard limits (the draft is dropped with a logged reason): empty prompt, fewer than MIN_ANSWERS (50)
+or more than MAX_ANSWERS (4,000) answers, duplicate answer ids, answer ids missing from the entity
+universe. A question with a handful of answers ("Name a team that has won the Super Bowl in the
+2020s": five) leaves no room to go deep, so short lists are not asked at all. That also rules out
+every team and Super Bowl question (32 teams, 60 games) and most coach questions.
+
+Hail Mary: a question with HAIL_MARY_MIN_ANSWERS (1,000) or more answers gets exactly one secret
+answer worth a touchdown (`hail_mary`). It is drawn by a hash of the question id from the answers
+whose prior rarity lies in HAIL_MARY_BAND: a long shot a fan could still think of, not one of the
+names everyone says and not one of the deepest cuts nobody would ever find. Once chosen it stays:
+a rebuild keeps the previous build's Hail Mary while it is still an answer (`nflq.build`).
 """
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from typing import Sequence
 
-MIN_ANSWERS = 5
-MAX_ANSWERS = 1500
+MIN_ANSWERS = 50
+MAX_ANSWERS = 4000
+HAIL_MARY_MIN_ANSWERS = 1000
+HAIL_MARY_BAND = (0.7, 0.95)  # prior rarity: share of the prior mass strictly more common
 DAILY_MIN_QUALITY = 70
 SMALL_LIST = 12  # top-share penalty starts later for lists this small
 LONG_LIST = 40  # player lists this long get a bonus: many ways to be right
@@ -173,3 +185,37 @@ def quality(base: int, sh: Shape, small: bool = False) -> tuple[int, list[str]]:
         why.append(f"capped {out}->{DAILY_MIN_QUALITY - 1}: anchor z {a:.2f}")
         out = DAILY_MIN_QUALITY - 1
     return out, why
+
+
+def rarities(shares: Sequence[float]) -> list[float]:
+    """Prior rarity of each answer (`shares` sorted descending): the share of the prior mass that is
+    strictly more common. Ties share one rarity."""
+    total = sum(shares) or 1.0
+    out = [0.0] * len(shares)
+    above = 0.0
+    i = 0
+    while i < len(shares):
+        j = i
+        while j < len(shares) and shares[j] == shares[i]:
+            j += 1
+        for k in range(i, j):
+            out[k] = above / total
+        above += sum(shares[i:j])
+        i = j
+    return out
+
+
+def hail_mary(qid: str, ids: Sequence[str], shares: Sequence[float]) -> str | None:
+    """The question's one Hail Mary answer (None below HAIL_MARY_MIN_ANSWERS answers).
+
+    `ids` and `shares` are in bank order (prior descending). Deterministic: the same question and
+    answers always give the same Hail Mary, whatever else is in the bank."""
+    if len(ids) < HAIL_MARY_MIN_ANSWERS:
+        return None
+    lo, hi = HAIL_MARY_BAND
+    pool = [i for i, r in zip(ids, rarities(shares)) if lo <= r < hi]
+    if not pool:
+        pool = list(ids)
+    pool.sort()
+    pick = int(hashlib.sha256(f"go-long:hail-mary:{qid}".encode()).hexdigest(), 16) % len(pool)
+    return pool[pick]

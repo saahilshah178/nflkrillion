@@ -100,6 +100,12 @@ export interface BankQuestion {
   quality: number;
   /** Sorted by prior, descending. */
   answers: BankAnswer[];
+  /**
+   * The question's one Hail Mary: a secret accepted answer worth HAIL_MARY_YARDS (a touchdown)
+   * instead of the usual 1-20. Only questions with HAIL_MARY_MIN_ANSWERS (1,000) or more answers
+   * have one; null (or absent, in hand-written fixtures) otherwise. Never sent to the browser.
+   */
+  hailMary?: EntityId | null;
 }
 
 /** data/bank/shards/<n>.json */
@@ -152,6 +158,8 @@ export interface PlayPrompt {
    * are possible but rare; POST /api/answer has the final say.
    */
   accept: string;
+  /** The question has a Hail Mary: one secret answer that scores a touchdown. Which one is not said. */
+  hailMary: boolean;
 }
 
 /** GET /api/daily[?date=YYYY-MM-DD][&playerId=...] */
@@ -203,7 +211,8 @@ export type TierKey =
   | "first-down" // 8-11
   | "chunk" // 12-15
   | "deep-shot" // 16-19
-  | "bomb"; // 20
+  | "bomb" // 20
+  | "hail-mary"; // the question's one secret answer: HAIL_MARY_YARDS
 
 export interface RevealAnswer {
   id: EntityId;
@@ -231,6 +240,8 @@ export interface AnswerResult {
   share: number;
   /** Share of players whose answer was strictly more common than this one, 0..1. Drives yards. */
   rarity: number;
+  /** True when the answer was the question's Hail Mary (yards are then HAIL_MARY_YARDS). */
+  hailMary?: boolean;
   /** How many real answers this question had been graded against. 0 = web-obscurity estimate only. */
   sampleSize: number;
   reveal: {
@@ -282,7 +293,7 @@ export interface DayStatsResponse {
   number: number;
   players: number;
   averageYards: number | null;
-  /** 21 buckets of 5 yards: [0-4, 5-9, ..., 95-99, 100]. */
+  /** 21 buckets of 5 yards: [0-4, 5-9, ..., 95-99, 100 or more]. */
   histogram: number[];
 }
 

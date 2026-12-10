@@ -181,7 +181,6 @@ describe("daily overrides", () => {
     try {
       const s = createDailyScheduler(BANK, {
         [dateForDayIndex(1)]: ids.slice(0, 4),
-        [dateForDayIndex(2)]: [...ids.slice(0, 4), "nope"],
         [dateForDayIndex(3)]: [ids[0], ids[0], ids[1], ids[2], ids[3]],
         "2026-02-31": ids,
       });
@@ -189,6 +188,22 @@ describe("daily overrides", () => {
     } finally {
       console.warn = warn;
     }
+  });
+
+  it("keep their other plays when a pinned question has left the bank, and refill that spot", () => {
+    const pinned = [ids[0], "gone:from-the-bank", ids[2], ids[3], "also:gone"];
+    const s = createDailyScheduler(BANK, { [dateForDayIndex(2)]: pinned });
+    const day = s.picksForDay(2);
+    expect(day).toHaveLength(5);
+    expect([day[0], day[2], day[3]]).toEqual([ids[0], ids[2], ids[3]]);
+    const byId = new Map(BANK.map((e) => [e.id, e]));
+    for (const id of [day[1], day[4]]) {
+      expect(byId.has(id)).toBe(true);
+      expect(ids).not.toContain(id);
+    }
+    expect(new Set(day).size).toBe(5);
+    // the refilled plays respect the day's rules around the pinned ones: five different families
+    expect(new Set(day.map((id) => byId.get(id)!.family)).size).toBe(5);
   });
 
   it("count as history for the repeat cooldown", () => {

@@ -14,6 +14,7 @@ export const TIER_COLOR: Record<TierKey, string> = {
   chunk: "var(--color-tier-chunk)",
   "deep-shot": "var(--color-tier-deep-shot)",
   bomb: "var(--color-tier-bomb)",
+  "hail-mary": "var(--color-tier-hail-mary)",
 };
 
 const W = 1200;
