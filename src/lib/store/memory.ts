@@ -118,6 +118,10 @@ export class MemoryStore implements GameStore {
     };
   }
 
+  async getCounts(questionId: string): Promise<AnswerCounts> {
+    return this.countsOf(questionId);
+  }
+
   async getDayStats(date: string): Promise<DayStats> {
     const stats = this.dayStats.get(date);
     return stats ? cloneStats(stats) : { players: 0, totalYards: 0, byYards: emptyByYards() };

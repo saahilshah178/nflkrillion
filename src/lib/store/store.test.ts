@@ -11,6 +11,7 @@ import type { AnswerRecord, GameStore } from "./types";
 const DATE = "2026-11-21";
 const P1 = "11111111-1111-4111-8111-111111111111";
 const P2 = "22222222-2222-4222-8222-222222222222";
+const P3 = "33333333-3333-4333-8333-333333333333";
 
 function result(questionId: string, yards: number): AnswerResult {
   return {
@@ -66,6 +67,16 @@ function contract(name: string, make: (clock: { now: number }) => Promise<GameSt
       expect(await store.recordAnswer(rec("q", P2, "A"))).toEqual({ A: 1 });
       expect(await store.recordAnswer(rec("q", P2, null, "none"))).toEqual({ A: 2 });
       expect(await store.recordAnswer(rec("other", P1, "A"))).toEqual({});
+    });
+
+    it("reads a question's counts without recording anything", async () => {
+      expect(await store.getCounts("q")).toEqual({});
+      await store.recordAnswer(rec("q", P1, "A"));
+      await store.recordAnswer(rec("q", P2, "B"));
+      await store.recordAnswer(rec("q", P3, "W", "wrong"));
+      expect(await store.getCounts("q")).toEqual({ A: 1, B: 1 });
+      expect(await store.getCounts("q")).toEqual({ A: 1, B: 1 });
+      expect(await store.getCounts("other")).toEqual({});
     });
 
     it("keeps wrong answers out of the correct counts and lets passes not use up the player's count", async () => {

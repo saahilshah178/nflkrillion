@@ -7,15 +7,18 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as postAnswer } from "@/app/api/answer/route";
+import { GET as getAnswers } from "@/app/api/answers/route";
 import { GET as getDaily } from "@/app/api/daily/route";
 import { GET as getPractice } from "@/app/api/practice/route";
 import { GET as getStats } from "@/app/api/stats/route";
 import { acceptKeys, decodeAccept, isAcceptedKey } from "@/lib/accept";
 import { clearPromptCache } from "@/lib/api/daily-game";
+import { tierForYards } from "@/lib/game";
 import { pickPractice, PRACTICE_TYPE_SHARE } from "@/lib/api/practice";
 import { resetBankCache } from "@/lib/bank";
 import { MemoryStore, setStoreForTesting } from "@/lib/store";
 import type {
+  AnswerListResponse,
   AnswerRequest,
   AnswerResponse,
   ApiError,
@@ -61,6 +64,8 @@ async function call<T>(res: Promise<Response> | Response): Promise<{ status: num
 const daily = (query = "") => call<DailyResponse>(getDaily(new Request(`${BASE}/api/daily${query}`)));
 const practice = (query = "") => call<PracticeResponse>(getPractice(new Request(`${BASE}/api/practice${query}`)));
 const stats = (query = "") => call<DayStatsResponse>(getStats(new Request(`${BASE}/api/stats${query}`)));
+const answerList = (query: Record<string, string>) =>
+  call<AnswerListResponse & ApiError>(getAnswers(new Request(`${BASE}/api/answers?${new URLSearchParams(query)}`)));
 const answer = (body: Partial<AnswerRequest> | string, headers: Record<string, string> = {}) =>
   call<AnswerResponse & ApiError & Partial<NotApplicableError>>(
     postAnswer(
@@ -370,6 +375,56 @@ describe("POST /api/answer (daily)", () => {
     expect(second.body.result.sampleSize).toBe(1);
     expect(second.body.result.share).toBeGreaterThan(first.body.result.share);
     expect(second.body.result.rarity).toBeLessThan(first.body.result.rarity);
+  });
+});
+
+describe("GET /api/answers", () => {
+  it("lists every answer with its tier once the drive is over, and not before", async () => {
+    const playerId = newPlayer();
+    const { plays } = (await daily()).body;
+    const q = plays[0].id;
+    const query = { questionId: q, date: TODAY, playerId };
+
+    expect((await answerList(query)).status).toBe(403); // not started
+    for (let i = 0; i < 4; i++)
+      await answer({ questionId: plays[i].id, entityId: commonAnswer(plays[i].id), mode: "daily", date: TODAY, playerId });
+    const early = await answerList(query);
+    expect(early.status).toBe(403); // one play still to go
+    expect(early.body.error).toMatch(/finish/i);
+    await answer({ questionId: plays[4].id, entityId: null, outcome: "pass", mode: "daily", date: TODAY, playerId });
+
+    const res = await answerList(query);
+    expect(res.status).toBe(200);
+    const bank = QUESTIONS.get(q)!;
+    expect(res.body.questionId).toBe(q);
+    expect(res.body.sampleSize).toBe(1);
+    expect(res.body.hailMary).toBe(bank.hailMary ?? null);
+    expect(res.body.answers).toHaveLength(bank.answers.length);
+    expect(new Set(res.body.answers.map((a) => a[0]))).toEqual(new Set(bank.answers.map((a) => a[0])));
+    // Most common first: the answer this player gave leads, worth the fewest yards.
+    expect(res.body.answers[0][0]).toBe(commonAnswer(q));
+    for (let i = 1; i < res.body.answers.length; i++) {
+      expect(res.body.answers[i][3]).toBeLessThanOrEqual(res.body.answers[i - 1][3]);
+      expect(res.body.answers[i][4]).toBeGreaterThanOrEqual(res.body.answers[i - 1][4]);
+    }
+    for (const [id, name, , share, yards, tier] of res.body.answers) {
+      expect(name).not.toBe(id);
+      expect(share).toBeGreaterThan(0);
+      expect(yards).toBeGreaterThanOrEqual(1);
+      expect(yards).toBeLessThanOrEqual(20);
+      expect(tier).toBe(tierForYards(yards).key);
+    }
+  });
+
+  it("validates its input and only serves that day's questions", async () => {
+    const playerId = newPlayer();
+    const { plays } = (await daily()).body;
+    const notToday = [...QUESTIONS.keys()].find((id) => !plays.some((p) => p.id === id))!;
+    expect((await answerList({ questionId: plays[0].id, date: TODAY, playerId: "nope" })).status).toBe(400);
+    expect((await answerList({ questionId: "", date: TODAY, playerId })).status).toBe(400);
+    expect((await answerList({ questionId: notToday, date: TODAY, playerId })).status).toBe(400);
+    expect((await answerList({ questionId: plays[0].id, date: "2099-01-01", playerId })).status).toBe(403);
+    expect((await answerList({ questionId: plays[0].id, date: "2026-13-01", playerId })).status).toBe(400);
   });
 });
 

@@ -254,6 +254,24 @@ export interface AnswerResult {
   };
 }
 
+/** One accepted answer in the full list: [id, name, detail, share 0..1, yards, tier]. */
+export type AnswerListEntry = [id: EntityId, name: string, detail: string, share: number, yards: number, tier: TierKey];
+
+/**
+ * GET /api/answers?questionId=...&date=YYYY-MM-DD&playerId=...
+ * Every accepted answer of one of the day's plays, graded against everyone's answers so far.
+ * Only served to a player who has finished that day's drive (HTTP 403 before).
+ */
+export interface AnswerListResponse {
+  questionId: string;
+  /** Correct answers counted so far (0 = the web-obscurity estimate alone). */
+  sampleSize: number;
+  /** Every accepted answer, most common first. `tier` is the tier its yards fall in. */
+  answers: AnswerListEntry[];
+  /** The question's Hail Mary, revealed once the drive is over (it is also in `answers`); null when none. */
+  hailMary: EntityId | null;
+}
+
 export interface AnswerResponse {
   result: AnswerResult;
   /** Present for mode "daily". */

@@ -7,6 +7,7 @@
  * and its fixture data are never bundled.
  */
 import type {
+  AnswerListResponse,
   AnswerRequest,
   AnswerResponse,
   DailyResponse,
@@ -20,6 +21,8 @@ export interface GoLongApi {
   answer(body: AnswerRequest): Promise<AnswerResponse>;
   practice(params: { exclude: string[] }): Promise<PracticeResponse>;
   dayStats(params: { date: string }): Promise<DayStatsResponse>;
+  /** Every accepted answer of one of a day's plays; refused (403) until the player's drive is over. */
+  answerList(params: { questionId: string; date: string; playerId: string }): Promise<AnswerListResponse>;
 }
 
 export class ApiError extends Error {
@@ -118,6 +121,8 @@ const httpApi: GoLongApi = {
   practice: ({ exclude }) =>
     request<PracticeResponse>(`/api/practice${qs({ exclude: exclude.length ? exclude.join(",") : undefined })}`),
   dayStats: ({ date }) => request<DayStatsResponse>(`/api/stats${qs({ date })}`),
+  answerList: ({ questionId, date, playerId }) =>
+    request<AnswerListResponse>(`/api/answers${qs({ questionId, date, playerId })}`),
 };
 
 export const MOCK_API = process.env.NEXT_PUBLIC_MOCK_API === "1";
@@ -139,4 +144,5 @@ export const api: GoLongApi = {
   answer: async (b) => (await getApi()).answer(b),
   practice: async (p) => (await getApi()).practice(p),
   dayStats: async (p) => (await getApi()).dayStats(p),
+  answerList: async (p) => (await getApi()).answerList(p),
 };

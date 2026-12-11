@@ -81,6 +81,16 @@ Odell Beckham Jr.), never one of the household names and never one of the deepes
 keeps a question's Hail Mary while it is still one of its answers. It lives in the shard
 (`BankQuestion.hailMary`), never in the manifest or anything sent before the play.
 
+### After the drive: every answer
+
+Once a player's drive is over, each play in the summary's play by play opens to the full answer
+list (`src/components/AnswerList.tsx`): the Hail Mary revealed on top, then every accepted answer
+grouped by the tier it is worth now (Bomb, Deep Shot, Chunk Play, First Down, Checkdown, QB Sneak,
+rarest first), with its share of players and yards, the player's own answer marked, and a search
+box on long lists. It comes from `GET /api/answers?questionId=&date=&playerId=`
+(`src/lib/api/answers.ts`), which serves only that day's questions and answers 403 until that
+player has finished the day's drive, so it never helps with a play still to come.
+
 ### How a drive ends
 
 The drive starts on your own 20-yard line and the yards of the five plays add up (100 at most).

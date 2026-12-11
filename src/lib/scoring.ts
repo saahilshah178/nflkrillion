@@ -13,7 +13,7 @@
  * No I/O here: entity names and fame are passed in by the caller.
  */
 import { HAIL_MARY_YARDS, PRIOR_STRENGTH, tierForYards, yardsForRarity } from "./game";
-import type { AnswerResult, BankAnswer, BankQuestion, EntityId, RevealAnswer } from "./types";
+import type { AnswerListEntry, AnswerResult, BankAnswer, BankQuestion, EntityId, RevealAnswer } from "./types";
 
 const PPM = 1_000_000;
 export const REVEAL_TOP = 5;
@@ -158,6 +158,17 @@ export function buildReveal(standing: Standing, lookup: EntityLookup): AnswerRes
     top: top.map((e) => toReveal(e, lookup)),
     deepCuts: deepCuts.map((e) => toReveal(e, lookup)),
   };
+}
+
+/**
+ * Every accepted answer, most common first (ties: prior, then bank order), each with its share,
+ * the yards it is worth now and the tier those yards fall in. The Hail Mary is listed with its
+ * ordinary yards; the caller says separately which answer it is.
+ */
+export function buildAnswerList(standing: Standing, lookup: EntityLookup): AnswerListEntry[] {
+  return [...standing.entries]
+    .sort(compareCommonFirst)
+    .map((e) => [e.id, lookup.nameOf(e.id) ?? e.id, e.detail, e.share, e.yards, tierForYards(e.yards).key]);
 }
 
 export interface GradeInput {

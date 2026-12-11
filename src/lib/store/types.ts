@@ -85,4 +85,6 @@ export interface GameStore {
   commitDailyPlay(commit: DailyCommit): Promise<DailyCommitOutcome>;
   getDailyProgress(date: string, playerId: string): Promise<DailyProgress>;
   getDayStats(date: string): Promise<DayStats>;
+  /** Correct-answer counts of a question so far (read only). */
+  getCounts(questionId: string): Promise<AnswerCounts>;
 }

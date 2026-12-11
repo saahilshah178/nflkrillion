@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client/api";
+import { getPlayerId } from "@/lib/client/storage";
 import { msUntilNextGame, shareOrCopy, shareText, type ShareOutcome } from "@/lib/client/share";
 import { driveResultForYards, gameDateFor, tierInfo } from "@/lib/game";
 import type { AnswerResult, DayStatsResponse, DriveSummary, PlayPrompt } from "@/lib/types";
+import { AnswerList } from "./AnswerList";
 import { Field, FieldCaption, TIER_COLOR } from "./Field";
 import { headline } from "./PlayResult";
 import { longDate, pct, plural } from "./format";
@@ -69,6 +71,9 @@ export function DriveSummaryView({
 
       <Card className="mt-6">
         <h2 className="font-display text-lg font-bold tracking-wide text-muted uppercase">Play by play</h2>
+        <p className="mt-1 text-sm text-dim">
+          Open any play to see every accepted answer, the Hail Mary, and what each one was worth.
+        </p>
         <ol className="mt-2 divide-y divide-line">
           {plays.map((p, i) => {
             const r = progress[i];
@@ -98,6 +103,11 @@ export function DriveSummaryView({
                 <span className="font-display tabular text-2xl font-extrabold">
                   {r.yards > 0 ? `+${r.yards}` : "0"}
                 </span>
+                {r.questionId === p.id ? (
+                  <div className="col-span-3 -mt-2 sm:pl-[26px]">
+                    <AnswerList questionId={p.id} date={summary.date} playerId={getPlayerId()} result={r} />
+                  </div>
+                ) : null}
               </li>
             );
           })}

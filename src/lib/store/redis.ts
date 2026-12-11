@@ -248,4 +248,8 @@ export class RedisStore implements GameStore {
   async getDayStats(date: string): Promise<DayStats> {
     return statsFromHash(hashFromReply(await this.redis.hgetall(keys.dayStats(date))));
   }
+
+  async getCounts(questionId: string): Promise<AnswerCounts> {
+    return countsFromReply(await this.redis.hgetall(keys.counts(questionId)));
+  }
 }

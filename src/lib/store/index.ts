@@ -42,6 +42,7 @@ export class FallbackStore implements GameStore {
   commitDailyPlay: GameStore["commitDailyPlay"] = (c) => this.run("commitDailyPlay", (s) => s.commitDailyPlay(c));
   getDailyProgress: GameStore["getDailyProgress"] = (d, p) => this.run("getDailyProgress", (s) => s.getDailyProgress(d, p));
   getDayStats: GameStore["getDayStats"] = (d) => this.run("getDayStats", (s) => s.getDayStats(d));
+  getCounts: GameStore["getCounts"] = (q) => this.run("getCounts", (s) => s.getCounts(q));
 }
 
 function redisConfig(): { url: string; token: string } | null {

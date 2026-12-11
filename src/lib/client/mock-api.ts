@@ -29,6 +29,7 @@ import {
   yardsForRarity,
 } from "../game";
 import type {
+  AnswerListResponse,
   AnswerRequest,
   AnswerResponse,
   AnswerResult,
@@ -354,6 +355,29 @@ export const mockApi: GoLongApi = {
         players: all.length,
         averageYards: all.length >= 20 ? all.reduce((a, b) => a + b, 0) / all.length : null,
         histogram,
+      };
+      return res;
+    }),
+
+  answerList: ({ questionId, date, playerId }) =>
+    latency(async () => {
+      const q = byId.get(questionId);
+      if (!q) throw new ApiError(404, "Unknown question.");
+      if (!dailyQuestions(date).some((x) => x.id === q.id))
+        throw new ApiError(400, `That question is not part of the ${date} game.`);
+      const store = loadStore();
+      if (store.finished[date]?.[playerId] === undefined)
+        throw new ApiError(403, "Finish the drive to see every answer.");
+      const { n, list, rarity } = shares(q, store.counts[q.id] ?? {});
+      const nameMap = await names(q.entityType);
+      const res: AnswerListResponse = {
+        questionId: q.id,
+        sampleSize: n,
+        answers: list.map((a) => {
+          const yards = yardsForRarity(rarity.get(a.id) ?? 0);
+          return [a.id, nameMap.get(a.id) ?? a.id, a.detail, a.share, yards, tierForYards(yards).key];
+        }),
+        hailMary: q.hailMary ?? null,
       };
       return res;
     }),
