@@ -105,7 +105,11 @@ export function DriveSummaryView({
                 </span>
                 {r.questionId === p.id ? (
                   <div className="col-span-3 -mt-2 sm:pl-[26px]">
-                    <AnswerList questionId={p.id} date={summary.date} playerId={getPlayerId()} result={r} />
+                    <AnswerList
+                      query={{ questionId: p.id, mode: "daily", date: summary.date, playerId: getPlayerId() }}
+                      result={r}
+                      hailMary={p.hailMary}
+                    />
                   </div>
                 ) : null}
               </li>

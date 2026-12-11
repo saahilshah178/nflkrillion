@@ -87,7 +87,9 @@ Once a player's drive is over, each play in the summary's play by play opens to 
 list (`src/components/AnswerList.tsx`): the Hail Mary revealed on top, then every accepted answer
 grouped by the tier it is worth now (Bomb, Deep Shot, Chunk Play, First Down, Checkdown, QB Sneak,
 rarest first), with its share of players and yards, the player's own answer marked, and a search
-box on long lists. It comes from `GET /api/answers?questionId=&date=&playerId=`
+box on long lists. Practice shows the same list under each result. It comes from
+`GET /api/answers?questionId=&date=&playerId=` (practice: `?questionId=&mode=practice`, refused for the
+live daily questions like practice itself)
 (`src/lib/api/answers.ts`), which serves only that day's questions and answers 403 until that
 player has finished the day's drive, so it never helps with a play still to come.
 

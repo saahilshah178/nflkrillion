@@ -426,6 +426,15 @@ describe("GET /api/answers", () => {
     expect((await answerList({ questionId: plays[0].id, date: "2099-01-01", playerId })).status).toBe(403);
     expect((await answerList({ questionId: plays[0].id, date: "2026-13-01", playerId })).status).toBe(400);
   });
+
+  it("serves practice questions without a finished drive", async () => {
+    const { play } = (await practice()).body;
+    const res = await answerList({ questionId: play.id, mode: "practice" });
+    expect(res.status).toBe(200);
+    expect(res.body.answers).toHaveLength(QUESTIONS.get(play.id)!.answers.length);
+    expect(res.body.hailMary).toBe(QUESTIONS.get(play.id)!.hailMary ?? null);
+    expect((await answerList({ questionId: play.id, mode: "nope" })).status).toBe(400);
+  });
 });
 
 describe("day stats", () => {
@@ -588,5 +597,9 @@ describe("practice on a larger bank", () => {
     const id = [...live][0];
     const res = await answer({ questionId: id, entityId: null, mode: "practice", playerId: newPlayer() });
     expect(res.status).toBe(403);
+    const list = await answerList({ questionId: id, mode: "practice" });
+    expect(list.status).toBe(403);
+    expect(list.body.error).toMatch(/daily game/);
+    expect(list.body.answers).toBeUndefined();
   });
 });

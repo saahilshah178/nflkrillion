@@ -16,13 +16,20 @@ import type {
   PracticeResponse,
 } from "../types";
 
+export type AnswerListParams =
+  | { questionId: string; mode: "daily"; date: string; playerId: string }
+  | { questionId: string; mode: "practice" };
+
 export interface GoLongApi {
   daily(params: { date?: string; playerId: string }): Promise<DailyResponse>;
   answer(body: AnswerRequest): Promise<AnswerResponse>;
   practice(params: { exclude: string[] }): Promise<PracticeResponse>;
   dayStats(params: { date: string }): Promise<DayStatsResponse>;
-  /** Every accepted answer of one of a day's plays; refused (403) until the player's drive is over. */
-  answerList(params: { questionId: string; date: string; playerId: string }): Promise<AnswerListResponse>;
+  /**
+   * Every accepted answer of a question: one of a day's plays (date and playerId; refused with 403
+   * until that player's drive is over) or, without them, a practice question.
+   */
+  answerList(params: AnswerListParams): Promise<AnswerListResponse>;
 }
 
 export class ApiError extends Error {
@@ -121,8 +128,10 @@ const httpApi: GoLongApi = {
   practice: ({ exclude }) =>
     request<PracticeResponse>(`/api/practice${qs({ exclude: exclude.length ? exclude.join(",") : undefined })}`),
   dayStats: ({ date }) => request<DayStatsResponse>(`/api/stats${qs({ date })}`),
-  answerList: ({ questionId, date, playerId }) =>
-    request<AnswerListResponse>(`/api/answers${qs({ questionId, date, playerId })}`),
+  answerList: (p) =>
+    request<AnswerListResponse>(
+      `/api/answers${p.mode === "daily" ? qs({ questionId: p.questionId, date: p.date, playerId: p.playerId }) : qs({ questionId: p.questionId, mode: "practice" })}`,
+    ),
 };
 
 export const MOCK_API = process.env.NEXT_PUBLIC_MOCK_API === "1";

@@ -359,15 +359,17 @@ export const mockApi: GoLongApi = {
       return res;
     }),
 
-  answerList: ({ questionId, date, playerId }) =>
+  answerList: (p) =>
     latency(async () => {
-      const q = byId.get(questionId);
+      const q = byId.get(p.questionId);
       if (!q) throw new ApiError(404, "Unknown question.");
-      if (!dailyQuestions(date).some((x) => x.id === q.id))
-        throw new ApiError(400, `That question is not part of the ${date} game.`);
       const store = loadStore();
-      if (store.finished[date]?.[playerId] === undefined)
-        throw new ApiError(403, "Finish the drive to see every answer.");
+      if (p.mode === "daily") {
+        if (!dailyQuestions(p.date).some((x) => x.id === q.id))
+          throw new ApiError(400, `That question is not part of the ${p.date} game.`);
+        if (store.finished[p.date]?.[p.playerId] === undefined)
+          throw new ApiError(403, "Finish the drive to see every answer.");
+      }
       const { n, list, rarity } = shares(q, store.counts[q.id] ?? {});
       const nameMap = await names(q.entityType);
       const res: AnswerListResponse = {

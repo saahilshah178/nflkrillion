@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { api, describeError } from "@/lib/client/api";
+import { api, describeError, type AnswerListParams } from "@/lib/client/api";
 import { HAIL_MARY_YARDS, tierInfo } from "@/lib/game";
 import type { AnswerListEntry, AnswerListResponse, AnswerResult, TierKey } from "@/lib/types";
 import { TIER_COLOR } from "./Field";
@@ -18,20 +18,24 @@ function shareText(share: number): string {
 
 /**
  * Every accepted answer of one finished play, grouped by the tier it is worth right now, with the
- * Hail Mary revealed on top. Loaded on first open: it is only served once the drive is over.
+ * Hail Mary revealed on top. Loaded on first open: a daily play's list is only served once the
+ * drive is over. `startOpen` opens (and loads) it straight away.
  */
 export function AnswerList({
-  questionId,
-  date,
-  playerId,
+  query: params,
   result,
+  hailMary = false,
+  startOpen = false,
 }: {
-  questionId: string;
-  date: string;
-  playerId: string;
+  query: AnswerListParams;
   result: AnswerResult;
+  /** The question has a Hail Mary: the button says the list reveals it. */
+  hailMary?: boolean;
+  startOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const { questionId } = params;
+  const key = JSON.stringify(params);
+  const [open, setOpen] = useState(startOpen);
   const [data, setData] = useState<AnswerListResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -41,14 +45,14 @@ export function AnswerList({
   useEffect(() => {
     if (!open || data) return;
     let live = true;
-    api.answerList({ questionId, date, playerId }).then(
+    api.answerList(JSON.parse(key) as AnswerListParams).then(
       (d) => live && (setData(d), setError(null)),
       (e) => live && setError(describeError(e)),
     );
     return () => {
       live = false;
     };
-  }, [open, data, questionId, date, playerId, attempt]);
+  }, [open, data, key, attempt]);
 
   return (
     <div className="mt-2">
@@ -59,7 +63,9 @@ export function AnswerList({
         onClick={() => setOpen((o) => !o)}
         className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3 text-sm font-semibold text-chalk hover:bg-white/10"
       >
-        {open ? "Hide answers" : `See all ${total.toLocaleString("en-US")} answers`}
+        {open
+          ? "Hide answers"
+          : `See all ${total.toLocaleString("en-US")} answers${hailMary && !result.hailMary ? " and the Hail Mary" : ""}`}
         <svg viewBox="0 0 12 12" className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true">
           <path d="M2 4 L6 8 L10 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { tierForYards, tierInfo } from "@/lib/game";
 import type { AnswerResult, PlayPrompt } from "@/lib/types";
 import { TIER_COLOR } from "./Field";
@@ -56,12 +56,15 @@ export function PlayResult({
   label,
   nextLabel,
   onNext,
+  children,
 }: {
   play: PlayPrompt;
   result: AnswerResult;
   label: string;
   nextLabel: string;
   onNext: () => void;
+  /** Shown under the reveal, before the next button (practice: the full answer list). */
+  children?: ReactNode;
 }) {
   const yards = useCountUp(result.yards);
   const { label: title, blurb } = headline(result);
@@ -207,6 +210,8 @@ export function PlayResult({
       ) : null}
 
       <p className="mt-5 text-xs leading-relaxed text-dim">{basisLine(result)}</p>
+
+      {children}
 
       <div className="sticky bottom-0 z-10 -mx-4 mt-6 bg-gradient-to-t from-night via-night/95 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <Button ref={nextRef} variant="primary" className="w-full" onClick={onNext}>

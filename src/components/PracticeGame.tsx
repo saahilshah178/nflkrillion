@@ -7,6 +7,7 @@ import { clockOverride } from "@/lib/client/test-hooks";
 import { preloadUniverse } from "@/lib/client/universe";
 import type { AnswerResult, PracticeResponse } from "@/lib/types";
 import { PlayCard, type PlayChoice, type PlayRejection } from "./PlayCard";
+import { AnswerList } from "./AnswerList";
 import { PlayResult } from "./PlayResult";
 import { Button, ErrorNote } from "./ui";
 
@@ -156,7 +157,16 @@ export function PracticeGame() {
             onRetry={() => submit && send(submit.choice)}
           />
         ) : view === "result" && current && result ? (
-          <PlayResult play={current.play} result={result} label="Practice" nextLabel="Next question" onNext={fetchNext} />
+          <PlayResult play={current.play} result={result} label="Practice" nextLabel="Next question" onNext={fetchNext}>
+            <div className="mt-6 border-t border-line pt-4">
+              <h3 className="font-display text-lg font-bold tracking-wide text-muted uppercase">Every answer</h3>
+              <AnswerList
+                key={result.questionId} query={{ questionId: result.questionId, mode: "practice" }}
+                result={result}
+                hailMary={current.play.hailMary}
+              />
+            </div>
+          </PlayResult>
         ) : null}
       </div>
     </div>
